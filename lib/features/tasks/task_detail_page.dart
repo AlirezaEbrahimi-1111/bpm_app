@@ -28,6 +28,8 @@ import 'create_task_page.dart';
 import '../../core/navigation/app_nav.dart';
 import '../shell/main_shell.dart';
 import '../shell/widgets/app_bottom_nav.dart';
+import '../../core/refresh/app_refresh.dart';
+import 'widgets/approve_sheet.dart';
 
 class TaskDetailPage extends StatefulWidget {
   final int taskId;
@@ -55,7 +57,19 @@ typedef _PrimaryAction = ({
   String? gateLabel,
 });
 
-class _TaskDetailPageState extends State<TaskDetailPage> {
+class _TaskDetailPageState extends State<TaskDetailPage>
+    with AutoRefresh<TaskDetailPage> {
+  @override
+  Set<RefreshReason> get autoRefreshReasons => const {
+    RefreshReason.resume,
+    RefreshReason.pagePop,
+  };
+
+  @override
+  void onAutoRefresh() {
+    if (_task != null && !_isUpdating) _loadDetail();
+  }
+
   static const _primary = Color(0xFF6C63FF);
 
   Map<String, dynamic>? _task;
@@ -81,6 +95,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   List<dynamic> _groups = [];
   List<dynamic> _sections = [];
   bool _canEdit = false;
+  // فقط از راهِ «دسترسی به» کار را می‌بیند — هیچ گزینه‌ی عملیاتی ندارد
+  bool _isViewerOnly = false;
   bool _hasChanges = false;
   bool _isDeleted = false;
   List<dynamic> _users = [];
@@ -138,6 +154,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
           _task = res.data['task'];
           _history = res.data['history'] ?? [];
           _canEdit = res.data['can_edit'] == true;
+          _isViewerOnly = res.data['is_viewer_only'] == true;
           _isDeleted =
               res.data['task']?['is_deleted'] == 1 ||
               res.data['task']?['is_deleted'] == true;
@@ -937,28 +954,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     } catch (_) {}
   }
 
-  Future<void> _requestTermination(String reason) async {
-    try {
-      final res = await ApiClient.dio.post(
-        '/api/tasks/request-termination.php',
-        data: {'task_id': widget.taskId, 'reason': reason},
-      );
-      final data = ApiClient.parseResponse(res.data);
-      if (data['success'] == true) {
-        _hasChanges = true;
-        _loadDetail();
-        AppSnack.success(
-          '✅ ثبت شد',
-          data['message'] ?? 'درخواست اتمام کار ثبت شد',
-        );
-      } else {
-        AppSnack.error('خطا', data['message'] ?? 'خطا در ثبت درخواست');
-      }
-    } catch (e) {
-      AppSnack.error('خطا', _dioErrorMessage(e, 'خطا در اتصال به سرور'));
-    }
-  }
-
   Future<void> _reviewTermination(
     int requestId, {
     required bool approve,
@@ -1538,6 +1533,15 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   }
 
   // تبدیل تاریخ میلادی متن به شمسی
+  /// مثلِ formatDayMonth در وب: سالِ جاری نوشته نمی‌شود
+  String _toShamsiDayMonth(String gregorian) {
+    final full = _toShamsi(gregorian);
+    final year = toPersianDigits(Jalali.now().year.toString());
+    return full.endsWith(' $year')
+        ? full.substring(0, full.length - year.length - 1)
+        : full;
+  }
+
   String _toShamsi(String? gregorian) {
     if (gregorian == null || gregorian.isEmpty) return '—';
     try {
@@ -1866,16 +1870,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     final isPending =
         status == 'pending_approval' &&
         (t['is_pending_approval'] == 1 || t['is_pending_approval'] == true);
-    // 🔧 مثلِ وب (task-detail.php): مرحله‌یِ روتینی که به «واحد» سپرده شده و هنوز
-    // مسئول ندارد → هر عضوِ همان واحد «شروع» را می‌بیند (سرور کار را به نامش
-    // ثبت می‌کند) — تسک ۴۷۷۷، ۱۴۰۵/۰۸/۱۹
-    final canClaimStep =
-        !isAssignee &&
-        _isBlankId(t['assignee_id']) &&
-        (t['is_workflow_task'] == 1 || t['is_workflow_task'] == true) &&
-        t['current_step_status'] == 'active' &&
-        _userInSection(t['current_step_section']?.toString()) &&
-        const ['not_started', 'delegated', 'rejected', 'in_progress'].contains(status);
 
     // 🔧 طبق درخواست: نوارِ اصلی حداکثر همین ۴ تا را نشان می‌دهد — درجِ
     // توضیح، شروع/تکمیل/تأیید، ارجاع، حذفِ کار. هر عملیاتِ دیگری («رد»،
@@ -1885,254 +1879,232 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     final List<_PrimaryAction> primary = [];
     final List<_MoreAction> more = [];
 
-    // ── حالت منتظر تأیید: رد (بیشتر) / تأیید (اصلی) ──
-    // 🔒 مثلِ وب (task-detail.php): فقط تأییدکننده‌یِ فعلی (assignee) — نه تعریف‌کننده.
-    // وقتی کار برای تأیید می‌رود، assignee همان کسی است که الان باید تأیید کند؛
-    // سرور (approveOrRejectTask) هم فقط او را قبول می‌کند (تسک ۴۷۵۴، ۱۴۰۵/۰۸/۱۷)
-    if (isPending && isAssignee) {
-      primary.add((
-        a: (
-          icon: Icons.check_circle_rounded,
-          label: 'تأیید',
-          color: const Color(0xFF1B7B39),
-          // 🔧 بسط دیالوگِ تأییدِ ساده — اگر تعریف‌کننده یا مسئولِ فعلی
-          // گزینه‌ی بیشتری داشته باشند، یک شیتِ کوچک انتخاب باز می‌شود؛
-          // وگرنه مستقیم همان تأییدِ ساده‌ی قبلی انجام می‌شود
-          onTap: () => _showApproveOptionsSheet(
-            isCreator: isCreator,
-            isAssignee: isAssignee,
-          ),
-        ),
-        gate: null,
-        gateLabel: null,
-      ));
-      // 🔧 طبق درخواست: «رد» هم جزوِ دکمه‌هایِ اصلی (کنارِ «تأیید»)
-      primary.add((
-        a: (
-          icon: Icons.cancel_rounded,
-          label: 'رد',
-          color: const Color(0xFFEF4444),
-          onTap: _showRejectDialog,
-        ),
-        gate: null,
-        gateLabel: null,
-      ));
-    } else if (isAssignee) {
-      // ── شروع / تکمیل (هر دو اصلی‌اند، فقط یکی هم‌زمان) ──
-      if (status == 'not_started' ||
-          status == 'delegated' ||
-          status == 'rejected') {
+    // 🔧 طبق درخواست: گزینه‌ها عیناً همان setupActionButtonsِ وب
+    // (pages/task-detail.php) هستند؛ نه بیشتر و نه کمتر
+    final isWorkflow =
+        t['is_workflow_task'] == 1 || t['is_workflow_task'] == true;
+    final isContinuous = t['task_type'] == 'continuous';
+    final finished =
+        status == 'completed' || status == 'approved' || status == 'rejected';
+
+    // بیننده‌ی صرف هیچ گزینه‌ای ندارد
+    if (_isViewerOnly) return null;
+
+    void addStart() => primary.add((
+      a: (
+        icon: Icons.play_arrow_rounded,
+        label: 'شروع',
+        color: const Color(0xFF8E57FE),
+        onTap: () => _updateStatus('in_progress'),
+      ),
+      gate: null,
+      gateLabel: null,
+    ));
+    // «تکمیل» تا کاملِ چک‌لیست مخفی است (applyChecklistGate)؛ «درج توضیح» همیشه کنارش
+    void addCompleteAndNote() {
+      if (!_checklistIncomplete) {
         primary.add((
           a: (
-            icon: Icons.play_arrow_rounded,
-            label: 'شروع',
-            color: const Color(0xFF8E57FE),
-            onTap: () => _updateStatus('in_progress'),
-          ),
-          gate: null,
-          gateLabel: null,
-        ));
-      } else if (status == 'in_progress') {
-        // 🔧 طبق درخواست (عیناً applyChecklistGate وب): تا وقتی همه‌ی آیتم‌هایِ
-        // چک‌لیست تیک نخورده‌اند، «تکمیل» نشان داده نمی‌شود
-        if (!_checklistIncomplete) {
-          primary.add((
-            a: (
-              icon: Icons.check_circle_outline_rounded,
-              label: 'تکمیل',
-              color: const Color(0xFF1B7B39),
-              onTap: _showCompleteDialog,
-            ),
-            gate: null,
-            gateLabel: null,
-          ));
-        }
-        // ── درجِ توضیح — دقیقاً همان شرطِ نمایشِ «تکمیل»، یعنی همیشه
-        // کنارِ هم هستند (مثلِ وب: addDiscBtn همیشه با completeBtn) ──
-        primary.add((
-          a: (
-            icon: Icons.chat_outlined,
-            label: 'درج توضیح',
-            color: const Color(0xFF8E57FE),
-            onTap: _showAddNoteDialog,
+            icon: Icons.check_circle_outline_rounded,
+            label: 'تکمیل',
+            color: const Color(0xFF1B7B39),
+            onTap: _showCompleteDialog,
           ),
           gate: null,
           gateLabel: null,
         ));
       }
-
-      // ── ارجاع (اصلی) ──
-      final canDelegate =
-          status != 'completed' &&
-          status != 'approved' &&
-          status != 'rejected' &&
-          !isPending;
-      if (canDelegate) {
-        primary.add((
-          a: (
-            icon: Icons.arrow_circle_right_outlined,
-            label: 'ارجاع',
-            color: const Color(0xFFF59E0B),
-            onTap: _showDelegateSheet,
-          ),
-          gate: PlanFeature.delegate,
-          gateLabel: 'ارجاع کار',
-        ));
-      }
-    }
-
-    // ── شروعِ مرحله‌یِ واحدی توسطِ عضوِ واحد (اصلی) ──
-    if (canClaimStep) {
       primary.add((
         a: (
-          icon: Icons.play_arrow_rounded,
-          label: 'شروع',
+          icon: Icons.chat_outlined,
+          label: 'درج توضیح',
           color: const Color(0xFF8E57FE),
-          onTap: () => _updateStatus('in_progress'),
+          onTap: _showAddNoteDialog,
         ),
         gate: null,
         gateLabel: null,
       ));
     }
 
-    // ── یادآوری (بیشتر) ──
-    final canRemind =
-        isCreator &&
-        !isAssignee &&
-        status != 'completed' &&
-        status != 'approved' &&
-        status != 'rejected';
-    if (canRemind) {
-      more.add((
-        icon: Icons.notifications_none_rounded,
-        label: 'یادآوری',
+    void addDelegate() => primary.add((
+      a: (
+        icon: Icons.arrow_circle_right_outlined,
+        label: 'ارجاع',
         color: const Color(0xFFF59E0B),
-        onTap: _showSendReminderDialog,
-      ));
-    }
+        onTap: _showDelegateSheet,
+      ),
+      gate: PlanFeature.delegate,
+      gateLabel: 'ارجاع کار',
+    ));
 
-    // ── تمدید موعد (بیشتر) ──
-    final canRequestDeadline =
-        isAssignee &&
-        t['is_workflow_task'] != 1 &&
-        t['is_workflow_task'] != true &&
-        t['deadline'] != null &&
-        !isPending &&
-        status != 'completed' &&
-        status != 'approved' &&
-        status != 'rejected' &&
-        t['has_pending_deadline_request'] != 1 &&
-        t['has_pending_deadline_request'] != true;
-    if (canRequestDeadline) {
-      more.add((
-        icon: Icons.hourglass_bottom_rounded,
-        label: 'تمدید موعد',
-        color: const Color(0xFF1B7B39),
-        onTap: _showRequestDeadlineDialog,
-      ));
-    }
+    if (isPending) {
+      // فقط مسئولِ فعلیِ تأیید (assignee) — نه تعریف‌کننده
+      if (isAssignee) {
+        primary.add((
+          a: (
+            icon: Icons.check_circle_rounded,
+            label: 'تأیید',
+            color: const Color(0xFF1B7B39),
+            onTap: () => _showApproveOptionsSheet(
+              isCreator: isCreator,
+              isAssignee: isAssignee,
+            ),
+          ),
+          gate: null,
+          gateLabel: null,
+        ));
+        primary.add((
+          a: (
+            icon: Icons.cancel_rounded,
+            label: 'رد',
+            color: const Color(0xFFEF4444),
+            onTap: _showRejectDialog,
+          ),
+          gate: null,
+          gateLabel: null,
+        ));
+      }
+    } else if (isWorkflow) {
+      // مسئولِ مرحله: مسئولِ مشخص، یا (اگر مسئول ندارد) عضوِ واحدِ مرحله‌ی فعال
+      final inSection = _isBlankId(t['assignee_id'])
+          ? (t['current_step_status'] == 'active' &&
+                _userInSection(t['current_step_section']?.toString()))
+          : isAssignee;
+      if (inSection) {
+        if (status == 'not_started' ||
+            status == 'delegated' ||
+            status == 'rejected') {
+          addStart();
+        } else if (status == 'in_progress') {
+          if (!isAssignee) {
+            addStart();
+          } else {
+            addCompleteAndNote();
+          }
+        }
+      }
+      if (isAssignee && !finished) addDelegate();
+      // کارِ روتین از این صفحه حذف/بازتعریف نمی‌شود
+    } else {
+      if (t['task_type'] == 'periodic') {
+        if (status == 'completed' || status == 'approved') {
+          // هیچ
+        } else if (isAssignee &&
+            (status == 'not_started' || status == 'delegated')) {
+          addStart();
+        } else if (isAssignee) {
+          addCompleteAndNote();
+        }
+      } else if (isContinuous) {
+        final canComplete = t['can_complete'] == true || t['can_complete'] == 1;
+        if (canComplete && isAssignee && status != 'rejected') {
+          addCompleteAndNote();
+        }
+      }
 
-    // ── رفع تأخیرِ دوره‌ای (بیشتر) ──
-    final canRequestOverdueClear =
-        (isAssignee || isCreator) &&
-        t['task_type'] == 'continuous' &&
-        status != 'completed' &&
-        status != 'approved' &&
-        status != 'rejected' &&
-        t['has_pending_overdue_request'] != 1 &&
-        t['has_pending_overdue_request'] != true;
-    if (canRequestOverdueClear) {
-      more.add((
-        icon: Icons.cleaning_services_outlined,
-        label: 'رفع تأخیر',
-        color: const Color(0xFF8E57FE),
-        onTap: _showRequestOverdueClearDialog,
-      ));
-    }
+      if (isAssignee && !finished) addDelegate();
 
-    // ── تمدید دوره (بیشتر) ──
-    final isReadyForRenewal =
-        t['task_type'] == 'continuous' &&
-        (t['end_date'] ?? '').toString().isNotEmpty &&
-        (t['end_date'].toString().compareTo(_todayIso()) <= 0) &&
-        t['is_pending_approval'] != 1 &&
-        t['is_pending_approval'] != true &&
-        t['has_pending_renewal_request'] != 1 &&
-        t['has_pending_renewal_request'] != true;
-    if (isReadyForRenewal && isCreator) {
-      more.add((
-        icon: Icons.autorenew_rounded,
-        label: 'تمدید دوره',
-        color: const Color(0xFF06B6D4),
-        onTap: () => _showRenewalDialog(directApply: true),
-      ));
-    } else if (isReadyForRenewal && isAssignee) {
-      more.add((
-        icon: Icons.autorenew_rounded,
-        label: 'درخواست تمدید',
-        color: const Color(0xFF06B6D4),
-        onTap: () => _showRenewalDialog(directApply: false),
-      ));
-    }
+      // حذف: تعریف‌کننده وقتی کار شروع نشده، یا تعریف‌کننده‌ای که خودش مسئول است
+      // و کار در حال انجام است (+ اجازه‌ی سرور can_edit)
+      final canDeleteNow =
+          _canEdit &&
+          isCreator &&
+          (status == 'not_started' || (isAssignee && status == 'in_progress'));
+      if (canDeleteNow) {
+        primary.add((
+          a: (
+            icon: Icons.delete_outline_rounded,
+            label: 'حذف',
+            color: const Color(0xFFEF4444),
+            onTap: _confirmDelete,
+          ),
+          gate: null,
+          gateLabel: null,
+        ));
+      }
 
-    // ── اتمام کار دوره‌ای (بیشتر) ──
-    final canRequestTermination =
-        isAssignee &&
-        !isCreator &&
-        t['task_type'] == 'continuous' &&
-        (status == 'not_started' || status == 'in_progress');
-    if (canRequestTermination) {
-      more.add((
-        icon: Icons.flag_rounded,
-        label: 'درخواست اتمام',
-        color: const Color(0xFFF59E0B),
-        onTap: _showRequestTerminationDialog,
-      ));
-    }
-    // 🔧 رفعِ باگ: «periodic» یعنی کارِ «مقطعی» (نه دوره‌ای) — قبلاً این
-    // گزینه برایِ کارهایِ مقطعی هم نشان داده می‌شد. مثلِ نسخه‌ی وب فقط
-    // کارهایِ دوره‌ای (continuous)، و نه برایِ کارِ ردشده
-    final canTerminateNow =
-        isCreator &&
-        t['task_type'] == 'continuous' &&
-        status != 'completed' &&
-        status != 'approved' &&
-        status != 'rejected';
-    if (canTerminateNow) {
-      more.add((
-        icon: Icons.stop_circle_outlined,
-        label: 'اتمام دوره',
-        color: const Color(0xFFEF4444),
-        onTap: _confirmTerminatePeriodNow,
-      ));
-    }
-
-    // ── بازتعریف کار (بیشتر) — مثلِ وب: فقط تعریف‌کننده، در هر وضعیتی ──
-    if (isCreator) {
-      more.add((
-        icon: Icons.autorenew_rounded,
-        label: 'بازتعریف',
-        color: const Color(0xFF8E57FE),
-        onTap: _openRedefine,
-      ));
-    }
-
-    // ── حذفِ کار (اصلی) — مثلِ وب: تعریف‌کننده وقتی کار شروع نشده، یا تعریف‌کننده‌ای
-    // که خودش مسئول است و کار در حال انجام است (+ اجازه‌ی سرور can_edit) ──
-    final canDeleteNow = _canEdit &&
-        isCreator &&
-        (status == 'not_started' || (isAssignee && status == 'in_progress'));
-    if (canDeleteNow) {
-      primary.add((
-        a: (
-          icon: Icons.delete_outline_rounded,
-          label: 'حذف',
+      // اتمام دوره: فقط تعریف‌کننده، فقط کارِ دوره‌ای
+      if (isCreator && isContinuous && !finished) {
+        more.add((
+          icon: Icons.stop_circle_outlined,
+          label: 'اتمام دوره',
           color: const Color(0xFFEF4444),
-          onTap: _confirmDelete,
-        ),
-        gate: null,
-        gateLabel: null,
-      ));
+          onTap: _confirmTerminatePeriodNow,
+        ));
+      }
+
+      // رفع معوقه: فقط وقتی دوره‌ی معوقه هست؛ اگر درخواستش باز است، فقط پیام
+      final overdue = int.tryParse(t['overdue_periods']?.toString() ?? '') ?? 0;
+      if (isContinuous &&
+          overdue > 0 &&
+          (isAssignee || isCreator) &&
+          !finished) {
+        final pendingClear =
+            t['has_pending_overdue_request'] == 1 ||
+            t['has_pending_overdue_request'] == true;
+        more.add((
+          icon: pendingClear
+              ? Icons.hourglass_top_rounded
+              : Icons.cleaning_services_outlined,
+          label: pendingClear ? 'رفع معوقه (در انتظار تأیید)' : 'رفع معوقه',
+          color: const Color(0xFF8E57FE),
+          onTap: pendingClear
+              ? () => AppSnack.info(
+                  'در انتظار تأیید',
+                  'درخواست رفع معوقه در انتظار تأیید است',
+                )
+              : _showRequestOverdueClearDialog,
+        ));
+      }
+
+      // تمدید دوره (setupRenewalButton)
+      final isReadyForRenewal =
+          isContinuous &&
+          (t['end_date'] ?? '').toString().isNotEmpty &&
+          (t['end_date'].toString().compareTo(_todayIso()) <= 0) &&
+          t['is_pending_approval'] != 1 &&
+          t['is_pending_approval'] != true &&
+          t['has_pending_renewal_request'] != 1 &&
+          t['has_pending_renewal_request'] != true;
+      if (isReadyForRenewal && isCreator) {
+        more.add((
+          icon: Icons.autorenew_rounded,
+          label: 'تمدید دوره',
+          color: const Color(0xFF06B6D4),
+          onTap: () => _showRenewalDialog(directApply: true),
+        ));
+      } else if (isReadyForRenewal && isAssignee) {
+        more.add((
+          icon: Icons.autorenew_rounded,
+          label: 'درخواست تمدید',
+          color: const Color(0xFF06B6D4),
+          onTap: () => _showRenewalDialog(directApply: false),
+        ));
+      }
+
+      // یادآوری (در وب آیکنِ کنارِ موعدِ کارِ مقطعی): تعریف‌کننده‌ای که مسئول نیست
+      if (t['task_type'] == 'periodic' &&
+          isCreator &&
+          !isAssignee &&
+          !_isBlankId(t['assignee_id']) &&
+          !finished) {
+        more.add((
+          icon: Icons.notifications_none_rounded,
+          label: 'یادآوری',
+          color: const Color(0xFFF59E0B),
+          onTap: _showSendReminderDialog,
+        ));
+      }
+
+      // بازتعریف: فقط تعریف‌کننده، در هر وضعیتی
+      if (isCreator) {
+        more.add((
+          icon: Icons.autorenew_rounded,
+          label: 'بازتعریف',
+          color: const Color(0xFF8E57FE),
+          onTap: _openRedefine,
+        ));
+      }
     }
 
     // اگر هیچ دکمه‌ای نبود، نوار را نشان نده
@@ -2170,16 +2142,24 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                 if (menuItems.isNotEmpty) _moreButton(menuItems),
               ];
               // پنج دکمه‌ی ۴۴ پیکسلی با فاصله‌ی مساوی همیشه در یک ردیف جا می‌شوند
-              return Row(
-                mainAxisAlignment: children.length >= 4
-                    ? MainAxisAlignment.spaceEvenly
-                    : MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < children.length; i++) ...[
-                    if (i > 0 && children.length < 4) const SizedBox(width: 18),
-                    children[i],
-                  ],
-                ],
+              // 🔧 طبق درخواست: در گوشی‌های پهن/مربعی فاصله‌ی دکمه‌ها بیشتر
+              // نشود — ردیف حداکثر ۳۶۰ پیکسل پهنا دارد و وسط می‌نشیند
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: Row(
+                    mainAxisAlignment: children.length >= 4
+                        ? MainAxisAlignment.spaceEvenly
+                        : MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < children.length; i++) ...[
+                        if (i > 0 && children.length < 4)
+                          const SizedBox(width: 18),
+                        children[i],
+                      ],
+                    ],
+                  ),
+                ),
               );
             },
           ),
@@ -2874,6 +2854,19 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                   // 🔧 طبق درخواست (مثلِ وب — formatDateTime): تاریخ + ساعت
                   _toShamsiDateTime(t['created_at']),
                 ),
+                // 🔧 طبق درخواست (مثلِ وب): «آخرین تأیید» بعد از تاریخ ایجاد،
+                // فقط برای کارِ دوره‌ای
+                if (isContinuous) ...[
+                  const Divider(height: 26),
+                  _infoRow(
+                    Icons.verified_outlined,
+                    'آخرین تأیید',
+                    t['last_approved_date'] == null ||
+                            t['last_approved_date'].toString().isEmpty
+                        ? 'هنوز تأییدی ثبت نشده'
+                        : _toShamsiDayMonth(t['last_approved_date'].toString()),
+                  ),
+                ],
                 if (isContinuous) ...[
                   const Divider(height: 26),
                   _infoRow(
@@ -2893,6 +2886,23 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                     'دوره تکرار',
                     TaskLabels.periodLabelOf(t),
                   ),
+                  // 🔧 طبق درخواست (مثلِ وب): «دوره بعدی» و سپس «دوره‌های معوقه»
+                  const Divider(height: 26),
+                  _infoRow(
+                    Icons.update_rounded,
+                    'دوره بعدی',
+                    _toShamsi(t['next_due_date']?.toString()),
+                  ),
+                  if (taskContinuousLateCount(t) > 0) ...[
+                    const Divider(height: 26),
+                    _infoRow(
+                      Icons.warning_amber_rounded,
+                      'دوره‌های معوقه',
+                      toPersianDigits(
+                        '${taskContinuousLateCount(t)} دوره معوقه',
+                      ),
+                    ),
+                  ],
                 ] else ...[
                   const Divider(height: 26),
                   _dueDateRow(
@@ -3687,10 +3697,13 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   /// همان تاریخ انتخاب می‌شود؛ بعد صفحه‌ی تمدید (تاریخِ انتخاب‌شده +
   /// توضیح/دلیل + «تأیید») می‌آید. انصراف از تقویم = هیچ اتفاقی نمی‌افتد
   Future<void> _showRequestDeadlineDialog({bool setNew = false}) async {
+    // موعدِ کار امروز است → «امروز» غیرفعال، تقویم از فردا
+    final minTomorrow = !setNew && taskDueIsToday(_task);
+    final firstDay = minTomorrow ? Jalali.now().addDays(1) : Jalali.now();
     final first = await showCustomPersianDatePicker(
       context,
-      initialDate: DateTime.now(),
-      firstDate: Jalali.now(),
+      initialDate: firstDay.toDateTime(),
+      firstDate: firstDay,
       pickOnTap: true,
     );
     if (first == null || !mounted) return;
@@ -3738,8 +3751,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                 onTap: () async {
                   final picked = await showCustomPersianDatePicker(
                     ctx,
-                    initialDate: selectedDate ?? DateTime.now(),
-                    firstDate: Jalali.now(),
+                    initialDate: selectedDate ?? firstDay.toDateTime(),
+                    firstDate: firstDay,
                     pickOnTap: true,
                   );
                   if (picked != null)
@@ -4176,54 +4189,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
               _approveRenewal(request['id']);
             },
             child: Text('تأیید', style: TextStyle(color: c.success)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showRequestTerminationDialog() {
-    final reasonController = TextEditingController();
-    final c = AppColors.of(context);
-    Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'درخواست اتمام کار',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: TextField(
-          controller: reasonController,
-          maxLines: 3,
-          style: TextStyle(color: c.textStrong),
-          decoration: InputDecoration(
-            hintText: 'دلیل درخواست اتمام (الزامی)...',
-            hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-            filled: true,
-            fillColor: c.surfaceContainerLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-          ),
-          TextButton(
-            onPressed: () {
-              final reason = reasonController.text.trim();
-              if (reason.isEmpty) {
-                AppSnack.error('خطا', 'دلیل درخواست الزامی است');
-                return;
-              }
-              AppNav.back();
-              _requestTermination(reason);
-            },
-            child: Text('ارسال درخواست', style: TextStyle(color: c.primary)),
           ),
         ],
       ),
@@ -5039,146 +5004,12 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     required bool isCreator,
     required bool isAssignee,
   }) {
-    final c = AppColors.of(context);
-    final notesController = TextEditingController();
-
-    Widget action(
-      String label,
-      Color color,
-      VoidCallback onTap, {
-      bool filled = false,
-    }) => SizedBox(
-      width: double.infinity,
-      height: 46,
-      child: filled
-          ? ElevatedButton(
-              onPressed: onTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: color,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.chip),
-                ),
-              ),
-              child: Text(label),
-            )
-          : OutlinedButton(
-              onPressed: onTap,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: color,
-                side: BorderSide(color: color),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.chip),
-                ),
-              ),
-              child: Text(label),
-            ),
-    );
-
-    Get.bottomSheet(
-      Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadius.sheet),
-          ),
-        ),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            12 + MediaQuery.viewPaddingOf(context).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: c.borderSoft,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'تأیید کار',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: c.textStrong,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'با تأیید این کار، به مرحله بعد یا تأیید نهایی ارسال می‌شود.',
-                style: TextStyle(fontSize: 12.5, color: c.textMuted),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: notesController,
-                minLines: 2,
-                maxLines: 4,
-                keyboardType: TextInputType.multiline,
-                style: TextStyle(color: c.textStrong),
-                decoration: InputDecoration(
-                  hintText: 'توضیحات تأیید (اختیاری)...',
-                  hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                  filled: true,
-                  fillColor: c.surfaceContainerLow,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              action('تأیید', c.success, () {
-                AppNav.back();
-                _approveOrReject(true, notes: notesController.text.trim());
-              }, filled: true),
-              // 🔧 شرط‌ها عیناً مثلِ وب (task-detail.php) و سرور: نگهداری فقط برای
-              // مسئولِ تأیید در کارِ مقطعی؛ ارجاع برای مسئولِ تأیید، حتی تعریف‌کننده
-              // (درخواست ۱۴۰۵/۰۸/۱۹، تسک ۴۹۸۸ — مثلِ وب و approve-and-delegate.php)
-              if (isAssignee &&
-                  _task?['is_workflow_task'] != 1 &&
-                  _task?['is_workflow_task'] != true &&
-                  _task?['task_type'] == 'periodic') ...[
-                const SizedBox(height: 8),
-                action('تأیید و نگهداری', c.primary, () {
-                  AppNav.back();
-                  _approveAndKeep(notes: notesController.text.trim());
-                }),
-              ],
-              if (isAssignee) ...[
-                const SizedBox(height: 8),
-                PlanGate(
-                  feature: PlanFeature.delegate,
-                  label: 'ارجاع کار',
-                  child: action('تأیید و ارجاع', c.warning, () {
-                    AppNav.back();
-                    _showApproveAndDelegatePicker(
-                      initialNotes: notesController.text.trim(),
-                    );
-                  }),
-                ),
-              ],
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: () => AppNav.back(),
-                child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-              ),
-            ],
-          ),
-        ),
-      ),
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    // 🔧 طبق درخواست: همان ظاهرِ مودالِ تأییدِ داشبوردِ وب (approve_sheet.dart)
+    showApproveSheet(
+      task: _task,
+      onApprove: (notes) => _approveOrReject(true, notes: notes),
+      onKeep: (notes) => _approveAndKeep(notes: notes),
+      onDelegate: (notes) => _showApproveAndDelegatePicker(initialNotes: notes),
     );
   }
 
@@ -5539,7 +5370,11 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   String _assigneeLabel(Map t) {
     final name = t['assignee_name']?.toString().trim() ?? '';
     if (name.isNotEmpty) return name;
-    final sec = (t['current_step_section_label'] ?? t['current_step_section'])?.toString().trim() ?? '';
+    final sec =
+        (t['current_step_section_label'] ?? t['current_step_section'])
+            ?.toString()
+            .trim() ??
+        '';
     if (_isBlankId(t['assignee_id']) && sec.isNotEmpty) return 'واحد $sec';
     return '—';
   }
@@ -6622,7 +6457,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
         // 🔧 طبق درخواست (مثلِ وب): اول تاریخ، بعد آیکن‌ها؛ هر آیکن یک
         // مربعِ ۲۶×۲۶ با پس‌زمینه‌ی طوسیِ روشن و آیکنِ طوسی
         // (.deadline-request-icon) که با لمس رنگِ معنایی‌اش را می‌گیرد —
-        // تمدید: ساعت‌شنی/سبز، حذف: ضربدر/قرمز، تعیینِ موعد: «+»/سبز
+        // تمدید و تعیینِ موعد: «+»/نارنجی، حذف: ضربدر/قرمز
         Text(
           hasDueDate ? _toShamsi(t['due_date']) : 'بدون موعد',
           style: TextStyle(
@@ -6637,7 +6472,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
           const SizedBox(width: 8),
           _DeadlineIconButton(
             icon: Icons.add_rounded,
-            activeColor: const Color(0xFF1B7B39),
+            // 🔧 طبق درخواست: سبز نباشد تا با «تأیید» قاطی نشود
+            activeColor: const Color(0xFFF59E0B),
             tooltip: 'درخواست تمدید موعد انجام',
             onTap: _showRequestDeadlineDialog,
           ),
@@ -6654,7 +6490,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
           const SizedBox(width: 8),
           _DeadlineIconButton(
             icon: Icons.add_rounded,
-            activeColor: const Color(0xFF1B7B39),
+            activeColor: const Color(0xFFF59E0B),
             tooltip: 'تعیین موعد',
             onTap: () => _showRequestDeadlineDialog(setNew: true),
           ),

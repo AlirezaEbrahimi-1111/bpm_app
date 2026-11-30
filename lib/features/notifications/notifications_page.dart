@@ -15,6 +15,8 @@ import '../admin/workflow_monitor_page.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../tasks/task_detail_page.dart';
 import '../shell/widgets/nav_bar_metrics.dart';
+import '../../core/refresh/app_refresh.dart';
+import '../shell/main_shell.dart';
 
 class NotificationsPage extends StatefulWidget {
   // 🔧 اصلاح: با این callback، هر وقت تعداد اعلان‌های نخوانده تغییر کند
@@ -28,7 +30,15 @@ class NotificationsPage extends StatefulWidget {
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
 
-class _NotificationsPageState extends State<NotificationsPage> {
+class _NotificationsPageState extends State<NotificationsPage>
+    with AutoRefresh<NotificationsPage> {
+  @override
+  bool get autoRefreshVisible =>
+      MainShell.currentTab.value == MainShell.notificationsTab;
+
+  @override
+  void onAutoRefresh() => _loadNotifications(silent: true);
+
   List<dynamic> _notifications = [];
   int _unreadCount = 0;
   bool _isLoading = true;
@@ -133,8 +143,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return groups.entries.map((e) => (e.key, e.value)).toList();
   }
 
-  Future<void> _loadNotifications() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadNotifications({bool silent = false}) async {
+    if (!silent) setState(() => _isLoading = true);
     try {
       final res = await ApiClient.dio.get('/api/notifications/list.php');
       final data = ApiClient.parseResponse(res.data);
@@ -158,6 +168,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         setState(() => _isLoading = false);
       }
     } catch (e) {
+      // تازه‌سازیِ بی‌صدا: داده‌ی فعلی می‌ماند
+      if (silent) return;
       final cached = await ApiClient.readOfflineCache('notifications');
       if (mounted) {
         if (cached != null && cached['data'] is Map) {

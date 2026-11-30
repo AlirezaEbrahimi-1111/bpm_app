@@ -42,7 +42,9 @@ class TaskListCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
+        // 🔧 طبق درخواست: ناحیه‌ی لمسِ سه‌نقطه بزرگ‌تر (۳۶×۴۰)؛ فاصله‌ی داخلیِ
+        // کارت به‌همان اندازه کم شده تا ظاهرِ کارت تغییری نکند
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: BorderRadius.circular(16),
@@ -54,6 +56,7 @@ class TaskListCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     task['title'] ?? '',
@@ -79,22 +82,40 @@ class TaskListCard extends StatelessWidget {
                   ],
                 ),
                 GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => showTaskQuickActionsSheet(
                     context,
                     task: task,
                     onChanged: onChanged,
                     overview: overview,
                   ),
-                  child: Icon(
-                    Icons.more_vert_rounded,
-                    size: 18,
-                    color: c.textMuted,
+                  child: SizedBox(
+                    width: 36,
+                    height: 40,
+                    child: Icon(
+                      Icons.more_vert_rounded,
+                      size: 18,
+                      color: c.textMuted,
+                    ),
                   ),
                 ),
               ],
             ),
-            taskDueRow(c, task),
-            if (showPeople) _peopleRow(c),
+            // ۱۰ پیکسل بالاتر (جبرانِ بلندیِ ناحیه‌ی لمس) و ۱۰ پیکسل تو، تا
+            // ردیف‌های زیرین جایشان مثلِ قبل بماند
+            Transform.translate(
+              offset: const Offset(0, -10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    taskDueRow(c, task, trailingIconWidth: 32),
+                    if (showPeople) _peopleRow(c),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),

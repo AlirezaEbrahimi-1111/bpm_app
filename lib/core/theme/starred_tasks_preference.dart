@@ -46,7 +46,13 @@ class StarredTasksPreference {
       final saved = await _storage.read(key: _cacheKey(uid));
       if (saved != null && saved.isNotEmpty) {
         final decoded = jsonDecode(saved);
-        if (decoded is List) idsNotifier.value = _taskIds(decoded);
+        // 🔧 طبق درخواست: منتخب روزانه است (مثلِ سرور) — کپیِ روزهایِ قبل
+        // (یا قالبِ قدیمیِ بدونِ تاریخ) نمایش داده نمی‌شود
+        if (decoded is Map &&
+            decoded['day'] == _today() &&
+            decoded['list'] is List) {
+          idsNotifier.value = _taskIds(decoded['list'] as List);
+        }
       }
     } catch (_) {
       // خطای خواندن یعنی تا همگام‌سازی لیست خالی بماند
@@ -69,7 +75,11 @@ class StarredTasksPreference {
 
     final uid = _uid;
     if (uid == null) return;
-    final op = {'op': on ? 'add' : 'remove', 'item': 'task:$id'};
+    final op = {
+      'op': on ? 'add' : 'remove',
+      'item': 'task:$id',
+      'day': _today(),
+    };
     try {
       final list = await _send(op);
       if (list != null) _applyServer(uid, list);
@@ -87,7 +97,11 @@ class StarredTasksPreference {
     try {
       await _migrateLegacy(uid);
 
-      final pending = await _readPending(uid);
+      // ستاره‌ای که دیروز بی‌اینترنت زده شده، امروز دیگر فرستاده نمی‌شود
+      final pending = (await _readPending(
+        uid,
+      )).where((op) => op['day'] == _today()).toList();
+      await _writePending(uid, pending);
       while (pending.isNotEmpty) {
         await _send(pending.first); // خطا = توقف؛ صف دستِ‌نخورده می‌ماند
         pending.removeAt(0);
@@ -97,7 +111,9 @@ class StarredTasksPreference {
       final res = await ApiClient.dio.get('/api/dashboard/prefs-get.php');
       final data = ApiClient.parseResponse(res.data);
       final prefs = data['prefs'];
-      if (data['success'] == true && prefs is Map && prefs['starred_tasks'] is List) {
+      if (data['success'] == true &&
+          prefs is Map &&
+          prefs['starred_tasks'] is List) {
         _applyServer(uid, prefs['starred_tasks'] as List);
       }
     } catch (_) {
@@ -114,10 +130,10 @@ class StarredTasksPreference {
     final decoded = jsonDecode(raw);
     final items = decoded is List
         ? decoded
-            .map((e) => e.toString())
-            .where((e) => int.tryParse(e) != null)
-            .map((e) => 'task:$e')
-            .toList()
+              .map((e) => e.toString())
+              .where((e) => int.tryParse(e) != null)
+              .map((e) => 'task:$e')
+              .toList()
         : <String>[];
     if (items.isNotEmpty) {
       final list = await _send({'op': 'merge', 'items': items});
@@ -130,11 +146,13 @@ class StarredTasksPreference {
   static Future<List?> _send(Map<String, dynamic> op) async {
     final res = await ApiClient.dio.post(
       '/api/dashboard/prefs-set.php',
-      data: {'pref_key': 'starred_tasks', ...op},
+      data: {'pref_key': 'starred_tasks', ...op}..remove('day'),
     );
     final data = ApiClient.parseResponse(res.data);
     if (data['success'] != true) {
-      throw Exception(data['message']?.toString() ?? 'ذخیره‌یِ منتخب ناموفق بود');
+      throw Exception(
+        data['message']?.toString() ?? 'ذخیره‌یِ منتخب ناموفق بود',
+      );
     }
     final list = data['starred_tasks'];
     return list is List ? list : null;
@@ -144,8 +162,18 @@ class StarredTasksPreference {
     if (_uid != uid) return; // در این فاصله کاربر عوض شده
     idsNotifier.value = _taskIds(list);
     _storage
-        .write(key: _cacheKey(uid), value: jsonEncode(list))
+        .write(
+          key: _cacheKey(uid),
+          value: jsonEncode({'day': _today(), 'list': list}),
+        )
         .catchError((_) {});
+  }
+
+  /// امروز به وقتِ گوشی، yyyy-mm-dd
+  static String _today() {
+    final d = DateTime.now();
+    String p(int v) => v.toString().padLeft(2, '0');
+    return '${d.year}-${p(d.month)}-${p(d.day)}';
   }
 
   /// «task:123» → «123» (کلیدهایِ دیگرِ وب مثلِ «wf:7» در اپ نمایش داده نمی‌شوند ولی رویِ سرور می‌مانند)
@@ -170,7 +198,9 @@ class StarredTasksPreference {
   }
 
   static Future<void> _writePending(
-      int uid, List<Map<String, dynamic>> list) async {
+    int uid,
+    List<Map<String, dynamic>> list,
+  ) async {
     try {
       if (list.isEmpty) {
         await _storage.delete(key: _pendingKey(uid));

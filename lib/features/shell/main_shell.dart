@@ -23,6 +23,7 @@ import '../chat/chat_api.dart';
 import '../chat/chat_list_page.dart';
 import 'widgets/app_bottom_nav.dart';
 import '../../core/update/app_updater.dart';
+import '../../core/refresh/app_refresh.dart';
 
 /// پوسته اصلی اپ: نوار پایین ثابت + جابجایی بین تب‌ها + Drawer
 class MainShell extends StatefulWidget {
@@ -48,7 +49,12 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, AutoRefresh<MainShell> {
+  // 🔧 عددِ زنگوله هم با برگشتنِ اپ، برگشتن از صفحه‌ی دیگر یا هر عملیات تازه شود
+  // (مثلاً اعلانی که در وب خوانده شده)
+  @override
+  void onAutoRefresh() => _loadUnreadCount();
+
   int _selectedIndex = 0;
 
   // کلید Scaffold برای باز کردن Drawer از داخل صفحات
@@ -101,7 +107,10 @@ class _MainShellState extends State<MainShell>
     // پایانِ پلن/دورهٔ رایگان: قفل → دیالوگ خرید؛ ۷ روز مانده → یادآوری روزانه (سرپرست)
     ApiClient.onPlanExpired = PlanExpiryNotice.showExpired;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(seconds: 2), PlanExpiryNotice.remindIfNeeded);
+      Future.delayed(
+        const Duration(seconds: 2),
+        PlanExpiryNotice.remindIfNeeded,
+      );
     });
     // 🔧 نقش/پلنِ فعلی از سرور (مثلِ وب) — منوها و میانبرها با نقشِ تازه
     ApiClient.refreshCurrentUser().then((ok) {
@@ -128,7 +137,10 @@ class _MainShellState extends State<MainShell>
         },
       ),
       MyTasksPage(key: _myTasksKey, user: widget.user),
-      ChatListPage(currentTab: MainShell.currentTab, tabIndex: MainShell.chatTab),
+      ChatListPage(
+        currentTab: MainShell.currentTab,
+        tabIndex: MainShell.chatTab,
+      ),
     ];
     MainShell.currentTab.value = 0;
     // بجِ چت در نوار پایین (هر ۳۰ ثانیه همراهِ شمارشِ اعلان‌ها)
@@ -138,13 +150,10 @@ class _MainShellState extends State<MainShell>
     _loadUnreadCount();
     // ...و بعد هر ۳۰ ثانیه دوباره چک می‌کنیم، تا حتی وقتی کاربر توی
     // تبِ اعلان‌ها نیست هم، عدد روی زنگوله به‌روز بماند.
-    _unreadPollTimer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) {
-        _loadUnreadCount();
-        ChatApi.refreshUnread();
-      },
-    );
+    _unreadPollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _loadUnreadCount();
+      ChatApi.refreshUnread();
+    });
     MainShell.requestedTab.addListener(_onTabRequestedFromElsewhere);
   }
 
@@ -190,6 +199,7 @@ class _MainShellState extends State<MainShell>
     // برای هر آیتمِ لیست یک درخواستِ جداگانه‌ی پیش‌بارگیری). jumpToPage
     // مستقیم به تبِ مقصد می‌رود، بدون رد شدن از وسط.
     _pageController.jumpToPage(index);
+    AppRefresh.request(RefreshReason.tab);
   }
 
   Future<void> _openCreateTask() async {
@@ -228,10 +238,18 @@ class _MainShellState extends State<MainShell>
           // مخفی می‌شود
           child: IgnorePointer(
             // در تبِ «چت» هم جستجوی اختصاصیِ خودش را دارد
-            ignoring: _isDrawerOpen || _selectedIndex == 3 || _selectedIndex == MainShell.chatTab,
+            ignoring:
+                _isDrawerOpen ||
+                _selectedIndex == 3 ||
+                _selectedIndex == MainShell.chatTab,
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 150),
-              opacity: (_isDrawerOpen || _selectedIndex == 3 || _selectedIndex == MainShell.chatTab) ? 0 : 1,
+              opacity:
+                  (_isDrawerOpen ||
+                      _selectedIndex == 3 ||
+                      _selectedIndex == MainShell.chatTab)
+                  ? 0
+                  : 1,
               child: GestureDetector(
                 onTap: () => showGlobalSearchSheet(context),
                 // 🔧 طبق درخواست: انیمیشنِ بالا-پایینِ پیوسته تا این دکمه
@@ -298,8 +316,10 @@ class _MainShellState extends State<MainShell>
               user: widget.user,
               onMenuTap: _openDrawer,
               notificationsUnread: _unreadCount,
-              onNotificationsTap: () => _onTabTapped(MainShell.notificationsTab),
-              notificationsSelected: _selectedIndex == MainShell.notificationsTab,
+              onNotificationsTap: () =>
+                  _onTabTapped(MainShell.notificationsTab),
+              notificationsSelected:
+                  _selectedIndex == MainShell.notificationsTab,
             ),
             // 🔧 اصلاح: نوار «بدون اینترنت» هم مثل نوار بالا، فقط یک‌بار
             // و همیشه دقیقاً همین‌جا رندر می‌شود — نه داخل هر صفحه با
@@ -336,7 +356,10 @@ class _MainShellState extends State<MainShell>
                   if (index == MainShell.chatTab &&
                       !PlanAccess.allows(PlanFeature.chat)) {
                     _pageController.jumpToPage(_selectedIndex);
-                    showPlanUpgradeSheet(label: 'چت', feature: PlanFeature.chat);
+                    showPlanUpgradeSheet(
+                      label: 'چت',
+                      feature: PlanFeature.chat,
+                    );
                     return;
                   }
                   setState(() => _selectedIndex = index);

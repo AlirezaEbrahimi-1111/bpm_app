@@ -44,6 +44,19 @@ int taskContinuousLateCount(dynamic t) {
   return n + (curLate ? 1 : 0);
 }
 
+/// 🔧 طبق درخواست (مثلِ وب و request-deadline.php): موعدِ کار امروز است؟ —
+/// بیشینه‌ی due_date/deadline/original_deadline. در این حالت تمدید به همین
+/// امروز ممنوع است و تقویمِ تمدید از فردا شروع می‌شود.
+bool taskDueIsToday(dynamic t) {
+  if (t == null) return false;
+  var best = '';
+  for (final k in const ['due_date', 'deadline', 'original_deadline']) {
+    final d = _dateOnly(t[k]);
+    if (d != null && d != '0000-00-00' && d.compareTo(best) > 0) best = d;
+  }
+  return best == _todayStr();
+}
+
 /// «تاریخ سررسیدِ مؤثر» — معادلِ TF.effectiveDue
 String? taskEffectiveDue(dynamic t) {
   if (t['task_type'] == 'continuous') {
@@ -72,16 +85,18 @@ DateTime? _effectiveDueTime(dynamic t) {
   return latest;
 }
 
-/// کار «در انتظار تأیید» است یا درخواستِ تمدیدِ موعدِ بازی دارد — برایِ
-/// بالاتر آمدن در داشبورد
-bool taskAwaitsDecision(dynamic t) =>
-    t['status'] == 'pending_approval' ||
-    _truthy(t['has_pending_deadline_request']);
+/// 🔧 طبق درخواست: کار منتظرِ تصمیمِ «کاربرِ جاری» است (تأییدِ کار یا
+/// درخواستِ تمدیدِ موعد) — این کارها در همه‌ی فهرست‌ها اول می‌آیند
+bool taskAwaitsDecision(dynamic t, [int? userId]) {
+  userId ??= ApiClient.currentUserId;
+  return _isWaitingMyApproval(t, userId) || _isWaitingMyDeadline(t, userId);
+}
 
+/// مثلِ TF.isWaitingMyApproval: تأییدکننده همان assigneeِ فعلی است
+/// (TaskManager::approveOrRejectTask)، نه تعریف‌کننده یا تأییدکننده‌ی تمدید
 bool _isWaitingMyApproval(dynamic t, int? userId) {
   if (userId == null || !_truthy(t['is_pending_approval'])) return false;
-  return _same(t['creator_id'], userId) ||
-      _same(t['current_approver_id'], userId);
+  return _same(t['assignee_id'], userId);
 }
 
 bool _isWaitingMyDeadline(dynamic t, int? userId) {

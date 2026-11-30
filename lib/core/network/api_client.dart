@@ -8,6 +8,18 @@ import '../notifications/metrix_service.dart';
 import '../notifications/notification_tray.dart';
 import '../plan/plan_access.dart';
 import '../theme/starred_tasks_preference.dart';
+import '../refresh/app_refresh.dart';
+
+/// درخواست‌های غیر GET که بعدشان صفحه تازه نمی‌شود: گفتگو، خوانده‌شدنِ
+/// اعلان، تنظیماتِ داشبورد و گزارش‌های پس‌زمینه
+const _noRefreshPaths = [
+  '/chat/',
+  'mark-read',
+  'mark-all-read',
+  'prefs-set',
+  'report-version',
+  'ping',
+];
 
 class ApiClient {
   static const String baseUrl = 'https://bpm.itmalek.com';
@@ -111,6 +123,16 @@ class ApiClient {
             options.headers['Authorization'] = 'Bearer $token';
           }
           return handler.next(options);
+        },
+        // 🔧 بعد از هر عملیاتِ موفق، صفحه‌ی دیده‌شده بی‌صدا تازه می‌شود
+        // (درخواست‌های پرتکرار و بی‌اثر روی داده‌ها مستثنا هستند)
+        onResponse: (response, handler) {
+          final o = response.requestOptions;
+          if (o.method != 'GET' &&
+              !_noRefreshPaths.any((p) => o.path.contains(p))) {
+            AppRefresh.request(RefreshReason.action);
+          }
+          return handler.next(response);
         },
         onError: (error, handler) {
           final status = error.response?.statusCode;

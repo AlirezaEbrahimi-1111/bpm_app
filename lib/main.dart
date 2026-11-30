@@ -15,6 +15,7 @@ import 'core/theme/font_size_preference.dart';
 import 'core/theme/starred_tasks_preference.dart';
 import 'core/theme/dashboard_filter_pin_preference.dart';
 import 'core/navigation/app_nav.dart';
+import 'core/refresh/app_refresh.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +27,7 @@ void main() async {
   ApiClient.purgeLegacyOfflineCache();
   ApiClient.onSessionExpired = _handleSessionExpired;
   ConnectivityService.instance.start();
+  AppRefresh.start();
   // اگر «مرا به خاطر بسپار» فعال بوده، مستقیم کاربر را وارد می‌کنیم
   final autoUser = await ApiClient.getAutoLoginUser();
   runApp(BpmApp(initialUser: autoUser));
@@ -67,6 +69,7 @@ class BpmApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
+      navigatorObservers: [AppRefresh.observer],
       title: 'آوای شرق ملک',
       debugShowCheckedModeBanner: false,
       textDirection: TextDirection.rtl,

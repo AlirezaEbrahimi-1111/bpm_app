@@ -5,13 +5,14 @@ import '../../../core/widgets/app_snack.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
 import '../../../core/utils/persian_number.dart';
 import '../../../core/utils/task_search.dart';
 import '../../../core/plan/plan_access.dart';
 import '../../subscription/plan_gate.dart';
 import 'persian_date_picker_sheet.dart';
 import '../../../core/navigation/app_nav.dart';
+import 'approve_sheet.dart';
+import 'task_badges.dart';
 
 /// منوی «عملیات» روی سه‌نقطه‌ی هر ردیفِ کار در لیست‌ها (داشبورد،
 /// کارها، واگذارشده) — به‌جای رفتنِ مستقیم به جزئیاتِ کار.
@@ -163,7 +164,8 @@ class _QuickActionsSheet extends StatelessWidget {
                   context,
                   icon: Icons.hourglass_bottom_rounded,
                   label: 'بررسی تمدید موعد',
-                  color: const Color(0xFF1B7B39),
+                  // 🔧 طبق درخواست: سبز نباشد تا با «تأیید» قاطی نشود
+                  color: const Color(0xFFF59E0B),
                   onTap: () => _reviewDeadline(context),
                 ),
               if (actions.contains('approve'))
@@ -254,211 +256,51 @@ class _QuickActionsSheet extends StatelessWidget {
   void _approve(BuildContext context) {
     final root = Get.context ?? context;
     Navigator.of(context).pop();
-    final controller = TextEditingController();
-    final isCreator =
-        task['creator_id']?.toString() == ApiClient.currentUserId?.toString();
-    final isWorkflow =
-        task['is_workflow_task'] == 1 || task['is_workflow_task'] == true;
-    // مثلِ وب و سرور: کارِ دوره‌ای و روتین «نگهداری» ندارند
-    final canKeep = !isWorkflow && task['task_type'] == 'periodic';
-    final canDelegate = !isCreator;
-    String? busyAction;
 
-    Get.bottomSheet(
-      StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          Future<void> send(
-            String key,
-            String path,
-            Map<String, dynamic> body,
-          ) async {
-            setDialogState(() => busyAction = key);
-            try {
-              final res = await ApiClient.dio.post(path, data: body);
-              final data = ApiClient.parseResponse(res.data);
-              AppNav.back();
-              if (data['success'] == true) {
-                onChanged();
-                ApiClient.markTaskNotificationsRead(_taskId);
-                AppSnack.success('✅ تأیید شد', data['message'] ?? '');
-              } else {
-                AppSnack.error('خطا', data['message'] ?? 'خطا در تأیید');
-              }
-            } catch (e) {
-              AppNav.back();
-              AppSnack.error(
-                'خطا',
-                ApiClient.errorMessage(e, 'خطا در اتصال به سرور'),
-              );
-            }
-          }
+    Future<void> send(String path, Map<String, dynamic> body) async {
+      try {
+        final res = await ApiClient.dio.post(path, data: body);
+        final data = ApiClient.parseResponse(res.data);
+        if (data['success'] == true) {
+          onChanged();
+          ApiClient.markTaskNotificationsRead(_taskId);
+          AppSnack.success('✅ تأیید شد', data['message'] ?? '');
+        } else {
+          AppSnack.error('خطا', data['message'] ?? 'خطا در تأیید');
+        }
+      } catch (e) {
+        AppSnack.error(
+          'خطا',
+          ApiClient.errorMessage(e, 'خطا در اتصال به سرور'),
+        );
+      }
+    }
 
-          Widget button(
-            String key,
-            String label,
-            Color color,
-            VoidCallback onTap, {
-            bool filled = false,
-          }) {
-            final shape = RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.chip),
-            );
-            final child = busyAction == key
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: filled ? Colors.white : color,
-                    ),
-                  )
-                : Text(label);
-            final onPressed = busyAction == null ? onTap : null;
-            return SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: filled
-                  ? ElevatedButton(
-                      onPressed: onPressed,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: color,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: shape,
-                      ),
-                      child: child,
-                    )
-                  : OutlinedButton(
-                      onPressed: onPressed,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: color,
-                        side: BorderSide(color: color),
-                        shape: shape,
-                      ),
-                      child: child,
-                    ),
-            );
-          }
-
-          return Container(
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadius.sheet),
-              ),
-            ),
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                12,
-                20,
-                12 + MediaQuery.viewPaddingOf(ctx).bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: c.borderSoft,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'تأیید کار',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: c.textStrong,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'با تأیید این کار، به مرحله بعد یا تأیید نهایی ارسال می‌شود.',
-                    style: TextStyle(fontSize: 12.5, color: c.textMuted),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: controller,
-                    minLines: 2,
-                    maxLines: 4,
-                    keyboardType: TextInputType.multiline,
-                    style: TextStyle(color: c.textStrong),
-                    decoration: InputDecoration(
-                      hintText: 'توضیحات تأیید (اختیاری)...',
-                      hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                      filled: true,
-                      fillColor: c.surfaceContainerLow,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  button('approve', 'تأیید', c.success, () {
-                    final notes = controller.text.trim();
-                    send('approve', '/api/tasks/approve.php', {
-                      'task_id': _taskId,
-                      'approve': true,
-                      if (notes.isNotEmpty) 'notes': notes,
-                    });
-                  }, filled: true),
-                  if (canKeep) ...[
-                    const SizedBox(height: 8),
-                    button('keep', 'تأیید و نگهداری', c.primary, () {
-                      final notes = controller.text.trim();
-                      send('keep', '/api/tasks/approve-and-keep.php', {
-                        'task_id': _taskId,
-                        if (notes.isNotEmpty) 'notes': notes,
-                      });
-                    }),
-                  ],
-                  if (canDelegate) ...[
-                    const SizedBox(height: 8),
-                    PlanGate(
-                      feature: PlanFeature.delegate,
-                      label: 'ارجاع کار',
-                      child: button('delegate', 'تأیید و ارجاع', c.warning, () {
-                        final notes = controller.text.trim();
-                        AppNav.back();
-                        showModalBottomSheet(
-                          context: root,
-                          isScrollControlled: true,
-                          backgroundColor: c.surfaceContainerLow,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(20),
-                            ),
-                          ),
-                          builder: (_) => _DelegateSheet(
-                            taskId: _taskId,
-                            c: c,
-                            onChanged: onChanged,
-                            approveNotes: notes,
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
-                  const SizedBox(height: 4),
-                  TextButton(
-                    onPressed: busyAction == null ? () => AppNav.back() : null,
-                    child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+    showApproveSheet(
+      task: task,
+      onApprove: (notes) => send('/api/tasks/approve.php', {
+        'task_id': _taskId,
+        'approve': true,
+        if (notes.isNotEmpty) 'notes': notes,
+      }),
+      onKeep: (notes) => send('/api/tasks/approve-and-keep.php', {
+        'task_id': _taskId,
+        if (notes.isNotEmpty) 'notes': notes,
+      }),
+      onDelegate: (notes) => showModalBottomSheet(
+        context: root,
+        isScrollControlled: true,
+        backgroundColor: c.surfaceContainerLow,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (_) => _DelegateSheet(
+          taskId: _taskId,
+          c: c,
+          onChanged: onChanged,
+          approveNotes: notes,
+        ),
       ),
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
     );
   }
 
@@ -881,7 +723,13 @@ class _QuickActionsSheet extends StatelessWidget {
     // (که همیشه زنده است) استفاده می‌شود
     final root = Get.context ?? context;
     Navigator.of(context).pop();
-    _openExtendSheet(root, taskId: _taskId, c: c, onChanged: onChanged);
+    _openExtendSheet(
+      root,
+      taskId: _taskId,
+      c: c,
+      onChanged: onChanged,
+      minTomorrow: taskDueIsToday(task),
+    );
   }
 }
 
@@ -892,10 +740,14 @@ Future<void> _openExtendSheet(
   required int taskId,
   required AppColors c,
   required VoidCallback onChanged,
+  // موعدِ کار امروز است → «امروز» غیرفعال، تقویم از فردا (مثلِ وب)
+  bool minTomorrow = false,
 }) async {
+  final firstDay = minTomorrow ? Jalali.now().addDays(1) : Jalali.now();
   final picked = await showCustomPersianDatePicker(
     context,
-    firstDate: Jalali.now(),
+    initialDate: firstDay.toDateTime(),
+    firstDate: firstDay,
     pickOnTap: true,
   );
   if (picked == null || !context.mounted) return;
@@ -911,6 +763,7 @@ Future<void> _openExtendSheet(
       c: c,
       onChanged: onChanged,
       initialDate: picked,
+      minTomorrow: minTomorrow,
     ),
   );
 }
@@ -1257,11 +1110,13 @@ class _ExtendSheet extends StatefulWidget {
   final AppColors c;
   final VoidCallback onChanged;
   final DateTime? initialDate;
+  final bool minTomorrow;
   const _ExtendSheet({
     required this.taskId,
     required this.c,
     required this.onChanged,
     this.initialDate,
+    this.minTomorrow = false,
   });
 
   @override
@@ -1288,7 +1143,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
     final d = await showCustomPersianDatePicker(
       context,
       initialDate: _newDate,
-      firstDate: Jalali.now(),
+      firstDate: widget.minTomorrow ? Jalali.now().addDays(1) : Jalali.now(),
       pickOnTap: true,
     );
     if (d != null) setState(() => _newDate = d);

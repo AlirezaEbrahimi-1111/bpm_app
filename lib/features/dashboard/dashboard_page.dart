@@ -15,6 +15,8 @@ import '../tasks/widgets/task_badges.dart';
 import '../tasks/widgets/task_quick_actions_sheet.dart';
 import '../shell/widgets/nav_bar_metrics.dart';
 import 'widgets/plan_modals.dart';
+import '../../core/refresh/app_refresh.dart';
+import '../shell/main_shell.dart';
 
 class DashboardPage extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -22,11 +24,23 @@ class DashboardPage extends StatefulWidget {
   // — پوسته‌ی اصلی این را برای جابه‌جایی به تبِ «کارها» پاس می‌دهد
   final VoidCallback? onSeeAllTasks;
   const DashboardPage({super.key, required this.user, this.onSeeAllTasks});
+
+  /// 🔧 پوشِ صبحگاهی (malekbpm://today): داشبورد را رویِ «همه کارها» با فیلترِ
+  /// «امروز» می‌برد. هر افزایشِ این عدد یک درخواست است.
+  static final ValueNotifier<int> showTodayRequest = ValueNotifier<int>(0);
+
   @override
   State<DashboardPage> createState() => DashboardPageState();
 }
 
-class DashboardPageState extends State<DashboardPage> {
+class DashboardPageState extends State<DashboardPage>
+    with AutoRefresh<DashboardPage> {
+  @override
+  bool get autoRefreshVisible => MainShell.currentTab.value == 0;
+
+  @override
+  void onAutoRefresh() => _loadData(silent: true);
+
   List<dynamic> _tasks = [];
   bool _isLoading = true;
   // 🔧 null یعنی هیچ‌کدام از فیلترهای همه/امروز/عقب‌افتاده فعال نیست
@@ -130,6 +144,7 @@ class DashboardPageState extends State<DashboardPage> {
       initialPage: _dayWindowRadius,
     );
     _dayPageController.addListener(_onDayPageScroll);
+    DashboardPage.showTodayRequest.addListener(_showToday);
     _applyPinnedTab();
   }
 
@@ -143,6 +158,7 @@ class DashboardPageState extends State<DashboardPage> {
 
   @override
   void dispose() {
+    DashboardPage.showTodayRequest.removeListener(_showToday);
     _dayPageController.removeListener(_onDayPageScroll);
     _dayPageController.dispose();
     _dayPageValue.dispose();
@@ -183,6 +199,23 @@ class DashboardPageState extends State<DashboardPage> {
     notifier.addListener(listener);
   }
 
+  void _showToday() {
+    if (!mounted) return;
+    setState(() {
+      _tab = 0;
+      _tabTouched = true;
+      _selectedDay = null;
+      _filterAll = 'امروز';
+    });
+    if (_dayPageController.hasClients) {
+      _dayPageController.animateToPage(
+        _dayWindowRadius,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
   void _selectDay(DateTime day) {
     final base = DateTime.now();
     final baseMidnight = DateTime(base.year, base.month, base.day);
@@ -205,8 +238,8 @@ class DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadData({bool silent = false}) async {
+    if (!silent) setState(() => _isLoading = true);
     // منتخب مشترک با وب — هم‌زمان با کارها، بدونِ معطل کردنِ صفحه
     StarredTasksPreference.sync();
     try {
@@ -228,6 +261,8 @@ class DashboardPageState extends State<DashboardPage> {
       // بعداً اینترنت نبود
       ApiClient.saveOfflineCache('dashboard', {'tasks': tasks});
     } catch (_) {
+      // تازه‌سازیِ بی‌صدا: داده‌ی فعلی می‌ماند
+      if (silent) return;
       final cached = await ApiClient.readOfflineCache('dashboard');
       if (!mounted) return;
       if (cached != null && cached['data'] is Map) {
@@ -905,9 +940,11 @@ class DashboardPageState extends State<DashboardPage> {
         );
         if (result == true) _loadData();
       },
+      // 🔧 طبق درخواست: ناحیه‌ی لمسِ ستاره و سه‌نقطه بزرگ‌تر (۳۶×۴۰). فاصله‌ی
+      // داخلیِ کارت به‌همان اندازه کم شده تا ظاهرِ کارت تغییری نکند
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: BorderRadius.circular(16),
@@ -927,8 +964,9 @@ class DashboardPageState extends State<DashboardPage> {
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => StarredTasksPreference.toggle(taskId),
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: SizedBox(
+                    width: 36,
+                    height: 40,
                     child: Icon(
                       StarredTasksPreference.isStarred(taskId)
                           ? Icons.star_rounded
@@ -964,22 +1002,33 @@ class DashboardPageState extends State<DashboardPage> {
                   ],
                 ),
                 GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => showTaskQuickActionsSheet(
                     context,
                     task: task,
                     onChanged: _loadData,
                   ),
-                  child: Icon(
-                    Icons.more_vert_rounded,
-                    color: c.textMuted,
-                    size: 20,
+                  child: SizedBox(
+                    width: 36,
+                    height: 40,
+                    child: Icon(
+                      Icons.more_vert_rounded,
+                      color: c.textMuted,
+                      size: 20,
+                    ),
                   ),
                 ),
               ],
             ),
-            // 🔧 آیکنِ سه‌نقطه‌ی این صفحه ۲۰ پیکسل است (نه ۱۸ مثلِ کارتِ
-            // مشترک)، پس برای هم‌راستاییِ دقیق زیرِ بج‌ها همین را می‌دهیم
-            taskDueRow(c, task, trailingIconWidth: 28),
+            // 🔧 ردیفِ موعد زیرِ بج‌ها: ۱۰ پیکسل بالاتر (جبرانِ بلندیِ ناحیه‌ی
+            // لمس) و ۱۰ پیکسل تو، تا جایش مثلِ قبل بماند
+            Transform.translate(
+              offset: const Offset(0, -10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: taskDueRow(c, task, trailingIconWidth: 32),
+              ),
+            ),
           ],
         ),
       ),

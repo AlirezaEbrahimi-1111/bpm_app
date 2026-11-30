@@ -7,6 +7,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/utils/persian_number.dart';
 import '../../tasks/task_detail_page.dart';
 import '../../tasks/widgets/task_quick_actions_sheet.dart';
+import '../../tasks/widgets/task_badges.dart';
 
 /// سه مودالِ «برنامه‌ی فردا/هفته/ماه» که با ضربه روی کارت‌های آماریِ
 /// داشبورد باز می‌شوند — منطقِ فیلتر/تراکم دقیقاً هم‌راستا با نسخه‌ی
@@ -226,12 +227,16 @@ void showTomorrowPlanModal(
             (t) => !_isDoneTask(t) && _sameDay(_effectiveDue(t), tomorrowDate),
           )
           .toList()
-        ..sort(
-          (a, b) => quickActionsFor(
+        ..sort((a, b) {
+          // 🔧 اول کارهای منتظرِ تأیید/بررسیِ تمدیدِ من
+          final aWait = taskAwaitsDecision(a, currentUserId) ? 0 : 1;
+          final bWait = taskAwaitsDecision(b, currentUserId) ? 0 : 1;
+          if (aWait != bWait) return aWait.compareTo(bWait);
+          return quickActionsFor(
             b,
             currentUserId,
-          ).length.compareTo(quickActionsFor(a, currentUserId).length),
-        );
+          ).length.compareTo(quickActionsFor(a, currentUserId).length);
+        });
 
   _showPlanModal(
     context,
@@ -315,12 +320,16 @@ void _showDayTasksModal(
       tasks
           .where((t) => !_isDoneTask(t) && _sameDay(_effectiveDue(t), day))
           .toList()
-        ..sort(
-          (a, b) => quickActionsFor(
+        ..sort((a, b) {
+          // 🔧 اول کارهای منتظرِ تأیید/بررسیِ تمدیدِ من
+          final aWait = taskAwaitsDecision(a, currentUserId) ? 0 : 1;
+          final bWait = taskAwaitsDecision(b, currentUserId) ? 0 : 1;
+          if (aWait != bWait) return aWait.compareTo(bWait);
+          return quickActionsFor(
             b,
             currentUserId,
-          ).length.compareTo(quickActionsFor(a, currentUserId).length),
-        );
+          ).length.compareTo(quickActionsFor(a, currentUserId).length);
+        });
   final j = Jalali.fromDateTime(day);
   _showPlanModal(
     context,

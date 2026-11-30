@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import '../../features/tasks/task_detail_page.dart';
 import '../../features/chat/chat_conversation_page.dart';
 import '../network/api_client.dart';
+import '../../features/dashboard/dashboard_page.dart';
+import '../../features/shell/widgets/app_bottom_nav.dart';
 
 /// 🔧 طبق درخواست: لمسِ نوتیفیکیشنِ یک کار، مستقیم همان کار را باز کند.
 ///
@@ -41,6 +43,12 @@ class DeepLinkService {
   static void _open(String link) {
     final uri = Uri.tryParse(link);
     if (uri == null) return;
+    // پوشِ صبحگاهی: malekbpm://today → داشبورد، فیلترِ «امروز» (includes/MorningBrief.php)
+    if (uri.host == 'today') {
+      navigateToShellTab(0);
+      DashboardPage.showTodayRequest.value++;
+      return;
+    }
     final id = int.tryParse(
       uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '',
     );
@@ -48,12 +56,17 @@ class DeepLinkService {
     // پیامِ چت: malekbpm://chat/<conversation_id> (api/chat/send.php)
     if (uri.host == 'chat') {
       if (ChatConversationPage.openConversationId == id) return; // همین الان باز است
-      Get.to(() => ChatConversationPage(conversationId: id));
+      Get.to(
+        () => ChatConversationPage(conversationId: id),
+        preventDuplicates: false,
+      );
       return;
     }
     if (uri.host != 'task') return;
     // اعلانِ همین کار دیگر «خوانده‌نشده» نماند
     ApiClient.markTaskNotificationsRead(id);
-    Get.to(() => TaskDetailPage(taskId: id));
+    // 🔧 رفعِ باگ (گزارشِ کاربر): GetX به‌طورِ پیش‌فرض صفحه‌ای از همان نوع را
+    // دوباره باز نمی‌کند؛ پس وقتی کارِ اول باز بود، لمسِ اعلانِ کارِ دوم بی‌اثر می‌ماند
+    Get.to(() => TaskDetailPage(taskId: id), preventDuplicates: false);
   }
 }

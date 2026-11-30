@@ -18,6 +18,8 @@ import 'widgets/task_group_management_sheet.dart';
 import 'widgets/task_badges.dart';
 import 'widgets/task_list_card.dart';
 import '../shell/widgets/nav_bar_metrics.dart';
+import '../../core/refresh/app_refresh.dart';
+import '../shell/main_shell.dart';
 
 /// صفحه‌ی «کارها» (قبلاً «کارهای من») — طبق طرح ارسالی (روشن + تاریک).
 /// بخشِ منوی بالا/ناوبریِ پایینِ خودِ طرح نادیده گرفته شده (همان چیزی
@@ -42,7 +44,21 @@ class MyTasksPage extends StatefulWidget {
   State<MyTasksPage> createState() => MyTasksPageState();
 }
 
-class MyTasksPageState extends State<MyTasksPage> {
+class MyTasksPageState extends State<MyTasksPage>
+    with AutoRefresh<MyTasksPage> {
+  // داخلِ پوسته فقط وقتی تبِ «کارها» دیده می‌شود؛ صفحه‌های جدا همیشه
+  @override
+  bool get autoRefreshVisible =>
+      _isStandalone || MainShell.currentTab.value == 3;
+
+  @override
+  void onAutoRefresh() => _refreshSilently();
+
+  Future<void> _refreshSilently() async {
+    await _fetchTasks(silent: true);
+    if (mounted) setState(() {});
+  }
+
   List<dynamic> _myTasks = [];
   bool _isLoading = true;
   String? _loadError;
@@ -102,7 +118,7 @@ class MyTasksPageState extends State<MyTasksPage> {
     if (mounted) setState(() => _isLoading = false);
   }
 
-  Future<void> _fetchTasks() async {
+  Future<void> _fetchTasks({bool silent = false}) async {
     try {
       final tasksRes = await ApiClient.dio.get(
         widget.delegatedMode
@@ -125,10 +141,12 @@ class MyTasksPageState extends State<MyTasksPage> {
         // 🔧 آفلاین سبک: جزئیات کامل هر کار هم در پس‌زمینه کش شود — بدون
         // await، تا لود لیست منتظرش نماند
         if (!widget.manageMode) preloadTaskDetails(_myTasks);
-      } else {
+      } else if (!silent) {
         _loadError = data['message']?.toString() ?? 'خطا در دریافت کارها';
       }
     } catch (e) {
+      // تازه‌سازیِ بی‌صدا: داده‌ی فعلی می‌ماند
+      if (silent) return;
       final cached = await ApiClient.readOfflineCache(_cacheKey);
       if (cached != null && cached['data'] is List) {
         _myTasks = List<dynamic>.from(cached['data']);
@@ -241,6 +259,10 @@ class MyTasksPageState extends State<MyTasksPage> {
     }
 
     list.sort((a, b) {
+      // 🔧 طبق درخواست: اول کارهایی که منتظرِ تأیید یا بررسیِ تمدیدِ موعدِ من‌اند
+      final aWait = taskAwaitsDecision(a) ? 0 : 1;
+      final bWait = taskAwaitsDecision(b) ? 0 : 1;
+      if (aWait != bWait) return aWait.compareTo(bWait);
       final aDone = _isDone(a);
       final bDone = _isDone(b);
       if (aDone && !bDone) return 1;
