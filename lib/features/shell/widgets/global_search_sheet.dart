@@ -181,7 +181,13 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
     try {
       final res = await ApiClient.dio.get(
         '/api/search/global.php',
-        queryParameters: {'q': query, 'types': 'task', 'rank': 1},
+        // 🔧 عیناً پارامترهایِ جستجویِ سراسریِ وب (pages/header.php)
+        queryParameters: {
+          'q': query,
+          'types': 'task',
+          'rank': 1,
+          'sort': 'title',
+        },
       );
       final data = ApiClient.parseResponse(res.data);
       if (!mounted || _query.trim() != query) return; // کوئری عوض شده
@@ -228,9 +234,8 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
       // 🔧 اگر نتیجه‌ی سرور (کلِ کارهایِ قابل‌دسترسِ کاربر، طبقِ نقش) آماده
       // باشد، همان استفاده می‌شود؛ وگرنه (هنوز درحالِ بارگذاری یا خطا)
       // فیلترِ محلیِ قبلی روی کارهایِ خودم به‌عنوانِ fallback باقی می‌ماند
-      if (_serverTaskResults != null) {
-        return rankTasksBySearch(_serverTaskResults!, _query);
-      }
+      // ترتیبِ سرور همان ترتیبِ وب است؛ دوباره مرتب نمی‌شود
+      if (_serverTaskResults != null) return _serverTaskResults!;
       return rankTasksBySearch(
         _tasks.where((t) => taskMatchesQuery(t, _query)),
         _query,
@@ -495,7 +500,10 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
   Widget _taskResultRow(AppColors c, dynamic task) {
     // 🔧 نتیجه‌ی سرور وضعیت/اولویت ندارد ولی یک گزیده از توضیحاتِ منطبق
     // (snippet) می‌دهد؛ نتیجه‌ی محلی (کارهایِ خودم) وضعیت/اولویت دارد
-    final serverSnippet = (task['snippet'] ?? '').toString();
+    const sourceLabels = {'checklist': 'چک‌لیست: ', 'history': 'تاریخچه: '};
+    final serverSnippet =
+        (sourceLabels[task['snippet_source']] ?? '') +
+        (task['snippet'] ?? '').toString();
     final subtitle = task['status'] != null
         ? _statusSubtitle(task)
         : serverSnippet;
@@ -588,7 +596,8 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
                     Text(
                       subtitle,
                       style: TextStyle(fontSize: 11, color: c.textMuted),
-                      maxLines: 1,
+                      // گزیده‌ی متنِ منطبق دو خط جا دارد (مثلِ نتایجِ گوگل)
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
