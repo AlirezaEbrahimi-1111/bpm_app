@@ -5919,10 +5919,14 @@ class _TaskDetailPageState extends State<TaskDetailPage>
               )
             : null,
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        // 🔧 طبق درخواست: در متنِ چندخطی، دایره‌ی تیک کنارِ خطِ اولِ آیتم می‌ماند
+        // (نه وسطِ کلِ متن)
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // چک‌باکس
             Container(
+              margin: const EdgeInsets.only(top: 1),
               width: 22,
               height: 22,
               decoration: BoxDecoration(
