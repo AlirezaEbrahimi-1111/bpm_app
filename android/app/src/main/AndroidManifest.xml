@@ -64,6 +64,13 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="malekbpm" android:host="today"/>
             </intent-filter>
+            <!-- اعلان دستگاه / «ثبت از بیرون شبکه»: malekbpm://attendance-devices → صفحهٔ دستگاه‌ها -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="malekbpm" android:host="attendance-devices"/>
+            </intent-filter>
             <!-- لینک را خودِ اپ (کانالِ malekbpm/deeplink) مدیریت می‌کند، نه
                  مسیریابیِ پیش‌فرضِ فلاتر -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>

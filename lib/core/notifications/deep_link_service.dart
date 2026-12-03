@@ -7,6 +7,8 @@ import '../../features/chat/chat_conversation_page.dart';
 import '../network/api_client.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/shell/widgets/app_bottom_nav.dart';
+import '../../features/admin/attendance_devices_page.dart';
+import '../plan/org_permissions.dart';
 
 /// 🔧 طبق درخواست: لمسِ نوتیفیکیشنِ یک کار، مستقیم همان کار را باز کند.
 ///
@@ -47,6 +49,15 @@ class DeepLinkService {
     if (uri.host == 'today') {
       navigateToShellTab(0);
       DashboardPage.showTodayRequest.value++;
+      return;
+    }
+    // اعلان دستگاه / «ثبت از بیرون شبکه»: malekbpm://attendance-devices (includes/Notification.php)
+    // → صفحهٔ «دستگاه‌های حضور و غیاب» برای سرپرست‌ها؛ بقیه (تأیید/رد دستگاه خودشان) فقط اپ باز می‌شود
+    if (uri.host == 'attendance-devices') {
+      final role = (ApiClient.currentUser?['role'] ?? '').toString();
+      if (hasOrgPermission(role, OrgPermission.viewOrgSettings)) {
+        Get.to(() => const AttendanceDevicesPage(), preventDuplicates: false);
+      }
       return;
     }
     final id = int.tryParse(
