@@ -145,6 +145,7 @@ class _ManageSectionsSheetState extends State<_ManageSectionsSheet> {
           style: TextStyle(color: c.textStrong, fontSize: 15),
         ),
         content: TextField(
+          cursorWidth: 3,
           controller: controller,
           autofocus: true,
           textAlign: TextAlign.right,
@@ -352,9 +353,10 @@ class _ManageSectionsSheetState extends State<_ManageSectionsSheet> {
                       ),
                       const SizedBox(height: 8),
                       TextField(
+                        cursorWidth: 3,
                         controller: _keyController,
                         textAlign: TextAlign.right,
-                        style: TextStyle(color: c.textStrong, fontSize: 13),
+                        style: TextStyle(color: c.textStrong, fontSize: 14.5),
                         decoration: InputDecoration(
                           hintText: 'کلید انگلیسی — مثال: logistics',
                           hintStyle: TextStyle(
@@ -376,9 +378,10 @@ class _ManageSectionsSheetState extends State<_ManageSectionsSheet> {
                       ),
                       const SizedBox(height: 8),
                       TextField(
+                        cursorWidth: 3,
                         controller: _labelController,
                         textAlign: TextAlign.right,
-                        style: TextStyle(color: c.textStrong, fontSize: 13),
+                        style: TextStyle(color: c.textStrong, fontSize: 14.5),
                         decoration: InputDecoration(
                           hintText: 'نام فارسی — مثال: لجستیک',
                           hintStyle: TextStyle(

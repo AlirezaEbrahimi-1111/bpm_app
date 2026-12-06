@@ -422,8 +422,9 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
                     ),
                     const SizedBox(height: 14),
                     TextField(
+                      cursorWidth: 3,
                       onChanged: (v) => setState(() => _query = v),
-                      style: TextStyle(color: c.textStrong, fontSize: 14),
+                      style: TextStyle(color: c.textStrong, fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'جستجو بر اساس عنوان یا شناسه...',
                         hintStyle: TextStyle(color: c.textMuted, fontSize: 13),

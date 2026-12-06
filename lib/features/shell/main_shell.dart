@@ -118,7 +118,7 @@ class _MainShellState extends State<MainShell>
     });
     // 🔧 لمسِ نوتیفیکیشنِ یک کار → باز شدنِ همان کار
     DeepLinkService.start();
-    // 🔧 به‌روزرسانیِ درون‌برنامه: نسخهٔ جدید (اختیاری روزی یک بار، اجباری همیشه)
+    // 🔧 به‌روزرسانیِ درون‌برنامه: نسخهٔ جدید — همیشه اختیاری، «بعداً» تا فردا نمی‌پرسد
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) AppUpdater.check(context);
     });
@@ -236,49 +236,55 @@ class _MainShellState extends State<MainShell>
           // صفحه یک جستجوی اختصاصی در بالا دارد — دکمه‌ی فلشِ جستجوی
           // سراسری همان‌جا اضافه و گمراه‌کننده است، پس فقط در این تب
           // مخفی می‌شود
-          child: IgnorePointer(
-            // در تبِ «چت» هم جستجوی اختصاصیِ خودش را دارد
-            ignoring:
-                _isDrawerOpen ||
-                _selectedIndex == 3 ||
-                _selectedIndex == MainShell.chatTab,
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 150),
-              opacity:
-                  (_isDrawerOpen ||
-                      _selectedIndex == 3 ||
-                      _selectedIndex == MainShell.chatTab)
-                  ? 0
-                  : 1,
-              child: GestureDetector(
-                onTap: () => showGlobalSearchSheet(context),
-                // 🔧 طبق درخواست: انیمیشنِ بالا-پایینِ پیوسته تا این دکمه
-                // (که قبلاً کم‌رنگ و گمنام بود) واضح و قابلِ‌توجه باشد
-                child: AnimatedBuilder(
-                  animation: _searchBtnBob,
-                  builder: (context, child) => Transform.translate(
-                    offset: Offset(0, _searchBtnBob.value),
-                    child: child,
+          child: ValueListenableBuilder<int>(
+            valueListenable: globalSearchSuppressed,
+            builder: (context, suppressed, child) => IgnorePointer(
+              // در تبِ «چت» هم جستجوی اختصاصیِ خودش را دارد
+              ignoring:
+                  suppressed > 0 ||
+                  _isDrawerOpen ||
+                  _selectedIndex == 3 ||
+                  _selectedIndex == MainShell.chatTab,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 150),
+                opacity:
+                    (suppressed > 0 ||
+                        _isDrawerOpen ||
+                        _selectedIndex == 3 ||
+                        _selectedIndex == MainShell.chatTab)
+                    ? 0
+                    : 1,
+                child: child,
+              ),
+            ),
+            child: GestureDetector(
+              onTap: () => showGlobalSearchSheet(context),
+              // 🔧 طبق درخواست: انیمیشنِ بالا-پایینِ پیوسته تا این دکمه
+              // (که قبلاً کم‌رنگ و گمنام بود) واضح و قابلِ‌توجه باشد
+              child: AnimatedBuilder(
+                animation: _searchBtnBob,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(0, _searchBtnBob.value),
+                  child: child,
+                ),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: c.primary.withValues(alpha: 0.15),
+                        blurRadius: 16,
+                        spreadRadius: 1,
+                      ),
+                    ],
                   ),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: c.primary.withValues(alpha: 0.15),
-                          blurRadius: 16,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.keyboard_arrow_up_rounded,
-                      color: c.primary,
-                      size: 26,
-                    ),
+                  child: Icon(
+                    Icons.keyboard_arrow_up_rounded,
+                    color: c.primary,
+                    size: 26,
                   ),
                 ),
               ),

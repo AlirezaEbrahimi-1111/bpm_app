@@ -95,7 +95,12 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           title: const Text('نام گروه'),
-          content: TextField(controller: ctrl, autofocus: true, maxLength: 100),
+          content: TextField(
+            cursorWidth: 3,
+            controller: ctrl,
+            autofocus: true,
+            maxLength: 100,
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
@@ -460,6 +465,8 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
             if (_data != null)
               PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert_rounded),
+                // 🔧 طبق درخواست: منو دقیقاً زیرِ دکمه باز شود، نه رویش
+                position: PopupMenuPosition.under,
                 tooltip: 'گزینه‌های بیشتر',
                 onSelected: (v) {
                   if (v == 'add') _addMembers();

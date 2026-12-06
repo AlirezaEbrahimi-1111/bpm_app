@@ -302,14 +302,38 @@ class ChatApi {
     }
   }
 
-  static Future<void> renameGroup(int conversationId, String title) async {
+  /// نام و (اختیاری) بیوگرافیِ گروه — مثلِ saveGroupEditِ وب؛
+  /// خروجی: {title, description, unchanged?}
+  static Future<Map<String, dynamic>> renameGroup(
+    int conversationId,
+    String title, {
+    String? description,
+  }) async {
     try {
-      _ok(
+      return _ok(
         await ApiClient.dio.post(
           '/api/chat/rename-group.php',
-          data: {'conversation_id': conversationId, 'title': title},
+          data: {
+            'conversation_id': conversationId,
+            'title': title,
+            'description': ?description,
+          },
         ),
       );
+    } catch (e) {
+      _fail(e);
+    }
+  }
+
+  /// مشخصاتِ طرفِ مقابلِ گفتگوی دونفره (دراورِ پروفایلِ وب):
+  /// {id, full_name, phone, section_label, avatar_url}
+  static Future<Map<String, dynamic>> userProfile(int conversationId) async {
+    try {
+      final res = await ApiClient.dio.get(
+        '/api/chat/user-profile.php',
+        queryParameters: {'conversation_id': conversationId},
+      );
+      return Map<String, dynamic>.from(_ok(res)['user'] as Map? ?? {});
     } catch (e) {
       _fail(e);
     }

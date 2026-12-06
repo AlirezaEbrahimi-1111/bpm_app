@@ -731,6 +731,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
             Positioned.fill(
               child: TextField(
+                cursorWidth: 3,
                 controller: _otpController,
                 focusNode: _otpFocusNode,
                 autofocus: true,
@@ -1013,6 +1014,7 @@ class _LoginPageState extends State<LoginPage> {
     ValueChanged<String>? onChanged,
   }) {
     return TextField(
+      cursorWidth: 3,
       controller: controller,
       focusNode: focusNode,
       onChanged: onChanged,

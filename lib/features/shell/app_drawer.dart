@@ -18,6 +18,7 @@ import '../subscription/subscription_page.dart';
 import '../subscription/plan_gate.dart';
 import '../../core/plan/plan_access.dart';
 import '../../core/plan/org_permissions.dart';
+import 'main_shell.dart';
 import 'widgets/about_sheet.dart';
 import '../../main.dart';
 import '../../core/theme/theme_controller.dart';
@@ -246,15 +247,8 @@ class _AppDrawerState extends State<AppDrawer> {
                     Get.to(() => DelegatedTasksPage(user: user));
                   },
                 ),
-                _drawerItem(
-                  c: c,
-                  icon: Icons.fingerprint_rounded,
-                  label: 'ورود و خروج (به‌زودی)',
-                  planLabel: 'ورود و خروج',
-                  feature: PlanFeature.entryExit,
-                  enabled: false,
-                  onTap: () {},
-                ),
+                // 🔧 طبق درخواست: «ورود و خروج» هنوز راه نیفتاده — فعلاً از
+                // منو حذف شد (نه حتی به‌شکلِ «به‌زودی»)
                 // 🔧 طبق درخواست: گزینه‌هایِ این دو منو دو محورِ کاملاً جدا
                 // دارند — (الف) دسترسیِ نقشِ سازمانی (`org_permissions.dart`؛
                 // اگر نقش اجازه ندهد، گزینه کاملاً مخفی می‌شود، نه کم‌رنگ)
@@ -492,11 +486,13 @@ class _AppDrawerState extends State<AppDrawer> {
                 _drawerItem(
                   c: c,
                   icon: Icons.chat_bubble_outline_rounded,
-                  label: 'گفتگو (به‌زودی)',
-                  planLabel: 'گفتگو',
+                  label: 'گفتگو',
                   feature: PlanFeature.chat,
-                  enabled: false,
-                  onTap: () {},
+                  selected: currentIndex == MainShell.chatTab,
+                  onTap: () {
+                    AppNav.back();
+                    onTabSelected(MainShell.chatTab);
+                  },
                 ),
                 // 🔧 طبق درخواست: زیرمنوی «پشتیبانی» یک گزینه‌ی «تیکت»
                 // دارد — خودِ بازکردن/بستنِ زیرمنو واقعی است، فقط چون

@@ -359,9 +359,10 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
+                      cursorWidth: 3,
                       controller: _controller,
                       onChanged: _onQueryChanged,
-                      style: TextStyle(color: c.textStrong, fontSize: 14),
+                      style: TextStyle(color: c.textStrong, fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'جستجوی وظیفه یا اطلاعیه',
                         hintStyle: TextStyle(color: c.textMuted, fontSize: 13),

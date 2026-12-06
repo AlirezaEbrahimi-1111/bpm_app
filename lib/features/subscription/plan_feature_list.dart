@@ -32,10 +32,7 @@ const List<PlanFeatureEntry> goldPlanFeatures = [
   (Icons.insights_rounded, 'تحلیل گلوگاه‌ها'),
   (Icons.analytics_outlined, 'مانیتورینگ روتین‌ها'),
   (Icons.people_alt_outlined, 'نمایش کاربران و کارهای دارای تأخیر'),
-  (
-    Icons.account_tree_outlined,
-    'تعریف کار روتین چندمرحله‌ای (آبشاری، موازی)',
-  ),
+  (Icons.account_tree_outlined, 'تعریف کار روتین چندمرحله‌ای (آبشاری، موازی)'),
   (Icons.send_rounded, 'ارجاع بی‌نهایت کار به فرد یا واحد'),
   (Icons.schema_outlined, 'تعریف واحدهای درون‌سازمانی'),
   (Icons.forum_outlined, 'پیام‌رسان درون‌سازمانی'),

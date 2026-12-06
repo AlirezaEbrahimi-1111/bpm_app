@@ -71,7 +71,6 @@ class ThousandsSeparatorInputFormatter extends TextInputFormatter {
   }
 }
 
-
 /// ساعت اعشاری → «۹ ساعت و ۳۰ دقیقه» (بدون گرد کردن ساعت؛ دقیقه از خود عدد)
 String hoursMinutesLabel(num hours) {
   final totalMin = (hours * 60).round();

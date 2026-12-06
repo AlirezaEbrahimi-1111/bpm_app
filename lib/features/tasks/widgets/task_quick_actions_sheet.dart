@@ -5,6 +5,7 @@ import '../../../core/widgets/app_snack.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/utils/persian_number.dart';
 import '../../../core/utils/task_search.dart';
 import '../../../core/plan/plan_access.dart';
@@ -85,6 +86,53 @@ void showTaskQuickActionsSheet(
       ? overviewActionsFor(task)
       : quickActionsFor(task, currentUserId);
   final c = AppColors.of(context);
+  // 🔧 طبق درخواست: پیامِ «عملیاتی موجود نیست» (و پیام‌هایِ مشابهِ بی‌گزینه)
+  // وسطِ صفحه نمایش داده شود، نه به‌شکلِ شیت از پایین
+  if (actions.isEmpty) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Dialog(
+          backgroundColor: c.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  (task['title'] ?? '').toString(),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: c.textStrong,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'عملیاتی موجود نیست',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.textMuted, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('باشه'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return;
+  }
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
@@ -307,55 +355,129 @@ class _QuickActionsSheet extends StatelessWidget {
   void _showReject(BuildContext context) {
     Navigator.of(context).pop();
     final controller = TextEditingController();
+    // 🔧 طبق درخواست: عیناً همان مودالِ «رد کار» در صفحه‌ی جزئیاتِ کار
+    // (_showRejectDialog در task_detail_page.dart)
+    Future<void> submit() async {
+      final reason = controller.text.trim();
+      if (reason.isEmpty) {
+        AppSnack.error('خطا', 'دلیل رد الزامی است');
+        return;
+      }
+      AppNav.back();
+      try {
+        final res = await ApiClient.dio.post(
+          '/api/tasks/approve.php',
+          data: {'task_id': _taskId, 'approve': false, 'notes': reason},
+        );
+        final data = ApiClient.parseResponse(res.data);
+        if (data['success'] == true) {
+          onChanged();
+          ApiClient.markTaskNotificationsRead(_taskId);
+          AppSnack.warning('رد شد', data['message'] ?? '');
+        } else {
+          AppSnack.error('خطا', data['message'] ?? 'خطا در رد کار');
+        }
+      } catch (e) {
+        AppSnack.error(
+          'خطا',
+          ApiClient.errorMessage(e, 'خطا در اتصال به سرور'),
+        );
+      }
+    }
+
     Get.dialog(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('رد کار', style: TextStyle(fontSize: 16)),
-        content: TextField(
-          controller: controller,
-          maxLines: 3,
-          textAlign: TextAlign.right,
-          decoration: const InputDecoration(
-            hintText: 'دلیل رد (الزامی)',
-            border: OutlineInputBorder(),
+      Dialog(
+        backgroundColor: c.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: c.danger.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.cancel_outlined,
+                      color: c.danger,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'رد کار',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: c.textStrong,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'دلیل رد (الزامی)',
+                style: TextStyle(fontSize: 13, color: c.textMuted),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                cursorWidth: 3,
+                controller: controller,
+                maxLines: 3,
+                style: TextStyle(color: c.textStrong),
+                decoration: InputDecoration(
+                  hintText: 'دلیل رد کار را بنویسید...',
+                  hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                  filled: true,
+                  fillColor: c.surfaceContainerLow,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => AppNav.back(),
+                      child: Text(
+                        'انصراف',
+                        style: TextStyle(color: c.textMuted),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: c.danger,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.button),
+                        ),
+                      ),
+                      child: const Text('رد کردن'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () async {
-              final reason = controller.text.trim();
-              if (reason.isEmpty) {
-                AppSnack.error('خطا', 'لطفا دلیل رد را بنویسید');
-                return;
-              }
-              AppNav.back();
-              try {
-                final res = await ApiClient.dio.post(
-                  '/api/tasks/approve.php',
-                  data: {'task_id': _taskId, 'approve': false, 'notes': reason},
-                );
-                final data = ApiClient.parseResponse(res.data);
-                if (data['success'] == true) {
-                  onChanged();
-                  ApiClient.markTaskNotificationsRead(_taskId);
-                  AppSnack.warning('رد شد', data['message'] ?? '');
-                } else {
-                  AppSnack.error('خطا', data['message'] ?? 'خطا در رد کار');
-                }
-              } catch (e) {
-                AppSnack.error(
-                  'خطا',
-                  ApiClient.errorMessage(e, 'خطا در اتصال به سرور'),
-                );
-              }
-            },
-            child: Text('رد کردن', style: TextStyle(color: c.danger)),
-          ),
-        ],
       ),
     );
   }
@@ -490,6 +612,7 @@ class _QuickActionsSheet extends StatelessWidget {
                 row('دلیل', request['reason']?.toString() ?? ''),
                 const SizedBox(height: 10),
                 TextField(
+                  cursorWidth: 3,
                   controller: reasonController,
                   minLines: 1,
                   maxLines: 3,
@@ -568,6 +691,7 @@ class _QuickActionsSheet extends StatelessWidget {
             style: TextStyle(fontSize: 16, color: c.textStrong),
           ),
           content: TextField(
+            cursorWidth: 3,
             controller: controller,
             autofocus: true,
             minLines: 2,
@@ -965,8 +1089,9 @@ class _DelegateSheetState extends State<_DelegateSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: TextField(
+                cursorWidth: 3,
                 onChanged: (v) => setState(() => _query = v),
-                style: TextStyle(color: c.textStrong, fontSize: 13),
+                style: TextStyle(color: c.textStrong, fontSize: 14.5),
                 decoration: InputDecoration(
                   hintText: 'جستجوی نام...',
                   hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
@@ -1035,6 +1160,7 @@ class _DelegateSheetState extends State<_DelegateSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: TextField(
+                cursorWidth: 3,
                 controller: _notesController,
                 // 🔧 رفعِ باگ: توضیحِ ارجاع چندخطی — قبلاً تک‌خطی بود و Enter خطِ جدید نمی‌ساخت
                 minLines: 1,
@@ -1042,7 +1168,7 @@ class _DelegateSheetState extends State<_DelegateSheet> {
                 keyboardType: TextInputType.multiline,
                 textInputAction: TextInputAction.newline,
                 textAlign: TextAlign.right,
-                style: TextStyle(color: c.textStrong, fontSize: 13),
+                style: TextStyle(color: c.textStrong, fontSize: 14.5),
                 decoration: InputDecoration(
                   hintText: 'توضیحات (اختیاری)...',
                   hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
@@ -1275,10 +1401,11 @@ class _ExtendSheetState extends State<_ExtendSheet> {
             ),
             const SizedBox(height: 10),
             TextField(
+              cursorWidth: 3,
               controller: _reasonController,
               maxLines: 3,
               textAlign: TextAlign.right,
-              style: TextStyle(color: c.textStrong, fontSize: 13),
+              style: TextStyle(color: c.textStrong, fontSize: 14.5),
               decoration: InputDecoration(
                 hintText: 'دلیل تمدید (الزامی)',
                 hintStyle: TextStyle(color: c.textMuted, fontSize: 13),

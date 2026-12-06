@@ -51,6 +51,7 @@ class TaskListHeader extends StatelessWidget {
 
         // ── جستجو ──
         TextField(
+          cursorWidth: 3,
           controller: searchController,
           onChanged: onSearchChanged,
           decoration: InputDecoration(

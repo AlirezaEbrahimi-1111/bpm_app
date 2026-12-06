@@ -81,6 +81,7 @@ class _ForwardPickerPageState extends State<ForwardPickerPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: TextField(
+                cursorWidth: 3,
                 onChanged: (v) => setState(() => _q = v),
                 decoration: InputDecoration(
                   hintText: 'جستجو',

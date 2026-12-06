@@ -66,7 +66,8 @@ class DeepLinkService {
     if (id == null) return;
     // پیامِ چت: malekbpm://chat/<conversation_id> (api/chat/send.php)
     if (uri.host == 'chat') {
-      if (ChatConversationPage.openConversationId == id) return; // همین الان باز است
+      if (ChatConversationPage.openConversationId == id)
+        return; // همین الان باز است
       Get.to(
         () => ChatConversationPage(conversationId: id),
         preventDuplicates: false,

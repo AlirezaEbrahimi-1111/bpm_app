@@ -133,6 +133,7 @@ class _GroupCreatePageState extends State<GroupCreatePage> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: TextField(
+                    cursorWidth: 3,
                     controller: _title,
                     autofocus: true,
                     maxLength: 100,

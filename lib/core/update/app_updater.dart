@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:open_filex/open_filex.dart';
@@ -18,7 +19,8 @@ import '../network/api_client.dart';
 ///   { version, build, min_build, notes, released_at,
 ///     files: { "arm64-v8a": {url, size}, "armeabi-v7a": {url, size} } }
 /// اپ هنگام باز شدن (و دکمهٔ «بررسی به‌روزرسانی» در پروفایل) build خودش را با
-/// build سرور مقایسه می‌کند. build کمتر از min_build = اجباری (بدون «بعداً»).
+/// build سرور مقایسه می‌کند. 🔧 طبق درخواست: به‌روزرسانی همیشه اختیاری است —
+/// min_build نادیده گرفته می‌شود و «بعداً» و «انصراف» همیشه هست.
 /// اختیاری: «بعداً» تا فردا دوباره پرسیده نمی‌شود. فقط اندروید (iOS نصبِ بیرونی ندارد).
 /// نصب: دانلود در پوشهٔ موقت → صفحهٔ نصبِ اندروید (کاربر «نصب» را می‌زند؛ بار اول
 /// اجازهٔ «نصب از این برنامه» را هم می‌دهد).
@@ -50,12 +52,15 @@ class AppUpdater {
         final abis = (await DeviceInfoPlugin().androidInfo).supportedAbis;
         abi = abis.isNotEmpty ? abis.first : '';
       }
-      await ApiClient.dio.post('/go/api/app/report-version', data: {
-        'platform': Platform.isIOS ? 'ios' : 'android',
-        'version': i.version,
-        'build': int.tryParse(i.buildNumber) ?? 0,
-        'abi': abi,
-      });
+      await ApiClient.dio.post(
+        '/go/api/app/report-version',
+        data: {
+          'platform': Platform.isIOS ? 'ios' : 'android',
+          'version': i.version,
+          'build': int.tryParse(i.buildNumber) ?? 0,
+          'abi': abi,
+        },
+      );
     } catch (_) {
       _reported = false; // دفعهٔ بعد دوباره
     }
@@ -64,8 +69,9 @@ class AppUpdater {
   /// [manual] = از دکمهٔ پروفایل: «بعداً» نادیده گرفته می‌شود و نتیجه (حتی «آخرین نسخه را دارید») اعلام می‌شود.
   static Future<void> check(BuildContext context, {bool manual = false}) async {
     if (_busy) return;
-    if (!Platform.isAndroid) {
-      if (manual) _toast(context, 'به‌روزرسانی درون‌برنامه فقط برای اندروید است.');
+    if (kIsWeb || !Platform.isAndroid) {
+      if (manual)
+        _toast(context, 'به‌روزرسانی درون‌برنامه فقط برای اندروید است.');
       return;
     }
     _busy = true;
@@ -73,20 +79,26 @@ class AppUpdater {
       final info = await PackageInfo.fromPlatform();
       final current = int.tryParse(info.buildNumber) ?? 0;
 
-      final res = await Dio(BaseOptions(
-        connectTimeout: const Duration(seconds: 8),
-        receiveTimeout: const Duration(seconds: 10),
-        responseType: ResponseType.plain,
-      )).get(_latestUrl, queryParameters: {'t': DateTime.now().millisecondsSinceEpoch});
+      final res =
+          await Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 8),
+              receiveTimeout: const Duration(seconds: 10),
+              responseType: ResponseType.plain,
+            ),
+          ).get(
+            _latestUrl,
+            queryParameters: {'t': DateTime.now().millisecondsSinceEpoch},
+          );
       final j = jsonDecode(res.data.toString()) as Map<String, dynamic>;
       final latest = (j['build'] as num?)?.toInt() ?? 0;
-      final minBuild = (j['min_build'] as num?)?.toInt() ?? 0;
 
       if (latest <= current) {
-        if (manual && context.mounted) _toast(context, 'آخرین نسخه را دارید (${info.version}).');
+        if (manual && context.mounted)
+          _toast(context, 'آخرین نسخه را دارید (${info.version}).');
         return;
       }
-      final forced = current < minBuild;
+      const forced = false; // هیچ‌وقت اجباری نیست
       final today = DateTime.now().toIso8601String().substring(0, 10);
       if (!forced && !manual) {
         final snooze = await _storage.read(key: _snoozeKey);
@@ -95,11 +107,17 @@ class AppUpdater {
 
       final file = await _pickFile(j['files']);
       if (file == null) {
-        if (manual && context.mounted) _toast(context, 'فایلِ مناسبِ این گوشی پیدا نشد.');
+        if (manual && context.mounted)
+          _toast(context, 'فایلِ مناسبِ این گوشی پیدا نشد.');
         return;
       }
       if (!context.mounted) return;
-      final ok = await _askUser(context, j['version']?.toString() ?? '', j['notes']?.toString() ?? '', forced);
+      final ok = await _askUser(
+        context,
+        j['version']?.toString() ?? '',
+        j['notes']?.toString() ?? '',
+        forced,
+      );
       if (!ok) {
         await _storage.write(key: _snoozeKey, value: '$today:$latest');
         return;
@@ -107,7 +125,8 @@ class AppUpdater {
       if (!context.mounted) return;
       await _downloadAndInstall(context, file, latest, forced);
     } catch (e) {
-      if (manual && context.mounted) _toast(context, 'بررسی به‌روزرسانی ممکن نشد؛ اینترنت را بررسی کنید.');
+      if (manual && context.mounted)
+        _toast(context, 'بررسی به‌روزرسانی ممکن نشد؛ اینترنت را بررسی کنید.');
     } finally {
       _busy = false;
     }
@@ -125,7 +144,12 @@ class AppUpdater {
     return null;
   }
 
-  static Future<bool> _askUser(BuildContext context, String version, String notes, bool forced) async {
+  static Future<bool> _askUser(
+    BuildContext context,
+    String version,
+    String notes,
+    bool forced,
+  ) async {
     final r = await showDialog<bool>(
       context: context,
       barrierDismissible: !forced,
@@ -134,18 +158,25 @@ class AppUpdater {
         child: Directionality(
           textDirection: TextDirection.rtl,
           child: AlertDialog(
-            title: Text(forced ? 'به‌روزرسانی لازم است' : 'نسخهٔ جدید آماده است'),
+            title: const Text(
+              'نسخهٔ جدید آماده است!',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(forced
-                      ? 'برای ادامهٔ کار با برنامه، نسخهٔ $version را نصب کنید.'
-                      : 'نسخهٔ $version برنامه منتشر شده است.'),
+                  const Text(
+                    'برای استفاده از امکانات تازه و بهبودهای برنامه، همین حالا اپلیکیشن را به‌روزرسانی کنید.',
+                    style: TextStyle(fontSize: 13.5, height: 1.7),
+                  ),
                   if (notes.trim().isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    const Text('تغییرات:', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const Text(
+                      'تغییرات:',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 4),
                     Text(notes.trim()),
                   ],
@@ -154,7 +185,10 @@ class AppUpdater {
             ),
             actions: [
               if (!forced)
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('بعداً')),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('بعداً'),
+                ),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: _purple),
                 onPressed: () => Navigator.pop(ctx, true),
@@ -169,7 +203,11 @@ class AppUpdater {
   }
 
   static Future<void> _downloadAndInstall(
-      BuildContext context, Map<String, dynamic> file, int build, bool forced) async {
+    BuildContext context,
+    Map<String, dynamic> file,
+    int build,
+    bool forced,
+  ) async {
     final progress = ValueNotifier<double>(0);
     final cancel = CancelToken();
     var dialogOpen = true;
@@ -187,7 +225,10 @@ class AppUpdater {
               builder: (_, v, _) => Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  LinearProgressIndicator(value: v > 0 ? v : null, color: _purple),
+                  LinearProgressIndicator(
+                    value: v > 0 ? v : null,
+                    color: _purple,
+                  ),
                   const SizedBox(height: 10),
                   Text('${(v * 100).round()}٪'),
                 ],
@@ -232,9 +273,15 @@ class AppUpdater {
         throw Exception('size');
       }
       closeDialog();
-      final r = await OpenFilex.open(path, type: 'application/vnd.android.package-archive');
+      final r = await OpenFilex.open(
+        path,
+        type: 'application/vnd.android.package-archive',
+      );
       if (r.type != ResultType.done && context.mounted) {
-        _toast(context, 'برای نصب، اجازهٔ «نصب از این برنامه» را در تنظیمات گوشی بدهید و دوباره امتحان کنید.');
+        _toast(
+          context,
+          'برای نصب، اجازهٔ «نصب از این برنامه» را در تنظیمات گوشی بدهید و دوباره امتحان کنید.',
+        );
       }
     } catch (e) {
       closeDialog();

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +13,7 @@ import '../../core/widgets/app_snack.dart';
 import 'chat_api.dart';
 import 'chat_widgets.dart';
 import 'forward_picker_page.dart';
-import 'group_info_page.dart';
+import 'chat_info_drawer.dart';
 
 /// صفحه‌ی یک گفتگو — به سبکِ تلگرام.
 ///
@@ -76,6 +77,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   bool _searchLoading = false;
   int? _highlightId;
   final Map<int, GlobalKey> _keys = {};
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   // مرحله‌ی ۳: سنجاق، «در حال نوشتن»، منشن
   Map<String, dynamic>? _pinned;
@@ -297,7 +299,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
   /// متنِ پیام با منشن‌های رنگی (@نامِ عضو) — مثلِ highlightMentions وب
   Widget _messageText(ChatColors cc, String text) {
-    final style = TextStyle(fontSize: 15, height: 1.45, color: cc.text);
+    final style = TextStyle(fontSize: 13.5, height: 1.45, color: cc.text);
     if (!_isGroup || _groupMembers.isEmpty || !text.contains('@')) {
       return Text(text, style: style);
     }
@@ -472,18 +474,209 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       );
       if (res == null) return;
       final tooBig = res.files.where((f) => f.size > 20 * 1024 * 1024).length;
-      setState(() {
-        _files.addAll(
-          res.files
-              .where((f) => f.bytes != null && f.size <= 20 * 1024 * 1024)
-              .map((f) => ChatUpload(f.name, f.bytes!)),
-        );
-      });
+      final picked = res.files
+          .where((f) => f.bytes != null && f.size <= 20 * 1024 * 1024)
+          .map((f) => ChatUpload(f.name, f.bytes!))
+          .toList();
       if (tooBig > 0)
         AppSnack.error('فایل بزرگ', 'حجم هر فایل حداکثر ۲۰ مگابایت است');
+      if (picked.isEmpty) return;
+      // 🔧 طبق درخواست (مثلِ تلگرام): بعد از انتخابِ عکس/فایل، پیش‌نمایش +
+      // کادرِ «توضیحات» و دکمه‌ی ارسال
+      await _showAttachCaptionSheet([..._files, ...picked]);
     } catch (_) {
       AppSnack.error('خطا', 'انتخاب فایل ناموفق بود');
     }
+  }
+
+  /// پیش‌نمایشِ پیوست‌ها + کادرِ توضیحات (کپشن)؛ «ارسال» = همان _send با
+  /// توضیحات به‌عنوانِ متنِ پیام. انصراف → پیوست‌ها کنار گذاشته می‌شوند
+  Future<void> _showAttachCaptionSheet(List<ChatUpload> files) async {
+    final c = AppColors.of(context);
+    final caption = TextEditingController(text: _input.text);
+    final list = List.of(files);
+    final send = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: c.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(
+          builder: (ctx, setS) => Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      toPersianDigits(
+                        list.length == 1
+                            ? (list.first.isImage ? 'ارسال عکس' : 'ارسال فایل')
+                            : 'ارسال ${list.length} پیوست',
+                      ),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: c.textStrong,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(ctx).height * 0.4,
+                      ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: list.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) {
+                          final f = list[i];
+                          return Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: f.isImage
+                                    ? Image.memory(
+                                        f.bytes,
+                                        width: 56,
+                                        height: 56,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : Container(
+                                        width: 56,
+                                        height: 56,
+                                        color: c.primary.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        child: Icon(
+                                          Icons.insert_drive_file_outlined,
+                                          color: c.primary,
+                                        ),
+                                      ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      f.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: c.textStrong,
+                                      ),
+                                    ),
+                                    Text(
+                                      chatFileSize(f.bytes.length),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: c.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: c.textMuted,
+                                ),
+                                tooltip: 'حذف',
+                                onPressed: () {
+                                  setS(() => list.removeAt(i));
+                                  if (list.isEmpty) Navigator.pop(ctx, false);
+                                },
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            cursorWidth: 3,
+                            controller: caption,
+                            autofocus: true,
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.newline,
+                            style: TextStyle(fontSize: 15, color: c.textStrong),
+                            decoration: InputDecoration(
+                              hintText: 'توضیحات (اختیاری)',
+                              isDense: true,
+                              filled: true,
+                              fillColor: c.bgPage,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(22),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Material(
+                          color: c.primary,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => Navigator.pop(ctx, true),
+                            child: const Padding(
+                              padding: EdgeInsets.all(11),
+                              child: Icon(
+                                Icons.send_rounded,
+                                color: Colors.white,
+                                size: 20,
+                                textDirection: TextDirection.rtl,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (send == true && list.isNotEmpty) {
+      setState(() {
+        _files
+          ..clear()
+          ..addAll(list);
+        _input.text = caption.text;
+      });
+      await _send();
+    } else {
+      // انصراف: پیوست‌ها کنار گذاشته می‌شوند؛ متنِ نوشته‌شده می‌ماند
+      setState(() {
+        _files.clear();
+        _input.text = caption.text;
+      });
+    }
+    caption.dispose();
   }
 
   Future<void> _send() async {
@@ -587,141 +780,291 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
   Future<void> _openFile(Map a) => openChatAttachment(a);
 
-  void _showActions(Map<String, dynamic> m) {
+  /// 🔧 طبق درخواست: منوی پیام مثلِ تلگرام — به‌جایِ bottom sheet، یک
+  /// کارتِ شناور کنارِ همان نقطه‌ای که پیام لمس شد (ردیفِ واکنشِ سریع بالا،
+  /// گزینه‌ها زیرش)، با پس‌زمینه‌ی کم‌رنگ؛ اگر جا نبود، بالایِ نقطه باز می‌شود
+  void _showActions(Map<String, dynamic> m, [Rect? anchor]) {
     final own = m['is_own'] == true;
     final text = (m['message'] ?? '').toString();
     final c = AppColors.of(context);
     HapticFeedback.mediumImpact();
-    showModalBottomSheet(
+
+    final items =
+        <({IconData icon, String label, VoidCallback onTap, bool danger})>[
+          (
+            icon: Icons.reply_rounded,
+            label: 'پاسخ',
+            onTap: () => _startReply(m),
+            danger: false,
+          ),
+          (
+            icon: Icons.shortcut_rounded,
+            label: 'هدایت',
+            onTap: () => _forward(m),
+            danger: false,
+          ),
+          if (_canPin)
+            (_pinned != null && _pinned!['id'] == m['id'])
+                ? (
+                    icon: Icons.push_pin_outlined,
+                    label: 'برداشتن سنجاق',
+                    onTap: _unpin,
+                    danger: false,
+                  )
+                : (
+                    icon: Icons.push_pin_rounded,
+                    label: 'سنجاق',
+                    onTap: () => _pinMessage(m),
+                    danger: false,
+                  ),
+          if (text.isNotEmpty)
+            (
+              icon: Icons.copy_rounded,
+              label: 'کپی متن',
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: text));
+                AppSnack.success('کپی شد', 'متن پیام کپی شد');
+              },
+              danger: false,
+            ),
+          if (own && text.isNotEmpty)
+            (
+              icon: Icons.edit_rounded,
+              label: 'ویرایش',
+              onTap: () => _startEdit(m),
+              danger: false,
+            ),
+          // یک گزینه‌ی «حذف» که در دیالوگ می‌پرسد برای طرفِ مقابل/همه هم حذف شود یا نه
+          (
+            icon: Icons.delete_outline_rounded,
+            label: 'حذف',
+            onTap: () => _confirmDelete(m),
+            danger: true,
+          ),
+        ];
+
+    const menuW = 220.0;
+    const itemH = 44.0;
+    const reactH = 52.0;
+    const gap = 8.0;
+    final menuH = items.length * itemH + 12;
+
+    showGeneralDialog(
       context: context,
-      backgroundColor: c.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      barrierDismissible: true,
+      barrierLabel: 'بستن',
+      barrierColor: Colors.black.withValues(alpha: 0.25),
+      transitionDuration: const Duration(milliseconds: 140),
+      pageBuilder: (ctx, _, _) {
+        final size = MediaQuery.sizeOf(ctx);
+        final pad = MediaQuery.paddingOf(ctx);
+        final totalH = reactH + gap + menuH;
+        final minTop = pad.top + 8;
+        final maxTop = math.max(minTop, size.height - pad.bottom - totalH - 8);
+        final maxLeft = math.max(8.0, size.width - menuW - 8);
+        double left;
+        double top;
+        if (anchor == null) {
+          left = (size.width - menuW) / 2;
+          top = (size.height - totalH) / 2;
+        } else {
+          // 🔧 طبق درخواست: دقیقاً کنارِ خودِ پیام — پیامِ خودم: سمتِ چپِ
+          // پیام؛ پیامِ مخاطب: سمتِ راستِ پیام. فقط اگر آن طرف جا نبود،
+          // داخلِ صفحه جابه‌جا می‌شود (ممکن است رویِ پیام بیفتد)
+          left = own ? anchor.left - menuW - 8 : anchor.right + 8;
+          top = anchor.top;
+        }
+        left = left.clamp(8.0, maxLeft);
+        top = top.clamp(minTop, maxTop);
+
+        void run(VoidCallback f) {
+          Navigator.pop(ctx);
+          f();
+        }
+
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Stack(
+            children: [
+              Positioned(
+                left: left,
+                top: top,
+                width: menuW,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ردیفِ واکنشِ سریع
+                    Material(
+                      color: c.surface,
+                      elevation: 6,
+                      shadowColor: Colors.black26,
+                      borderRadius: BorderRadius.circular(26),
+                      child: SizedBox(
+                        height: reactH,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: ChatApi.quickReactions.map((e) {
+                            final mine = ((m['reactions'] as List?) ?? []).any(
+                              (r) =>
+                                  r['emoji'] == e && r['reacted_by_me'] == true,
+                            );
+                            // 🔧 اصلاح: Expanded + FittedBox تا ۶ ایموجی در
+                            // عرضِ ثابتِ منو جا شوند (قبلاً ۵٫۹ پیکسل سرریز داشت)
+                            return Expanded(
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => run(() => _react(m, e)),
+                                child: Container(
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: mine
+                                        ? c.primary.withValues(alpha: 0.15)
+                                        : null,
+                                  ),
+                                  child: FittedBox(
+                                    child: Text(
+                                      e,
+                                      style: const TextStyle(fontSize: 22),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: gap),
+                    // گزینه‌ها
+                    Material(
+                      color: c.surface,
+                      elevation: 6,
+                      shadowColor: Colors.black26,
+                      borderRadius: BorderRadius.circular(14),
+                      clipBehavior: Clip.antiAlias,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          children: [
+                            for (final it in items)
+                              InkWell(
+                                onTap: () => run(it.onTap),
+                                child: SizedBox(
+                                  height: itemH,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          it.icon,
+                                          size: 20,
+                                          color: it.danger
+                                              ? Colors.red
+                                              : c.textMuted,
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Text(
+                                          it.label,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            color: it.danger
+                                                ? Colors.red
+                                                : c.textStrong,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+      transitionBuilder: (_, anim, _, child) => FadeTransition(
+        opacity: anim,
+        child: ScaleTransition(
+          scale: Tween(
+            begin: 0.92,
+            end: 1.0,
+          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
+          alignment: anchor == null
+              ? Alignment.center
+              : (own ? Alignment.topRight : Alignment.topLeft),
+          child: child,
+        ),
       ),
+    );
+  }
+
+  /// دیالوگِ حذفِ پیام — اگر کاربر اجازه‌ی «حذف برای همه» دارد (فرستنده‌ی
+  /// پیام، یا سازنده‌ی گروه)، با یک تیک می‌پرسد: در گفتگوی دونفره «برای
+  /// {نام مخاطب} هم حذف شود؟» و در گروه «برای همه هم حذف شود؟» (پیش‌فرض
+  /// روشن، مثلِ وب). وگرنه فقط «حذف برای من» را تأیید می‌گیرد.
+  Future<void> _confirmDelete(Map<String, dynamic> m) async {
+    final canEveryone = m['is_own'] == true || _conv['is_owner'] == true;
+    final name = (_conv['title'] ?? '').toString();
+    var forEveryone = canEveryone;
+    final c = AppColors.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // ردیفِ واکنشِ سریع (مثلِ تلگرام/وب)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: ChatApi.quickReactions.map((e) {
-                    final mine = ((m['reactions'] as List?) ?? []).any(
-                      (r) => r['emoji'] == e && r['reacted_by_me'] == true,
-                    );
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(24),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        _react(m, e);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: mine
-                              ? c.primary.withValues(alpha: 0.15)
-                              : null,
-                        ),
-                        child: Text(e, style: const TextStyle(fontSize: 26)),
-                      ),
-                    );
-                  }).toList(),
+        child: StatefulBuilder(
+          builder: (ctx, setS) => AlertDialog(
+            title: const Text('حذف پیام', style: TextStyle(fontSize: 16)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'آیا از حذف این پیام مطمئن هستید؟',
+                  style: TextStyle(fontSize: 13.5, color: c.textStrong),
                 ),
+                if (canEveryone) ...[
+                  const SizedBox(height: 8),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: forEveryone,
+                    onChanged: (v) => setS(() => forEveryone = v ?? false),
+                    title: Text(
+                      _isGroup
+                          ? 'برای همه هم حذف شود'
+                          : 'برای $name هم حذف شود',
+                      style: TextStyle(fontSize: 13, color: c.textStrong),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('انصراف'),
               ),
-              const Divider(height: 1),
-              _action(ctx, Icons.reply_rounded, 'پاسخ', () => _startReply(m)),
-              _action(ctx, Icons.shortcut_rounded, 'هدایت', () => _forward(m)),
-              if (_canPin)
-                (_pinned != null && _pinned!['id'] == m['id'])
-                    ? _action(
-                        ctx,
-                        Icons.push_pin_outlined,
-                        'برداشتن سنجاق',
-                        _unpin,
-                      )
-                    : _action(
-                        ctx,
-                        Icons.push_pin_rounded,
-                        'سنجاق',
-                        () => _pinMessage(m),
-                      ),
-              if (text.isNotEmpty)
-                _action(ctx, Icons.copy_rounded, 'کپی متن', () {
-                  Clipboard.setData(ClipboardData(text: text));
-                  AppSnack.success('کپی شد', 'متن پیام کپی شد');
-                }),
-              if (own && text.isNotEmpty)
-                _action(ctx, Icons.edit_rounded, 'ویرایش', () => _startEdit(m)),
-              _action(
-                ctx,
-                Icons.delete_outline_rounded,
-                'حذف برای من',
-                () => _delete(m, forEveryone: false),
-                danger: true,
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: const Text('حذف'),
               ),
-              if (own || _conv['is_owner'] == true)
-                _action(
-                  ctx,
-                  Icons.delete_forever_rounded,
-                  'حذف برای همه',
-                  () => _confirmDeleteAll(m),
-                  danger: true,
-                ),
             ],
           ),
         ),
       ),
     );
-  }
-
-  Widget _action(
-    BuildContext ctx,
-    IconData icon,
-    String label,
-    VoidCallback onTap, {
-    bool danger = false,
-  }) {
-    final color = danger ? Colors.red : null;
-    return ListTile(
-      leading: Icon(icon, color: color),
-      title: Text(label, style: TextStyle(color: color)),
-      onTap: () {
-        Navigator.pop(ctx);
-        onTap();
-      },
-    );
-  }
-
-  Future<void> _confirmDeleteAll(Map<String, dynamic> m) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: const Text('حذف برای همه'),
-          content: const Text(
-            'این پیام برای همهٔ اعضای گفتگو حذف می‌شود. ادامه می‌دهید؟',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('انصراف'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('حذف'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok == true) _delete(m, forEveryone: true);
+    if (ok == true) _delete(m, forEveryone: canEveryone && forEveryone);
   }
 
   // ───────────────────────── نما ─────────────────────────
@@ -943,24 +1286,12 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     });
   }
 
-  /// لمسِ نوارِ بالا در گروه → اطلاعات گروه (مرحله‌ی ۲)
-  Future<void> _openInfo() async {
-    if (!_isGroup) return;
-    final r = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => GroupInfoPage(
-          conversationId: _cid,
-          isMuted: _conv['is_muted'] == true,
-        ),
-      ),
-    );
-    if (!mounted) return;
-    if (r == 'left') {
-      Navigator.of(context).pop();
-      return;
-    }
-    _loadInfo();
-    _poll();
+  /// 🔧 طبق درخواست: لمسِ عنوان/عکسِ نوارِ بالا (گروه یا دونفره) → دراورِ
+  /// اطلاعات، مثلِ تلگرام و دراورهایِ وب (ChatInfoDrawer)
+  void _openInfo() {
+    if (_searching) return;
+    FocusScope.of(context).unfocus();
+    _scaffoldKey.currentState?.openEndDrawer();
   }
 
   String _dayLabel(String j) {
@@ -979,7 +1310,22 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        key: _scaffoldKey,
         backgroundColor: cc.background,
+        // در RTL، endDrawer از سمتِ چپ باز می‌شود — مثلِ دراورِ وب (inset-inline-end)
+        endDrawer: ChatInfoDrawer(
+          conversationId: _cid,
+          conv: _conv,
+          onChanged: () {
+            _loadInfo();
+            _poll();
+          },
+          onClosedConversation: () {
+            if (mounted) Navigator.of(context).pop();
+          },
+        ),
+        // دراور فقط با لمسِ نوارِ بالا باز شود، نه کشیدنِ لبه
+        endDrawerEnableOpenDragGesture: false,
         appBar: AppBar(
           backgroundColor: c.surface,
           elevation: 0.5,
@@ -992,6 +1338,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
               : null,
           title: _searching
               ? TextField(
+                  cursorWidth: 3,
                   controller: _searchCtrl,
                   autofocus: true,
                   onChanged: _onSearchChanged,
@@ -1022,7 +1369,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: c.textStrong,
                               ),
@@ -1042,27 +1389,53 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                 ),
           actions: [
             // منوی سه‌نقطه: جستجو، بی‌صدا/باصدا، ترک گروه (فقط گروه — هر عضوی، مثلِ وب)
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert_rounded),
-              tooltip: 'گزینه‌های بیشتر',
-              onSelected: _onMenu,
-              itemBuilder: (_) => [
-                _menuItem('search', Icons.search_rounded, 'جستجو'),
-                _conv['is_muted'] == true
-                    ? _menuItem('mute', Icons.volume_up_rounded, 'باصدا کردن')
-                    : _menuItem(
-                        'mute',
-                        Icons.volume_off_rounded,
-                        'بی‌صدا کردن',
-                      ),
-                if (_isGroup)
-                  _menuItem(
-                    'leave',
-                    Icons.logout_rounded,
-                    'ترک گروه',
-                    danger: true,
-                  ),
-              ],
+            // 🔧 طبق درخواست: لبه‌ی بالای منو دقیقاً از زیرِ نوارِ بالا — با
+            // PopupMenuButton (حتی با offset) کمی رویِ نوار می‌افتاد؛ حالا جای
+            // منو مستقیم حساب می‌شود: بالا = پایینِ نوار، راست/چپ = خودِ دکمه
+            Builder(
+              builder: (bctx) => IconButton(
+                icon: const Icon(Icons.more_vert_rounded),
+                tooltip: 'گزینه‌های بیشتر',
+                onPressed: () async {
+                  final box = bctx.findRenderObject() as RenderBox;
+                  final overlay =
+                      Overlay.of(bctx).context.findRenderObject() as RenderBox;
+                  final btn = box.localToGlobal(Offset.zero, ancestor: overlay);
+                  final barBottom =
+                      MediaQuery.paddingOf(context).top + kToolbarHeight;
+                  final v = await showMenu<String>(
+                    context: bctx,
+                    position: RelativeRect.fromLTRB(
+                      btn.dx,
+                      barBottom,
+                      overlay.size.width - btn.dx - box.size.width,
+                      0,
+                    ),
+                    items: [
+                      _menuItem('search', Icons.search_rounded, 'جستجو'),
+                      _conv['is_muted'] == true
+                          ? _menuItem(
+                              'mute',
+                              Icons.volume_up_rounded,
+                              'باصدا کردن',
+                            )
+                          : _menuItem(
+                              'mute',
+                              Icons.volume_off_rounded,
+                              'بی‌صدا کردن',
+                            ),
+                      if (_isGroup)
+                        _menuItem(
+                          'leave',
+                          Icons.logout_rounded,
+                          'ترک گروه',
+                          danger: true,
+                        ),
+                    ],
+                  );
+                  if (v != null) _onMenu(v);
+                },
+              ),
             ),
           ],
         ),
@@ -1192,6 +1565,18 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     ),
   );
 
+  void _copyMessageText(Map<String, dynamic> m) {
+    final text = (m['message'] ?? '').toString();
+    if (text.trim().isEmpty) {
+      // پیامِ بدونِ متن (فقط فایل) — چیزی برای کپی نیست؛ همان منو
+      _showActions(m);
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    Clipboard.setData(ClipboardData(text: text));
+    AppSnack.success('کپی شد', 'متن پیام کپی شد');
+  }
+
   Widget _messageRow(
     AppColors c,
     ChatColors cc,
@@ -1205,9 +1590,23 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     final showAvatar = _isGroup && !own;
     final bubble = _SwipeToReply(
       onReply: () => _startReply(m),
-      child: GestureDetector(
-        onLongPress: () => _showActions(m),
-        child: _bubble(c, cc, m, own, lastOfRun),
+      // 🔧 طبق درخواست: لمس → منوی پیام؛ نگه‌داشتن → کپیِ متن
+      // (لمس روی فایل/عکس/واکنش/نقلِ‌قول همچنان کارِ خودش را می‌کند)
+      child: Builder(
+        builder: (bctx) => GestureDetector(
+          onTap: () {
+            // مستطیلِ خودِ حباب برایِ جای‌گذاریِ منو کنارِ پیام
+            final box = bctx.findRenderObject() as RenderBox?;
+            _showActions(
+              m,
+              box == null || !box.hasSize
+                  ? null
+                  : box.localToGlobal(Offset.zero) & box.size,
+            );
+          },
+          onLongPress: () => _copyMessageText(m),
+          child: _bubble(c, cc, m, own, lastOfRun),
+        ),
       ),
     );
     final id = (m['id'] as num).toInt();
@@ -1229,17 +1628,49 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
           if (showAvatar) ...[
             const SizedBox(width: 6),
             lastOfRun
-                ? ChatAvatar(
-                    name: (m['user_name'] ?? '').toString(),
-                    imageUrl: m['user_avatar_url']?.toString(),
-                    colorSeed: m['user_id'],
-                    size: 34,
+                // 🔧 طبق درخواست (مثلِ openMemberDirectChatFromMsgِ وب): لمسِ
+                // عکسِ فرستنده → گفتگوی دونفره با او
+                ? GestureDetector(
+                    onTap: () => _openDirectWithSender(m),
+                    child: ChatAvatar(
+                      name: (m['user_name'] ?? '').toString(),
+                      imageUrl: m['user_avatar_url']?.toString(),
+                      colorSeed: m['user_id'],
+                      size: 34,
+                    ),
                   )
                 : const SizedBox(width: 34),
           ],
         ],
       ),
     );
+  }
+
+  /// گفتگوی دونفره با فرستنده‌ی یک پیامِ گروهی (start.php همان گفتگوی
+  /// موجود را برمی‌گرداند یا تازه می‌سازد)
+  Future<void> _openDirectWithSender(Map<String, dynamic> m) async {
+    final uid = int.tryParse('${m['user_id'] ?? ''}');
+    if (uid == null || uid == ApiClient.currentUserId) return;
+    try {
+      final id = await ChatApi.start(uid);
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ChatConversationPage(
+            conversationId: id,
+            initial: {
+              'conversation_id': id,
+              'type': 'direct',
+              'title': m['user_name'],
+              'avatar_url': m['user_avatar_url'],
+              'other_user_id': uid,
+            },
+          ),
+        ),
+      );
+    } catch (e) {
+      AppSnack.error('خطا', e.toString());
+    }
   }
 
   Widget _bubble(
@@ -1647,7 +2078,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                   Text(
                     p.text,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 13.5,
                       height: 1.45,
                       color: cc.text,
                     ),
@@ -1742,9 +2173,20 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                                   : Icons.insert_drive_file_outlined,
                               size: 16,
                             ),
-                            label: Text(
-                              f.name,
-                              overflow: TextOverflow.ellipsis,
+                            // 🔧 اصلاح: نامِ طولانی از کادر بیرون می‌زد — در
+                            // ListViewِ افقی عرض محدود نیست، پس ellipsis کار
+                            // نمی‌کرد؛ حالا حداکثر ۶۰٪ عرضِ صفحه، یک خط، با «…»
+                            label: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * 0.6,
+                              ),
+                              child: Text(
+                                f.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
                             ),
                             onDeleted: () => setState(() => _files.remove(f)),
                             visualDensity: VisualDensity.compact,
@@ -1758,37 +2200,10 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
               padding: const EdgeInsets.fromLTRB(4, 4, 6, 6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
+                // 🔧 طبق درخواست: جای «ارسال» و «پیوست» جابه‌جا شد — ارسال
+                // سمتِ راست (اولِ ردیف در RTL)، پیوست سمتِ چپ
                 children: [
-                  if (_editing == null)
-                    IconButton(
-                      icon: Icon(Icons.attach_file_rounded, color: c.textMuted),
-                      onPressed: _pickFiles,
-                      tooltip: 'پیوست فایل',
-                    ),
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      focusNode: _focus,
-                      minLines: 1,
-                      maxLines: 5,
-                      textInputAction: TextInputAction.newline,
-                      decoration: InputDecoration(
-                        hintText: 'پیام',
-                        isDense: true,
-                        filled: true,
-                        fillColor: c.bgPage,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 2),
                   AnimatedScale(
                     scale: hasContent ? 1 : 0.85,
                     duration: const Duration(milliseconds: 150),
@@ -1824,6 +2239,40 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                       ),
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: TextField(
+                      cursorWidth: 3,
+                      controller: _input,
+                      focusNode: _focus,
+                      minLines: 1,
+                      maxLines: 5,
+                      textInputAction: TextInputAction.newline,
+                      style: TextStyle(fontSize: 15, color: c.textStrong),
+                      decoration: InputDecoration(
+                        hintText: 'پیام',
+                        isDense: true,
+                        filled: true,
+                        fillColor: c.bgPage,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_editing == null)
+                    IconButton(
+                      icon: Icon(Icons.attach_file_rounded, color: c.textMuted),
+                      onPressed: _pickFiles,
+                      tooltip: 'پیوست فایل',
+                    )
+                  else
+                    const SizedBox(width: 6),
                 ],
               ),
             ),

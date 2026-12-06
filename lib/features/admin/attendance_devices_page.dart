@@ -269,6 +269,7 @@ class _DevicesTabState extends State<_DevicesTab> {
           style: TextStyle(color: c.textStrong, fontSize: 15),
         ),
         content: TextField(
+          cursorWidth: 3,
           controller: controller,
           autofocus: true,
           textAlign: TextAlign.right,
@@ -659,9 +660,10 @@ class _AllowedIpsTabState extends State<_AllowedIpsTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextField(
+                  cursorWidth: 3,
                   controller: _ipController,
                   textAlign: TextAlign.right,
-                  style: TextStyle(color: c.textStrong, fontSize: 13),
+                  style: TextStyle(color: c.textStrong, fontSize: 14.5),
                   decoration: InputDecoration(
                     hintText: 'آدرس IP',
                     hintStyle: TextStyle(color: c.textMuted, fontSize: 12.5),
@@ -680,9 +682,10 @@ class _AllowedIpsTabState extends State<_AllowedIpsTab> {
                 ),
                 const SizedBox(height: 8),
                 TextField(
+                  cursorWidth: 3,
                   controller: _labelController,
                   textAlign: TextAlign.right,
-                  style: TextStyle(color: c.textStrong, fontSize: 13),
+                  style: TextStyle(color: c.textStrong, fontSize: 14.5),
                   decoration: InputDecoration(
                     hintText: 'برچسب (اختیاری)',
                     hintStyle: TextStyle(color: c.textMuted, fontSize: 12.5),

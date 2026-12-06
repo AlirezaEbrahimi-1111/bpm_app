@@ -416,6 +416,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
             SizedBox(
               width: 90,
               child: TextField(
+                cursorWidth: 3,
                 controller: _controllers[key],
                 keyboardType: TextInputType.number,
                 textAlign: TextAlign.center,
@@ -431,7 +432,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                 style: TextStyle(
                   color: c.textStrong,
                   fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  fontSize: 15,
                 ),
                 decoration: InputDecoration(
                   isDense: true,

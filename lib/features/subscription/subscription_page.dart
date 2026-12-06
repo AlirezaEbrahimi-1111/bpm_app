@@ -91,6 +91,8 @@ class SubscriptionPage extends StatelessWidget {
     );
 
     return AppShellOverlays(
+      // 🔧 طبق درخواست: جستجوی سراسری در صفحه‌ی خرید اشتراک نمایش داده نشود
+      showGlobalSearch: false,
       child: Scaffold(
         backgroundColor: c.bgPage,
         appBar: AppBar(

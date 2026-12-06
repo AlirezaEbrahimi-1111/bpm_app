@@ -177,6 +177,7 @@ class _MemberPickerPageState extends State<MemberPickerPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: TextField(
+                cursorWidth: 3,
                 controller: _ctrl,
                 autofocus: false,
                 onChanged: _onChanged,

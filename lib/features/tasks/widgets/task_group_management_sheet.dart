@@ -440,6 +440,7 @@ class _TaskGroupEditorSheetState extends State<_TaskGroupEditorSheet> {
           ),
           const SizedBox(height: 16),
           TextField(
+            cursorWidth: 3,
             controller: _nameController,
             textAlign: TextAlign.right,
             style: TextStyle(color: c.textStrong),

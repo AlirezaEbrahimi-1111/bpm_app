@@ -48,7 +48,15 @@ bool searchMatches(String query, Iterable<String> fields) {
 /// پسوندهای جمع که با فاصله یا نیم‌فاصله به کلمه می‌چسبند — «شرکت ها» / «شرکت‌ها»
 /// کلمهٔ کاملِ «شرکت» حساب نمی‌شود (هم‌منطق با وب: assets/js/search-sort.js)
 const _pluralSuffixes = {
-  'ها', 'های', 'هایی', 'هایم', 'هایت', 'هایش', 'هایمان', 'هایتان', 'هایشان',
+  'ها',
+  'های',
+  'هایی',
+  'هایم',
+  'هایت',
+  'هایش',
+  'هایمان',
+  'هایتان',
+  'هایشان',
 };
 
 /// عبارت (نرمال‌شده) جایی در متن به‌صورت کلمهٔ کامل و بدون پسوند جمع بعدش آمده؟
@@ -70,11 +78,14 @@ bool _hasWholeWord(String text, String phrase) {
 const _faAlphabet = 'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی';
 
 int _faCharKey(int rune) {
-  if (rune == 0x0622 || rune == 0x0623 || rune == 0x0625) rune = 0x0627; // آ أ إ → ا
+  if (rune == 0x0622 || rune == 0x0623 || rune == 0x0625)
+    rune = 0x0627; // آ أ إ → ا
   if (rune == 0x0624) rune = 0x0648; // ؤ → و
   if (rune == 0x0626) rune = 0x06CC; // ئ → ی
   final i = _faAlphabet.runes.toList().indexOf(rune);
-  return i >= 0 ? 0x10000 + i : rune; // حروف فارسی بعد از لاتین/علائم، به ترتیب الفبا
+  return i >= 0
+      ? 0x10000 + i
+      : rune; // حروف فارسی بعد از لاتین/علائم، به ترتیب الفبا
 }
 
 final _numRe = RegExp(r'\d+|\D+');

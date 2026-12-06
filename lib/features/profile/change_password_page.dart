@@ -338,13 +338,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             // است — با تایپ‌کردن ناپدید می‌شود — و متن/placeholder وسط‌چین است
             Expanded(
               child: TextField(
+                cursorWidth: 3,
                 controller: controller,
                 focusNode: focusNode,
                 obscureText: obscure,
                 onChanged: onChanged,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: c.textStrong,
                 ),

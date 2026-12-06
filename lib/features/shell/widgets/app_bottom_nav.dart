@@ -117,7 +117,8 @@ class AppBottomNav extends StatelessWidget {
                                 locked: !PlanAccess.allows(PlanFeature.chat),
                                 feature: PlanFeature.chat,
                                 badgeCount: chatUnread,
-                                onTap: () => navigateToShellTab(MainShell.chatTab),
+                                onTap: () =>
+                                    navigateToShellTab(MainShell.chatTab),
                               ),
                             ),
                             _navItem(
@@ -306,6 +307,10 @@ class AppCreateTaskFab extends StatelessWidget {
   }
 }
 
+/// 🔧 طبق درخواست: تا وقتی یک پنجره‌ی شناور (مثلِ «درباره ما») باز است،
+/// دکمه‌ی جستجوی سراسری مخفی بماند — شمارنده، تا پنجره‌هایِ تودرتو هم درست کار کنند
+final ValueNotifier<int> globalSearchSuppressed = ValueNotifier<int>(0);
+
 /// دکمه‌ی شناورِ «فلش رو به بالا»یِ جستجویِ سراسری — همان طراحیِ پوسته‌ی
 /// اصلی (با انیمیشنِ bob)، به‌صورتِ ویجتِ مستقل.
 class AppGlobalSearchButton extends StatefulWidget {
@@ -335,6 +340,21 @@ class _AppGlobalSearchButtonState extends State<AppGlobalSearchButton>
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    return ValueListenableBuilder<int>(
+      valueListenable: globalSearchSuppressed,
+      builder: (context, hidden, child) => IgnorePointer(
+        ignoring: hidden > 0,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: hidden > 0 ? 0 : 1,
+          child: child,
+        ),
+      ),
+      child: _button(c),
+    );
+  }
+
+  Widget _button(AppColors c) {
     return GestureDetector(
       onTap: () => showGlobalSearchSheet(context),
       child: AnimatedBuilder(
@@ -376,7 +396,14 @@ class _AppGlobalSearchButtonState extends State<AppGlobalSearchButton>
 class AppShellOverlays extends StatelessWidget {
   final Widget child;
 
-  const AppShellOverlays({super.key, required this.child});
+  /// 🔧 طبق درخواست: بعضی صفحات (مثلِ «خرید اشتراک») دکمه‌ی جستجوی سراسری نمی‌خواهند
+  final bool showGlobalSearch;
+
+  const AppShellOverlays({
+    super.key,
+    required this.child,
+    this.showGlobalSearch = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -384,10 +411,11 @@ class AppShellOverlays extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       children: [
         child,
-        Positioned(
-          bottom: 62 + MediaQuery.of(context).padding.bottom + 36,
-          child: const AppGlobalSearchButton(),
-        ),
+        if (showGlobalSearch)
+          Positioned(
+            bottom: 62 + MediaQuery.of(context).padding.bottom + 36,
+            child: const AppGlobalSearchButton(),
+          ),
       ],
     );
   }

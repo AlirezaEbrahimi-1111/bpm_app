@@ -148,11 +148,12 @@ void showApproveSheet({
                       ),
                       const SizedBox(height: 6),
                       TextField(
+                        cursorWidth: 3,
                         controller: controller,
                         minLines: 3,
                         maxLines: 5,
                         keyboardType: TextInputType.multiline,
-                        style: TextStyle(color: c.textStrong, fontSize: 13.5),
+                        style: TextStyle(color: c.textStrong, fontSize: 15),
                         decoration: InputDecoration(
                           hintText: 'توضیحات خود را وارد کنید...',
                           hintStyle: TextStyle(

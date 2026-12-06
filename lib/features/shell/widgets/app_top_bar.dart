@@ -48,7 +48,10 @@ class AppTopBar extends StatelessWidget {
           if (onNotificationsTap != null)
             GestureDetector(
               onTap: locked
-                  ? () => showPlanUpgradeSheet(label: 'اعلان‌ها', feature: PlanFeature.notifications)
+                  ? () => showPlanUpgradeSheet(
+                      label: 'اعلان‌ها',
+                      feature: PlanFeature.notifications,
+                    )
                   : onNotificationsTap,
               behavior: HitTestBehavior.opaque,
               child: Opacity(
@@ -59,7 +62,9 @@ class AppTopBar extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       Icon(
-                        notificationsSelected ? Icons.notifications_rounded : Icons.notifications_none_rounded,
+                        notificationsSelected
+                            ? Icons.notifications_rounded
+                            : Icons.notifications_none_rounded,
                         size: 26,
                         color: notificationsSelected ? c.primary : c.textStrong,
                       ),
@@ -67,15 +72,25 @@ class AppTopBar extends StatelessWidget {
                         Positioned(
                           right: -3,
                           top: -2,
-                          child: Icon(Icons.lock_rounded, size: 11, color: c.textMuted),
+                          child: Icon(
+                            Icons.lock_rounded,
+                            size: 11,
+                            color: c.textMuted,
+                          ),
                         )
                       else if (notificationsUnread > 0)
                         Positioned(
                           right: -6,
                           top: -4,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                            constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 1,
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 16,
+                              minHeight: 16,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFEF4444),
                               borderRadius: BorderRadius.circular(20),
@@ -84,7 +99,9 @@ class AppTopBar extends StatelessWidget {
                             child: Text(
                               notificationsUnread > 99
                                   ? '${toPersianDigits('99')}+'
-                                  : toPersianDigits(notificationsUnread.toString()),
+                                  : toPersianDigits(
+                                      notificationsUnread.toString(),
+                                    ),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: Colors.white,

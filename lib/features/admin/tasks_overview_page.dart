@@ -217,8 +217,9 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
                         ),
                       ),
                     TextField(
+                      cursorWidth: 3,
                       onChanged: (v) => setState(() => _query = v),
-                      style: TextStyle(color: c.textStrong, fontSize: 14),
+                      style: TextStyle(color: c.textStrong, fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'جستجو در عنوان، توضیحات، شناسه...',
                         hintStyle: TextStyle(color: c.textMuted, fontSize: 13),

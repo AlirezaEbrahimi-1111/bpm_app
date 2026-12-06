@@ -39,6 +39,9 @@ class _ChatListPageState extends State<ChatListPage>
   bool _loading = true;
   String? _error;
   String _query = '';
+
+  /// 🔧 طبق درخواست: تب‌هایِ زیرِ جستجو — 'all' همه، 'direct' شخصی، 'group' گروه‌ها
+  String _filter = 'all';
   Timer? _poll;
   int _archivedCount = 0;
   int _tick = 0;
@@ -108,11 +111,18 @@ class _ChatListPageState extends State<ChatListPage>
   }
 
   List<Map<String, dynamic>> get _visibleItems {
-    if (_query.trim().isEmpty) return _items;
+    final base = _filter == 'all'
+        ? _items
+        : _items
+              .where(
+                (c) =>
+                    ((c['type'] ?? 'direct') == 'direct') ==
+                    (_filter == 'direct'),
+              )
+              .toList();
+    if (_query.trim().isEmpty) return base;
     return rankBySearch<Map<String, dynamic>>(
-      _items.where(
-        (c) => searchMatches(_query, [(c['title'] ?? '').toString()]),
-      ),
+      base.where((c) => searchMatches(_query, [(c['title'] ?? '').toString()])),
       _query,
       (c) => [(c['title'] ?? '').toString()],
     );
@@ -269,6 +279,7 @@ class _ChatListPageState extends State<ChatListPage>
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: TextField(
+                cursorWidth: 3,
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: 'جستجو در گفتگوها',
@@ -284,6 +295,7 @@ class _ChatListPageState extends State<ChatListPage>
                 ),
               ),
             ),
+            _filterTabs(c),
             Expanded(child: _body(c, items)),
           ],
         ),
@@ -291,7 +303,14 @@ class _ChatListPageState extends State<ChatListPage>
         if (!widget.archived)
           Positioned(
             left: 16,
-            bottom: navBarFootprint(context) + 8,
+            // 🔧 طبق درخواست: بالاتر، تا زیرِ نوارِ پایین نیفتد — بزرگ‌ترِ
+            // ردپایِ محاسبه‌شده و ارتفاعِ واقعیِ نوار (padding.bottomِ
+            // Scaffold با extendBody) + فاصله‌ی بیشتر
+            bottom:
+                (navBarFootprint(context) > MediaQuery.paddingOf(context).bottom
+                    ? navBarFootprint(context)
+                    : MediaQuery.paddingOf(context).bottom) +
+                0, // 🔧 طبق درخواست: باز هم پایین‌تر (۲۴ → ۱۲ → ۰)؛ لبه‌ی پایینش روی لبه‌ی بالایِ نوار
             child: FloatingActionButton(
               heroTag: 'chat_new',
               shape:
@@ -304,6 +323,50 @@ class _ChatListPageState extends State<ChatListPage>
             ),
           ),
       ],
+    );
+  }
+
+  /// تب‌هایِ «همه / شخصی / گروه‌ها» زیرِ کادرِ جستجو
+  Widget _filterTabs(AppColors c) {
+    const tabs = [('all', 'همه'), ('direct', 'شخصی'), ('group', 'گروه‌ها')];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        children: [
+          for (final (key, label) in tabs)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChoiceChip(
+                label: Text(label),
+                selected: _filter == key,
+                showCheckmark: false,
+                onSelected: (_) => setState(() => _filter = key),
+                visualDensity: VisualDensity.compact,
+                selectedColor: c.primary,
+                // 🔧 طبق درخواست: در نسخه‌ی لایت، تبِ انتخاب‌نشده از پس‌زمینه
+                // متمایز باشد — رنگِ کمی تیره‌تر + سایه‌ی نرم
+                backgroundColor: Theme.of(context).brightness == Brightness.dark
+                    ? c.surface
+                    : c.surfaceContainerHigh,
+                elevation: Theme.of(context).brightness == Brightness.dark
+                    ? 0
+                    : 1.5,
+                pressElevation: 0,
+                shadowColor: Colors.black.withValues(alpha: 0.18),
+                selectedShadowColor: c.primary.withValues(alpha: 0.35),
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+                labelStyle: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: _filter == key
+                      ? FontWeight.bold
+                      : FontWeight.w500,
+                  color: _filter == key ? Colors.white : c.textMuted,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -321,7 +384,10 @@ class _ChatListPageState extends State<ChatListPage>
       );
     }
     final showArchivedRow =
-        !widget.archived && _archivedCount > 0 && _query.trim().isEmpty;
+        !widget.archived &&
+        _archivedCount > 0 &&
+        _query.trim().isEmpty &&
+        _filter == 'all';
     if (items.isEmpty && !showArchivedRow) {
       return Center(
         child: Column(
@@ -336,9 +402,13 @@ class _ChatListPageState extends State<ChatListPage>
             Text(
               widget.archived
                   ? 'گفتگوی بایگانی‌شده‌ای ندارید'
-                  : (_query.isEmpty
-                        ? 'هنوز گفتگویی ندارید'
-                        : 'گفتگویی پیدا نشد'),
+                  : (_query.isNotEmpty
+                        ? 'گفتگویی پیدا نشد'
+                        : _filter == 'direct'
+                        ? 'گفتگوی شخصی ندارید'
+                        : _filter == 'group'
+                        ? 'گروهی ندارید'
+                        : 'هنوز گفتگویی ندارید'),
               style: TextStyle(color: c.textMuted),
             ),
             if (_query.isEmpty && !widget.archived)
@@ -391,7 +461,7 @@ class _ChatListPageState extends State<ChatListPage>
                 'بایگانی‌شده',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: 15,
+                  fontSize: 14,
                   color: c.textStrong,
                 ),
               ),
@@ -453,7 +523,7 @@ class _ChatListPageState extends State<ChatListPage>
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 15,
+                            fontSize: 14,
                             color: c.textStrong,
                           ),
                         ),
@@ -468,7 +538,7 @@ class _ChatListPageState extends State<ChatListPage>
                       Text(
                         chatListStamp(conv),
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 11,
                           color: unread > 0 ? c.primary : c.textMuted,
                         ),
                       ),
@@ -483,7 +553,7 @@ class _ChatListPageState extends State<ChatListPage>
                                 'در حال نوشتن…',
                                 style: TextStyle(
                                   color: c.primary,
-                                  fontSize: 13.5,
+                                  fontSize: 12.5,
                                 ),
                               )
                             : Text.rich(
@@ -501,7 +571,7 @@ class _ChatListPageState extends State<ChatListPage>
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: c.textMuted,
-                                  fontSize: 13.5,
+                                  fontSize: 12.5,
                                 ),
                               ),
                       ),
@@ -527,7 +597,7 @@ class _ChatListPageState extends State<ChatListPage>
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 11.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
                           ),

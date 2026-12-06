@@ -328,9 +328,10 @@ class _NotificationsPageState extends State<NotificationsPage>
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                     child: TextField(
+                      cursorWidth: 3,
                       controller: _searchController,
                       onChanged: (v) => setState(() => _searchQuery = v),
-                      style: TextStyle(color: c.textStrong, fontSize: 14),
+                      style: TextStyle(color: c.textStrong, fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'جستجو در اعلان‌ها...',
                         hintStyle: TextStyle(color: c.textMuted, fontSize: 14),

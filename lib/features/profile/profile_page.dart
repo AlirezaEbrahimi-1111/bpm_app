@@ -263,7 +263,9 @@ class ProfilePage extends StatelessWidget {
                       c: c,
                       icon: Icons.system_update_rounded,
                       label: 'بررسی به‌روزرسانی',
-                      subtitle: snap.hasData ? 'نسخهٔ نصب‌شده: ${snap.data}' : null,
+                      subtitle: snap.hasData
+                          ? 'نسخهٔ نصب‌شده: ${snap.data}'
+                          : null,
                       onTap: () => AppUpdater.check(context, manual: true),
                     ),
                   ),

@@ -408,6 +408,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
           style: TextStyle(fontSize: 16, color: c.textStrong),
         ),
         content: TextField(
+          cursorWidth: 3,
           controller: controller,
           autofocus: true,
           maxLines: 3,
@@ -805,9 +806,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     required String hint,
   }) {
     return TextField(
+      cursorWidth: 3,
       controller: controller,
       textAlign: TextAlign.right,
-      style: TextStyle(fontSize: 13.5, color: c.textStrong),
+      style: TextStyle(fontSize: 15, color: c.textStrong),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
@@ -850,13 +852,14 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
             child: SizedBox(
               height: 36,
               child: TextField(
+                cursorWidth: 3,
                 controller: _descController,
                 maxLines: null,
                 minLines: null,
                 expands: true,
                 textAlign: TextAlign.right,
                 textAlignVertical: TextAlignVertical.top,
-                style: TextStyle(fontSize: 13.5, color: c.textStrong),
+                style: TextStyle(fontSize: 15, color: c.textStrong),
                 decoration: InputDecoration(
                   hintText: 'توضیحات کار را وارد کنید',
                   hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
@@ -1050,22 +1053,49 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   Widget _periodSelector(AppColors c) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          _periodBtn(c, 'روزانه', 'daily'),
-          const SizedBox(width: 8),
-          _periodBtn(c, 'هفتگی', 'weekly'),
-          const SizedBox(width: 8),
-          _periodBtn(c, 'ماهانه', 'monthly'),
+      // 🔧 طبق درخواست: به‌جایِ دکمه‌ها، لیستِ کشویی
+      DropdownButtonFormField<String>(
+        initialValue: _periodType,
+        isExpanded: true,
+        dropdownColor: c.surface,
+        borderRadius: BorderRadius.circular(12),
+        icon: Icon(Icons.keyboard_arrow_down_rounded, color: c.textMuted),
+        style: TextStyle(
+          fontFamily: 'Vazir',
+          fontSize: 13,
+          color: c.textStrong,
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: c.surface,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 11,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: c.borderSoft),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: c.borderSoft),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: c.primary),
+          ),
+        ),
+        items: const [
+          DropdownMenuItem(value: 'daily', child: Text('روزانه')),
+          DropdownMenuItem(value: 'weekly', child: Text('هفتگی')),
+          DropdownMenuItem(value: 'monthly', child: Text('ماهانه')),
+          DropdownMenuItem(value: 'weekdays', child: Text('روزهای خاص هفته')),
+          DropdownMenuItem(value: 'interval', child: Text('هر چند روز')),
         ],
-      ),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          _periodBtn(c, 'روزهای خاص هفته', 'weekdays'),
-          const SizedBox(width: 8),
-          _periodBtn(c, 'هر چند روز', 'interval'),
-        ],
+        onChanged: (v) {
+          if (v != null) setState(() => _periodType = v);
+        },
       ),
       if (_periodType == 'weekdays') ...[
         const SizedBox(height: 10),
@@ -1096,6 +1126,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
             SizedBox(
               width: 80,
               child: TextField(
+                cursorWidth: 3,
                 controller: _intervalController,
                 keyboardType: TextInputType.number,
                 textAlign: TextAlign.center,
@@ -1133,33 +1164,6 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: selected ? Colors.white : c.textMuted,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _periodBtn(AppColors c, String label, String val) {
-    final selected = _periodType == val;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _periodType = val),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? c.primary.withValues(alpha: 0.12) : c.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? c.primary : c.borderSoft),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: selected ? c.primary : c.textMuted,
-            ),
           ),
         ),
       ),
@@ -1413,9 +1417,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
         const SizedBox(width: 8),
         Expanded(
           child: TextField(
+            cursorWidth: 3,
             controller: _checklistController,
             textAlign: TextAlign.right,
-            style: TextStyle(fontSize: 13, color: c.textStrong),
+            style: TextStyle(fontSize: 14.5, color: c.textStrong),
             decoration: InputDecoration(
               hintText: 'افزودن آیتم جدید...',
               hintStyle: TextStyle(color: c.textMuted, fontSize: 12.5),
@@ -1675,9 +1680,10 @@ class _AssigneeSelectSheetState extends State<_AssigneeSelectSheet> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: TextField(
+              cursorWidth: 3,
               controller: _searchController,
               onChanged: (v) => setState(() => _query = v),
-              style: TextStyle(color: c.textStrong, fontSize: 13),
+              style: TextStyle(color: c.textStrong, fontSize: 14.5),
               decoration: InputDecoration(
                 hintText: 'جستجوی نام یا واحد...',
                 hintStyle: TextStyle(color: c.textMuted, fontSize: 13),

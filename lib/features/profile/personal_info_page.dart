@@ -557,12 +557,13 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                   style: TextStyle(fontSize: 11.5, color: c.textMuted),
                 ),
                 TextField(
+                  cursorWidth: 3,
                   controller: controller,
                   focusNode: focusNode,
                   keyboardType: keyboardType,
                   onChanged: (_) => setState(() {}),
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: c.textStrong,
                   ),

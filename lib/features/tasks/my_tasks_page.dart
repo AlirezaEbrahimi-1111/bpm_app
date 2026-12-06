@@ -338,9 +338,10 @@ class MyTasksPageState extends State<MyTasksPage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextField(
+          cursorWidth: 3,
           controller: _searchController,
           onChanged: (v) => setState(() => _searchQuery = v),
-          style: TextStyle(color: c.textStrong, fontSize: 14),
+          style: TextStyle(color: c.textStrong, fontSize: 15),
           decoration: InputDecoration(
             hintText: widget.delegatedMode
                 ? 'جستجو در کارهای واگذارشده...'

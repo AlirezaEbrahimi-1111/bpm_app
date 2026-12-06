@@ -1219,6 +1219,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
           style: TextStyle(fontSize: 16, color: c.textStrong),
         ),
         content: TextField(
+          cursorWidth: 3,
           controller: controller,
           autofocus: true,
           textAlign: TextAlign.right,
@@ -1265,6 +1266,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
           style: TextStyle(fontSize: 16, color: c.textStrong),
         ),
         content: TextField(
+          cursorWidth: 3,
           controller: controller,
           autofocus: true,
           minLines: 2,
@@ -1338,6 +1340,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
+                    cursorWidth: 3,
                     controller: controller,
                     autofocus: true,
                     textAlign: TextAlign.right,
@@ -1349,10 +1352,11 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   ),
                   const SizedBox(height: 12),
                   TextField(
+                    cursorWidth: 3,
                     controller: descController,
                     maxLines: 3,
                     textAlign: TextAlign.right,
-                    style: TextStyle(color: c.textStrong, fontSize: 13),
+                    style: TextStyle(color: c.textStrong, fontSize: 14.5),
                     decoration: InputDecoration(
                       hintText: 'توضیحات (اختیاری)...',
                       hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
@@ -2082,9 +2086,9 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         ));
       }
 
-      // یادآوری (در وب آیکنِ کنارِ موعدِ کارِ مقطعی): تعریف‌کننده‌ای که مسئول نیست
-      if (t['task_type'] == 'periodic' &&
-          isCreator &&
+      // یادآوری (مقطعی و دوره‌ای): تعریف‌کننده‌ای که مسئول نیست
+      // (send-reminder.php محدودیتی روی نوعِ کار ندارد)
+      if (isCreator &&
           !isAssignee &&
           !_isBlankId(t['assignee_id']) &&
           !finished) {
@@ -2408,6 +2412,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                 ),
                 const SizedBox(height: 8),
                 TextField(
+                  cursorWidth: 3,
                   controller: notesController,
                   maxLines: 3,
                   style: TextStyle(color: c.textStrong),
@@ -2895,11 +2900,17 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   ),
                   if (taskContinuousLateCount(t) > 0) ...[
                     const Divider(height: 26),
+                    // 🔧 طبق درخواست: مقدار به‌شکلِ برچسبِ قرمز، مثلِ «عقب افتاده»
                     _infoRow(
                       Icons.warning_amber_rounded,
                       'دوره‌های معوقه',
-                      toPersianDigits(
-                        '${taskContinuousLateCount(t)} دوره معوقه',
+                      '',
+                      valueWidget: taskBadgeChip(
+                        icon: Icons.warning_amber_rounded,
+                        label: toPersianDigits(
+                          '${taskContinuousLateCount(t)} دوره معوقه',
+                        ),
+                        color: TaskLabels.overdueColor,
                       ),
                     ),
                   ],
@@ -3314,10 +3325,11 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
+                      cursorWidth: 3,
                       controller: searchController,
                       autofocus: false,
                       onChanged: (v) => setSheetState(() => searchQuery = v),
-                      style: TextStyle(color: c.textStrong, fontSize: 14),
+                      style: TextStyle(color: c.textStrong, fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'جستجوی نام یا شماره...',
                         hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
@@ -3417,13 +3429,14 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: TextField(
+                      cursorWidth: 3,
                       controller: notesController,
                       // 🔧 رفعِ باگ: توضیحِ ارجاع چندخطی — قبلاً تک‌خطی بود و Enter خطِ جدید نمی‌ساخت
                       minLines: 1,
                       maxLines: 4,
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
-                      style: TextStyle(color: c.textStrong, fontSize: 13.5),
+                      style: TextStyle(color: c.textStrong, fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'توضیح (اختیاری)...',
                         hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
@@ -3627,6 +3640,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
               ),
               const SizedBox(height: 8),
               TextField(
+                cursorWidth: 3,
                 controller: messageController,
                 maxLines: 3,
                 style: TextStyle(color: c.textStrong),
@@ -3794,6 +3808,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
               ),
               const SizedBox(height: 12),
               TextField(
+                cursorWidth: 3,
                 controller: reasonController,
                 maxLines: 3,
                 style: TextStyle(color: c.textStrong),
@@ -3905,6 +3920,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
           style: TextStyle(fontSize: 16, color: c.textStrong),
         ),
         content: TextField(
+          cursorWidth: 3,
           controller: reasonController,
           maxLines: 3,
           style: TextStyle(color: c.textStrong),
@@ -4083,6 +4099,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
               ),
               const SizedBox(height: 10),
               TextField(
+                cursorWidth: 3,
                 controller: reasonController,
                 maxLines: 2,
                 style: TextStyle(color: c.textStrong),
@@ -4346,6 +4363,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(title, style: TextStyle(fontSize: 16, color: c.textStrong)),
         content: TextField(
+          cursorWidth: 3,
           controller: controller,
           maxLines: 3,
           style: TextStyle(color: c.textStrong),
@@ -4442,6 +4460,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: TextField(
+                    cursorWidth: 3,
                     controller: searchController,
                     onChanged: (v) => setSheetState(() => searchQuery = v),
                     style: TextStyle(color: c.textStrong),
@@ -4672,6 +4691,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
               ),
               const SizedBox(height: 8),
               TextField(
+                cursorWidth: 3,
                 controller: notesController,
                 maxLines: 3,
                 style: TextStyle(color: c.textStrong),
@@ -4779,6 +4799,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
               ),
               const SizedBox(height: 8),
               TextField(
+                cursorWidth: 3,
                 controller: notesController,
                 maxLines: 3,
                 style: TextStyle(color: c.textStrong),
@@ -5089,6 +5110,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
+                      cursorWidth: 3,
                       controller: searchController,
                       onChanged: (v) => setSheetState(() => searchQuery = v),
                       style: TextStyle(color: c.textStrong),
@@ -5175,13 +5197,14 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: TextField(
+                      cursorWidth: 3,
                       controller: notesController,
                       // 🔧 رفعِ باگ: توضیحِ ارجاع چندخطی — قبلاً تک‌خطی بود و Enter خطِ جدید نمی‌ساخت
                       minLines: 1,
                       maxLines: 4,
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
-                      style: TextStyle(color: c.textStrong, fontSize: 13.5),
+                      style: TextStyle(color: c.textStrong, fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'توضیح (اختیاری)...',
                         hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
@@ -5908,24 +5931,25 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         item['assignee_value']?.toString() == _currentUserId.toString();
     final c = AppColors.of(context);
 
-    return InkWell(
-      onTap: (isDone || !canToggle) ? null : () => _toggleItem(item),
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        decoration: isAssignedToMe
-            ? BoxDecoration(
-                color: c.primary.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(10),
-              )
-            : null,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        // 🔧 طبق درخواست: در متنِ چندخطی، دایره‌ی تیک کنارِ خطِ اولِ آیتم می‌ماند
-        // (نه وسطِ کلِ متن)
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // چک‌باکس
-            Container(
+    // 🔧 طبق درخواست: فقط لمسِ خودِ دایره تیک می‌زند (نه کلِ ردیف/عنوان)
+    return Container(
+      decoration: isAssignedToMe
+          ? BoxDecoration(
+              color: c.primary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(10),
+            )
+          : null,
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      // 🔧 طبق درخواست: در متنِ چندخطی، دایره‌ی تیک کنارِ خطِ اولِ آیتم می‌ماند
+      // (نه وسطِ کلِ متن)
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // چک‌باکس — تنها ناحیه‌ی قابلِ‌لمس برای تیک
+          InkWell(
+            onTap: (isDone || !canToggle) ? null : () => _toggleItem(item),
+            customBorder: const CircleBorder(),
+            child: Container(
               margin: const EdgeInsets.only(top: 1),
               width: 22,
               height: 22,
@@ -5943,100 +5967,96 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   ? const Icon(Icons.check, color: Colors.white, size: 13)
                   : null,
             ),
-            const SizedBox(width: 12),
-            // عنوان
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item['title'] ?? '',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isDone ? c.textMuted : c.textStrong,
-                      decoration: isDone ? TextDecoration.lineThrough : null,
-                    ),
+          ),
+          const SizedBox(width: 12),
+          // عنوان
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item['title'] ?? '',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isDone ? c.textMuted : c.textStrong,
+                    decoration: isDone ? TextDecoration.lineThrough : null,
                   ),
-                  if (assigneeName.toString().isNotEmpty)
-                    Text(
-                      'مسئول: $assigneeName',
-                      style: TextStyle(fontSize: 11, color: c.textMuted),
-                    ),
-                  // مثلِ وب: اگر توضیح دارد و قابلِ‌ویرایش است، با لمسِ
-                  // خودِ متن ویرایش می‌شود
-                  if ((item['description'] ?? '').toString().isNotEmpty)
-                    GestureDetector(
-                      onTap: (canManage && !isAssigned)
-                          ? () => _showChecklistDescDialog(item)
-                          : null,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          item['description'].toString(),
-                          style: TextStyle(fontSize: 11.5, color: c.textMuted),
-                        ),
+                ),
+                if (assigneeName.toString().isNotEmpty)
+                  Text(
+                    'مسئول: $assigneeName',
+                    style: TextStyle(fontSize: 11, color: c.textMuted),
+                  ),
+                // مثلِ وب: اگر توضیح دارد و قابلِ‌ویرایش است، با لمسِ
+                // خودِ متن ویرایش می‌شود
+                if ((item['description'] ?? '').toString().isNotEmpty)
+                  GestureDetector(
+                    onTap: (canManage && !isAssigned)
+                        ? () => _showChecklistDescDialog(item)
+                        : null,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        item['description'].toString(),
+                        style: TextStyle(fontSize: 11.5, color: c.textMuted),
                       ),
                     ),
-                ],
+                  ),
+              ],
+            ),
+          ),
+          // 🔧 طبق درخواست (مثلِ وب — chk-desc-icon): به‌جایِ پیوستِ فایل،
+          // آیکنِ «پیام» برایِ افزودنِ توضیح؛ فقط برایِ تعریف‌کننده، آیتمِ
+          // تیک‌نخورده و ارجاع‌نشده، و وقتی هنوز توضیحی ندارد
+          if (canManage &&
+              !isAssigned &&
+              (item['description'] ?? '').toString().isEmpty)
+            GestureDetector(
+              onTap: () => _showChecklistDescDialog(item),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(Icons.chat_outlined, size: 16, color: c.textMuted),
               ),
             ),
-            // 🔧 طبق درخواست (مثلِ وب — chk-desc-icon): به‌جایِ پیوستِ فایل،
-            // آیکنِ «پیام» برایِ افزودنِ توضیح؛ فقط برایِ تعریف‌کننده، آیتمِ
-            // تیک‌نخورده و ارجاع‌نشده، و وقتی هنوز توضیحی ندارد
-            if (canManage &&
-                !isAssigned &&
-                (item['description'] ?? '').toString().isEmpty)
+          // 🔧 ویرایش/حذف — فقط برای تعریف‌کننده و آیتم‌های تیک‌نخورده؛
+          // ویرایش علاوه‌بر این فقط برای آیتم‌های ارجاع‌نشده (سرور
+          // ویرایشِ آیتمِ ارجاع‌شده را رد می‌کند)
+          if (canManage) ...[
+            if (!isAssigned)
               GestureDetector(
-                onTap: () => _showChecklistDescDialog(item),
+                onTap: () => _showEditChecklistItemDialog(item),
                 child: Padding(
                   padding: const EdgeInsets.all(4),
                   child: Icon(
-                    Icons.chat_outlined,
+                    Icons.edit_outlined,
                     size: 16,
                     color: c.textMuted,
                   ),
                 ),
               ),
-            // 🔧 ویرایش/حذف — فقط برای تعریف‌کننده و آیتم‌های تیک‌نخورده؛
-            // ویرایش علاوه‌بر این فقط برای آیتم‌های ارجاع‌نشده (سرور
-            // ویرایشِ آیتمِ ارجاع‌شده را رد می‌کند)
-            if (canManage) ...[
-              if (!isAssigned)
-                GestureDetector(
-                  onTap: () => _showEditChecklistItemDialog(item),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.edit_outlined,
-                      size: 16,
-                      color: c.textMuted,
-                    ),
-                  ),
-                ),
-              GestureDetector(
-                onTap: () => _confirmDeleteChecklistItem(item),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 16,
-                    color: c.textMuted,
-                  ),
+            GestureDetector(
+              onTap: () => _confirmDeleteChecklistItem(item),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 16,
+                  color: c.textMuted,
                 ),
               ),
-            ]
-            // قفل اگر مجاز نیست
-            // قفل: یا تیک‌خورده (قفل دائم) یا مجاز نیست
-            else if (isDone)
-              Icon(Icons.lock_rounded, size: 16, color: c.textMuted)
-            else if (!canToggle)
-              Icon(
-                Icons.lock_outline,
-                size: 16,
-                color: c.textMuted.withValues(alpha: 0.6),
-              ),
-          ],
-        ),
+            ),
+          ]
+          // قفل اگر مجاز نیست
+          // قفل: یا تیک‌خورده (قفل دائم) یا مجاز نیست
+          else if (isDone)
+            Icon(Icons.lock_rounded, size: 16, color: c.textMuted)
+          else if (!canToggle)
+            Icon(
+              Icons.lock_outline,
+              size: 16,
+              color: c.textMuted.withValues(alpha: 0.6),
+            ),
+        ],
       ),
     );
   }
@@ -6177,7 +6197,12 @@ class _TaskDetailPageState extends State<TaskDetailPage>
 
   // 🔧 طبق عکسِ ارسالی: آیکن داخلِ یک دایره‌ی کوچکِ بنفشِ کم‌رنگ (نه
   // آیکنِ ساده‌ی تنها)
-  Widget _infoRow(IconData icon, String label, String value) {
+  Widget _infoRow(
+    IconData icon,
+    String label,
+    String value, {
+    Widget? valueWidget,
+  }) {
     final c = AppColors.of(context);
     return Row(
       children: [
@@ -6193,14 +6218,15 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         const SizedBox(width: 10),
         Text(label, style: TextStyle(fontSize: 13, color: c.textMuted)),
         const Spacer(),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: c.textStrong,
-          ),
-        ),
+        valueWidget ??
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: c.textStrong,
+              ),
+            ),
       ],
     );
   }
@@ -6698,9 +6724,10 @@ class _ChecklistAssigneeSheetState extends State<_ChecklistAssigneeSheet> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: TextField(
+              cursorWidth: 3,
               controller: _searchController,
               onChanged: (v) => setState(() => _query = v),
-              style: TextStyle(color: c.textStrong, fontSize: 13),
+              style: TextStyle(color: c.textStrong, fontSize: 14.5),
               decoration: InputDecoration(
                 hintText: 'جستجوی نام یا واحد...',
                 hintStyle: TextStyle(color: c.textMuted, fontSize: 13),

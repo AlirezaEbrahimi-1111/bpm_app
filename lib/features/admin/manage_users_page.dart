@@ -603,8 +603,9 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
                         ),
                         children: [
                           TextField(
+                            cursorWidth: 3,
                             onChanged: (v) => setState(() => _query = v),
-                            style: TextStyle(color: c.textStrong, fontSize: 14),
+                            style: TextStyle(color: c.textStrong, fontSize: 15),
                             decoration: InputDecoration(
                               hintText: 'جستجوی نام، شماره یا نام‌کاربری...',
                               hintStyle: TextStyle(
@@ -1299,6 +1300,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
           children: [
             Expanded(
               child: TextField(
+                cursorWidth: 3,
                 controller: _firstName,
                 textAlign: TextAlign.right,
                 style: TextStyle(color: c.textStrong),
@@ -1308,6 +1310,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
+                cursorWidth: 3,
                 controller: _lastName,
                 textAlign: TextAlign.right,
                 style: TextStyle(color: c.textStrong),
@@ -1318,6 +1321,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
         ),
         const SizedBox(height: 10),
         TextField(
+          cursorWidth: 3,
           controller: _phone,
           keyboardType: TextInputType.phone,
           textAlign: TextAlign.right,
@@ -1331,6 +1335,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
         ),
         const SizedBox(height: 10),
         TextField(
+          cursorWidth: 3,
           controller: _email,
           textAlign: TextAlign.right,
           style: TextStyle(color: c.textStrong),
@@ -1338,6 +1343,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
         ),
         const SizedBox(height: 10),
         TextField(
+          cursorWidth: 3,
           controller: _password,
           obscureText: true,
           textAlign: TextAlign.right,
@@ -1507,6 +1513,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
         ),
         const SizedBox(height: 8),
         TextField(
+          cursorWidth: 3,
           controller: _salary,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.right,

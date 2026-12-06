@@ -22,9 +22,9 @@ class PlanExpiryNotice {
   static bool _checking = false;
 
   static String _fa(Object s) => s.toString().replaceAllMapped(
-        RegExp(r'\d'),
-        (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m[0]!)],
-      );
+    RegExp(r'\d'),
+    (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m[0]!)],
+  );
 
   static String _today() {
     final n = DateTime.now();
@@ -80,7 +80,7 @@ class PlanExpiryNotice {
       title: 'اشتراک سازمان تمام شده است',
       message: canBuy
           ? '${message ?? 'دورهٔ اشتراک سازمان شما به پایان رسیده است. برای ادامه، پلن سازمان را تمدید کنید.'}'
-              '\nبا خرید پلن، همهٔ کارها و اطلاعات بدون تغییر برمی‌گردد.'
+                '\nبا خرید پلن، همهٔ کارها و اطلاعات بدون تغییر برمی‌گردد.'
           : 'دورهٔ اشتراک سازمان شما به پایان رسیده است. لطفاً به سرپرست سازمان اطلاع دهید تا پلن را تمدید کند.',
       canBuy: canBuy,
       buyLabel: 'خرید یا تمدید پلن',
