@@ -5,7 +5,6 @@ import '../../../core/widgets/app_snack.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
 import '../../../core/utils/persian_number.dart';
 import '../../../core/utils/task_search.dart';
 import '../../../core/plan/plan_access.dart';
@@ -354,131 +353,30 @@ class _QuickActionsSheet extends StatelessWidget {
 
   void _showReject(BuildContext context) {
     Navigator.of(context).pop();
-    final controller = TextEditingController();
-    // 🔧 طبق درخواست: عیناً همان مودالِ «رد کار» در صفحه‌ی جزئیاتِ کار
-    // (_showRejectDialog در task_detail_page.dart)
-    Future<void> submit() async {
-      final reason = controller.text.trim();
-      if (reason.isEmpty) {
-        AppSnack.error('خطا', 'دلیل رد الزامی است');
-        return;
-      }
-      AppNav.back();
-      try {
-        final res = await ApiClient.dio.post(
-          '/api/tasks/approve.php',
-          data: {'task_id': _taskId, 'approve': false, 'notes': reason},
-        );
-        final data = ApiClient.parseResponse(res.data);
-        if (data['success'] == true) {
-          onChanged();
-          ApiClient.markTaskNotificationsRead(_taskId);
-          AppSnack.warning('رد شد', data['message'] ?? '');
-        } else {
-          AppSnack.error('خطا', data['message'] ?? 'خطا در رد کار');
+    // 🔧 طبق درخواست: همان باتم‌شیتِ «رد کار» صفحه‌ی جزئیاتِ کار
+    showRejectSheet(
+      task: task,
+      onReject: (reason) async {
+        try {
+          final res = await ApiClient.dio.post(
+            '/api/tasks/approve.php',
+            data: {'task_id': _taskId, 'approve': false, 'notes': reason},
+          );
+          final data = ApiClient.parseResponse(res.data);
+          if (data['success'] == true) {
+            onChanged();
+            ApiClient.markTaskNotificationsRead(_taskId);
+            AppSnack.warning('رد شد', data['message'] ?? '');
+          } else {
+            AppSnack.error('خطا', data['message'] ?? 'خطا در رد کار');
+          }
+        } catch (e) {
+          AppSnack.error(
+            'خطا',
+            ApiClient.errorMessage(e, 'خطا در اتصال به سرور'),
+          );
         }
-      } catch (e) {
-        AppSnack.error(
-          'خطا',
-          ApiClient.errorMessage(e, 'خطا در اتصال به سرور'),
-        );
-      }
-    }
-
-    Get.dialog(
-      Dialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: c.danger.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.cancel_outlined,
-                      color: c.danger,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'رد کار',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: c.textStrong,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'دلیل رد (الزامی)',
-                style: TextStyle(fontSize: 13, color: c.textMuted),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                cursorWidth: 3,
-                controller: controller,
-                maxLines: 3,
-                style: TextStyle(color: c.textStrong),
-                decoration: InputDecoration(
-                  hintText: 'دلیل رد کار را بنویسید...',
-                  hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                  filled: true,
-                  fillColor: c.surfaceContainerLow,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => AppNav.back(),
-                      child: Text(
-                        'انصراف',
-                        style: TextStyle(color: c.textMuted),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: c.danger,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.button),
-                        ),
-                      ),
-                      child: const Text('رد کردن'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+      },
     );
   }
 

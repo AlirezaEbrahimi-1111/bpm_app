@@ -4,6 +4,7 @@ import '../../../core/navigation/app_nav.dart';
 import '../../../core/plan/plan_access.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
+import '../../../core/widgets/app_snack.dart';
 import '../../subscription/plan_gate.dart';
 
 /// 🔧 طبق درخواست: ظاهرِ «تأیید کار» عیناً مثلِ مودالِ مشترکِ داشبوردِ وب
@@ -225,6 +226,206 @@ void showApproveSheet({
                   ),
                 ),
               ],
+            ),
+          ),
+        );
+      },
+    ),
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+  );
+}
+
+/// 🔧 طبق درخواست: «رد کار» هم مثلِ «تأیید کار» به‌صورتِ باتم‌شیت با همان ظاهر:
+/// سربرگ با آیکنِ قرمز و بستن، عنوانِ کار، «دلیل رد (الزامی)» و دکمه‌های
+/// انصراف / رد کردن. دلیل الزامی است؛ شیت قبل از اجرای [onReject] بسته می‌شود.
+void showRejectSheet({
+  required dynamic task,
+  required void Function(String notes) onReject,
+}) {
+  final controller = TextEditingController();
+
+  Get.bottomSheet(
+    Builder(
+      builder: (ctx) {
+        final c = AppColors.of(ctx);
+
+        void submit() {
+          final notes = controller.text.trim();
+          if (notes.isEmpty) {
+            AppSnack.error('خطا', 'دلیل رد الزامی است');
+            return;
+          }
+          AppNav.back();
+          onReject(notes);
+        }
+
+        Widget button({
+          required String label,
+          IconData? icon,
+          required Color background,
+          required Color foreground,
+          required VoidCallback onTap,
+        }) {
+          return SizedBox(
+            height: 38,
+            child: TextButton.icon(
+              onPressed: onTap,
+              icon: icon == null
+                  ? const SizedBox.shrink()
+                  : Icon(icon, size: 16, color: foreground),
+              label: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: foreground,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                backgroundColor: background,
+                padding: EdgeInsets.symmetric(
+                  horizontal: icon == null ? 14 : 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.button + 3),
+                ),
+              ),
+            ),
+          );
+        }
+
+        final title = (task == null ? '' : (task['title'] ?? '')).toString();
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Container(
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadius.sheet),
+              ),
+            ),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: 8 + MediaQuery.viewPaddingOf(ctx).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 10),
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: c.borderSoft,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  // سربرگ
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+                    child: Row(
+                      children: [
+                        Icon(Icons.cancel_outlined, color: c.danger, size: 20),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            'رد کار',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: c.textStrong,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => AppNav.back(),
+                          icon: Icon(Icons.close_rounded, color: c.textMuted),
+                          tooltip: 'بستن',
+                        ),
+                      ],
+                    ),
+                  ),
+                  Divider(height: 1, color: c.borderSoft),
+                  // بدنه
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (title.isNotEmpty) ...[
+                          Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: c.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        Text(
+                          'دلیل رد (الزامی)',
+                          style: TextStyle(fontSize: 13, color: c.textStrong),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          cursorWidth: 3,
+                          controller: controller,
+                          minLines: 3,
+                          maxLines: 5,
+                          keyboardType: TextInputType.multiline,
+                          style: TextStyle(color: c.textStrong, fontSize: 15),
+                          decoration: InputDecoration(
+                            hintText: 'دلیل رد کار را بنویسید...',
+                            hintStyle: TextStyle(
+                              color: c.textMuted,
+                              fontSize: 13,
+                            ),
+                            contentPadding: const EdgeInsets.all(12),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide(color: c.borderSoft),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide(color: c.danger),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Divider(height: 1, color: c.borderSoft),
+                  // دکمه‌ها — مثلِ شیتِ تأیید، چسبیده به سمتِ چپ
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        button(
+                          label: 'انصراف',
+                          background: const Color(0xFF6C757D),
+                          foreground: Colors.white,
+                          onTap: () => AppNav.back(),
+                        ),
+                        button(
+                          label: 'رد کردن',
+                          icon: Icons.cancel_outlined,
+                          background: c.danger,
+                          foreground: Colors.white,
+                          onTap: submit,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
