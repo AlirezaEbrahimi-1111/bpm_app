@@ -3,9 +3,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import '../notifications/metrix_service.dart';
+import '../update/app_build.dart';
 import '../notifications/notification_tray.dart';
 import '../plan/plan_access.dart';
 import '../theme/starred_tasks_preference.dart';
@@ -75,8 +75,7 @@ class ApiClient {
     // روی وب فرستاده نمی‌شود (هدرِ سفارشیِ تازه، پیش‌درخواستِ CORS را رد می‌کند).
     if (!kIsWeb) {
       try {
-        final info = await PackageInfo.fromPlatform();
-        _appBuild = info.buildNumber;
+        _appBuild = (await AppBuild.current()).toString();
       } catch (_) {
         _appBuild = null;
       }

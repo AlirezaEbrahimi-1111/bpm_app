@@ -85,20 +85,25 @@ jobs:
       # (arm64 برایِ گوشی‌هایِ امروزی، armv7 برایِ گوشی‌هایِ قدیمیِ ۳۲بیتی؛
       # x86_64 فقط شبیه‌ساز است و حذف شد) و کدِ Dart فشرده/مبهم می‌شود.
       # فایل‌هایِ اشکال‌زدایی (برایِ خواندنِ گزارشِ کرش) جدا آپلود می‌شوند.
-      # شمارهٔ ساخت هر بار بالا می‌رود (۱۰۰ + شمارهٔ اجرای همین workflow) تا اپِ نصب‌شده
-      # نسخهٔ جدید را تشخیص دهد؛ نامِ نسخه (مثل 1.0.3) از pubspec.yaml
+      # شمارهٔ ساخت هر بار بالا می‌رود (۲۱۰۰ + شمارهٔ اجرای همین workflow) تا اپِ نصب‌شده
+      # نسخهٔ جدید را تشخیص دهد؛ نامِ نسخه (مثل 1.0.3) از pubspec.yaml.
+      # 🔧 (۱۴۰۵/۰۹/۱۷) قبلاً ۱۰۰ + شماره بود؛ ولی --split-per-abi به versionCode عددِ
+      # ABI را اضافه می‌کند (arm64 +۲۰۰۰) و اپ‌های ۱۳۳–۱۳۵ خودشان را ۲۱۳۳–۲۱۳۵ می‌دیدند
+      # و هیچ نسخه‌ای را جدیدتر نمی‌دانستند. با ۲۱۰۰ + شماره (۲۱۳۶ به بعد) همان اپ‌ها هم
+      # نسخهٔ تازه را می‌بینند. شماره با --dart-define=APP_BUILD هم به کد داده می‌شود
+      # (lib/core/update/app_build.dart) تا اپ عددِ بدونِ ABI را مقایسه کند.
       - name: Version
         id: ver
         run: |
-          echo "build=$((100 + ${{ github.run_number }}))" >> "$GITHUB_OUTPUT"
+          echo "build=$((2100 + ${{ github.run_number }}))" >> "$GITHUB_OUTPUT"
           echo "name=$(awk '/^version:/{split($2,a,"+"); print a[1]}' pubspec.yaml)" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
         run: |
           if [ "${{ inputs.build_mode }}" = "release" ]; then
-            flutter build apk --release --split-per-abi               --target-platform android-arm,android-arm64               --build-number=${{ steps.ver.outputs.build }}               --obfuscate --split-debug-info=build/debug-info
+            flutter build apk --release --split-per-abi               --target-platform android-arm,android-arm64               --build-number=${{ steps.ver.outputs.build }}               --dart-define=APP_BUILD=${{ steps.ver.outputs.build }}               --obfuscate --split-debug-info=build/debug-info
           else
-            flutter build apk --debug --build-number=${{ steps.ver.outputs.build }}
+            flutter build apk --debug --build-number=${{ steps.ver.outputs.build }} --dart-define=APP_BUILD=${{ steps.ver.outputs.build }}
           fi
 
       - name: Upload APK

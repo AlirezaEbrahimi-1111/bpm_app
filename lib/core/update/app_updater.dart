@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../network/api_client.dart';
 import '../widgets/app_snack.dart';
+import 'app_build.dart';
 
 /// به‌روزرسانیِ درون‌برنامه، بدونِ فروشگاه (۱۴۰۵/۰۸/۱۹).
 ///
@@ -36,7 +37,7 @@ class AppUpdater {
   /// برچسبِ نسخهٔ نصب‌شده برای پروفایل (مثل «۱.۰.۳ (۱۰۵)»)
   static Future<String> installedLabel() async {
     final i = await PackageInfo.fromPlatform();
-    return '${i.version} (${i.buildNumber})';
+    return '${i.version} (${await AppBuild.current()})';
   }
 
   /// نسخهٔ نصب‌شده را به سرور می‌گوید (یک بار در هر باز شدنِ برنامه، بعد از ورود) — برای آمارِ
@@ -58,7 +59,7 @@ class AppUpdater {
         data: {
           'platform': Platform.isIOS ? 'ios' : 'android',
           'version': i.version,
-          'build': int.tryParse(i.buildNumber) ?? 0,
+          'build': await AppBuild.current(),
           'abi': abi,
         },
       );
@@ -78,7 +79,7 @@ class AppUpdater {
     _busy = true;
     try {
       final info = await PackageInfo.fromPlatform();
-      final current = int.tryParse(info.buildNumber) ?? 0;
+      final current = await AppBuild.current();
 
       final res =
           await Dio(
