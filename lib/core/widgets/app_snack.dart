@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// اعلان‌های استاندارد (موفقیت: سبز، خطا: قرمز، هشدار: نارنجی، اطلاع: سرمه‌ای؛ همه پررنگ)، کادرِ کوچک‌تر و
 /// فاصله از لبه‌ی پایینِ گوشی. عبارتِ «(تأیید خودکار)» که سرور به بعضی
@@ -56,6 +57,10 @@ class AppSnack {
     Duration? duration,
   ) {
     final cleaned = message.replaceAll('(تأیید خودکار)', '').trim();
+    // 🔧 طبق درخواست: اگر پیام آدرسِ اینترنتی دارد (مثلِ لینکِ دانلودِ نسخهٔ
+    // جدید)، آدرس زیرخط‌دار نشان داده می‌شود و با لمسِ اعلان باز می‌شود
+    final link = _linkIn(cleaned);
+    const msgStyle = TextStyle(fontSize: 11.5, color: Colors.white);
     Get.snackbar(
       '',
       '',
@@ -69,9 +74,34 @@ class AppSnack {
       ),
       messageText: cleaned.isEmpty
           ? const SizedBox.shrink()
-          : Text(
-              cleaned,
-              style: const TextStyle(fontSize: 11.5, color: Colors.white),
+          : link == null
+          ? Text(cleaned, style: msgStyle)
+          : Text.rich(
+              TextSpan(
+                style: msgStyle,
+                children: [
+                  TextSpan(text: cleaned.substring(0, link.start)),
+                  TextSpan(
+                    text: link.text,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      decoration: TextDecoration.underline,
+                      decorationColor: Colors.white,
+                    ),
+                  ),
+                  TextSpan(text: cleaned.substring(link.end)),
+                ],
+              ),
+            ),
+      onTap: link == null
+          ? null
+          : (_) => launchUrl(
+              Uri.parse(
+                link.text.startsWith('http')
+                    ? link.text
+                    : 'https://${link.text}',
+              ),
+              mode: LaunchMode.externalApplication,
             ),
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: color,
@@ -90,5 +120,19 @@ class AppSnack {
       forwardAnimationCurve: Curves.easeOutCubic,
       reverseAnimationCurve: Curves.easeInCubic,
     );
+  }
+
+  /// اولین آدرسِ اینترنتیِ داخلِ متن (با یا بدونِ http) — مثلِ bpm.itmalek.com/app
+  static ({int start, int end, String text})? _linkIn(String text) {
+    final m = RegExp(
+      r'(https?://[^\s]+|\b[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.(com|ir|net|org)(/[^\s]*)?)',
+    ).firstMatch(text);
+    if (m == null) return null;
+    var t = m.group(0)!;
+    // نقطه/ویرگولِ انتهای جمله جزوِ آدرس نیست
+    while (t.isNotEmpty && '.,،؛)'.contains(t[t.length - 1])) {
+      t = t.substring(0, t.length - 1);
+    }
+    return (start: m.start, end: m.start + t.length, text: t);
   }
 }

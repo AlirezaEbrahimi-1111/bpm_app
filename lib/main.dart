@@ -1,3 +1,4 @@
+import 'core/update/app_outdated_dialog.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +27,8 @@ void main() async {
   await ApiClient.init();
   ApiClient.purgeLegacyOfflineCache();
   ApiClient.onSessionExpired = _handleSessionExpired;
+  ApiClient.onAppOutdated = (message, url) =>
+      AppOutdatedDialog.show(message: message, url: url);
   ConnectivityService.instance.start();
   AppRefresh.start();
   // اگر «مرا به خاطر بسپار» فعال بوده، مستقیم کاربر را وارد می‌کنیم

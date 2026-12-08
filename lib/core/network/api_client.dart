@@ -48,6 +48,13 @@ class ApiClient {
   /// پاسخِ 403 با کد PLAN_EXPIRED (سازمان قفل شده)؛ شِل دیالوگِ خرید را نشان می‌دهد
   static void Function(String? message)? onPlanExpired;
 
+  /// پاسخ با کدِ APP_OUTDATED (نسخه‌ی اپ بسته شده — api/app-outdated.php)؛
+  /// main.dart پنجره‌ی «دانلود نسخهٔ جدید» را نشان می‌دهد
+  static void Function(String? message, String? url)? onAppOutdated;
+
+  static bool _isOutdated(dynamic data) =>
+      data is Map && data['code'] == 'APP_OUTDATED';
+
   // ════════════════════════════════════════════════════════
   // اگر سرور توکن را نامعتبر/منقضی اعلام کند (۴۰۱/۴۰۳)، این callback
   // صدا زده می‌شود تا برنامه کاربر را به صفحه‌ی ورود برگرداند — به‌جای
@@ -146,6 +153,14 @@ class ApiClient {
         // 🔧 بعد از هر عملیاتِ موفق، صفحه‌ی دیده‌شده بی‌صدا تازه می‌شود
         // (درخواست‌های پرتکرار و بی‌اثر روی داده‌ها مستثنا هستند)
         onResponse: (response, handler) {
+          // نسخه‌ی بسته‌شده — مسیرهای ورود ۲۰۰ با این کد برمی‌گردند
+          if (_isOutdated(response.data)) {
+            final d = response.data as Map;
+            onAppOutdated?.call(
+              d['message']?.toString(),
+              d['download_url']?.toString(),
+            );
+          }
           final o = response.requestOptions;
           if (o.method != 'GET' &&
               !_noRefreshPaths.any((p) => o.path.contains(p))) {
@@ -165,7 +180,13 @@ class ApiClient {
           // middleware.php که واقعاً نشست را بی‌اعتبار می‌کند
           final msg = data is Map ? data['message']?.toString() ?? '' : '';
           final userGone = status == 403 && msg.contains('User not found');
-          if (status == 401 || userGone) {
+          // 🔧 نسخه‌ی بسته‌شده: به‌جای خروج از حساب، پنجره‌ی دانلود
+          if (_isOutdated(data)) {
+            onAppOutdated?.call(
+              (data as Map)['message']?.toString(),
+              data['download_url']?.toString(),
+            );
+          } else if (status == 401 || userGone) {
             onSessionExpired?.call();
           }
           // 🔧 خطای پلن: کاربر خارج نمی‌شود؛ فقط پیامِ سرور نشان داده می‌شود
