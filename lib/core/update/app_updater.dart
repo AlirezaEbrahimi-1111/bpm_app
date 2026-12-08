@@ -11,6 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../network/api_client.dart';
+import '../widgets/app_snack.dart';
 
 /// به‌روزرسانیِ درون‌برنامه، بدونِ فروشگاه (۱۴۰۵/۰۸/۱۹).
 ///
@@ -291,9 +292,10 @@ class AppUpdater {
     }
   }
 
+  // 🔧 طبق درخواست: به‌جای SnackBarِ Scaffold (که دکمه‌ی شناورِ «افزودن کار»
+  // را بالا می‌برد) همان اعلانِ استانداردِ اپ نشان داده می‌شود؛ روی صفحه
+  // شناور است و چیزی را جابه‌جا نمی‌کند
   static void _toast(BuildContext context, String msg) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text(msg, textDirection: TextDirection.rtl)),
-    );
+    AppSnack.info('به‌روزرسانی', msg);
   }
 }
