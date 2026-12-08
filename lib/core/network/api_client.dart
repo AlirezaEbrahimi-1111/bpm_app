@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import '../notifications/metrix_service.dart';
 import '../notifications/notification_tray.dart';
@@ -62,7 +63,21 @@ class ApiClient {
     } catch (e) {
       _cachedToken = null;
     }
+    // 🔧 شماره‌ی بیلدِ اپ در همه‌ی درخواست‌ها فرستاده می‌شود (X-App-Build) تا
+    // سرور بتواند نسخه‌های قدیمی را تشخیص دهد و در صورت نیاز ببندد.
+    // روی وب فرستاده نمی‌شود (هدرِ سفارشیِ تازه، پیش‌درخواستِ CORS را رد می‌کند).
+    if (!kIsWeb) {
+      try {
+        final info = await PackageInfo.fromPlatform();
+        _appBuild = info.buildNumber;
+      } catch (_) {
+        _appBuild = null;
+      }
+    }
   }
+
+  /// شماره‌ی بیلدِ اپ (فقط موبایل/دسکتاپ)؛ در init خوانده می‌شود
+  static String? _appBuild;
 
   // پاسخ را امن به Map تبدیل می‌کند (چه String باشد چه Map)
   static Map<String, dynamic> parseResponse(dynamic data) {
@@ -121,6 +136,10 @@ class ApiClient {
           final token = _cachedToken;
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
+          }
+          final build = _appBuild;
+          if (build != null && build.isNotEmpty) {
+            options.headers['X-App-Build'] = build;
           }
           return handler.next(options);
         },
