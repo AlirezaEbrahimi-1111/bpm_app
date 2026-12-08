@@ -22,7 +22,8 @@ class AppSnack {
     message,
     _green,
     mainButton,
-    // 🔧 طبق درخواست: پیام‌هایِ سبزِ موفقیت ۱ ثانیه (بقیه ۲ ثانیه)
+    // 🔧 پیام‌هایِ سبزِ موفقیت کوتاه‌تر: ۱ ثانیه + ۱ ثانیه‌ای که _show
+    // اضافه می‌کند = ۲ ثانیه (بقیه ۳ ثانیه)
     duration ?? const Duration(seconds: 1),
   );
 
@@ -79,7 +80,15 @@ class AppSnack {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       borderRadius: 12,
       mainButton: mainButton,
-      duration: duration ?? const Duration(seconds: 2),
+      // 🔧 طبق درخواست: یک ثانیه بیشتر از قبل نمایش داده می‌شود
+      // (پیش‌فرض ۳ ثانیه؛ مدت‌های دلخواهِ صفحه‌ها هم ۱ ثانیه بیشتر)
+      duration: duration == null
+          ? const Duration(seconds: 3)
+          : duration + const Duration(seconds: 1),
+      // 🔧 طبق درخواست: آمدن و رفتن سریع (پیش‌فرضِ GetX یک ثانیه بود)
+      animationDuration: const Duration(milliseconds: 250),
+      forwardAnimationCurve: Curves.easeOutCubic,
+      reverseAnimationCurve: Curves.easeInCubic,
     );
   }
 }
