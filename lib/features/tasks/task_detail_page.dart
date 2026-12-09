@@ -4350,55 +4350,18 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     );
   }
 
+  /// 🔧 طبق درخواست: ردِ درخواست‌ها هم مثلِ «تأیید کار» / «رد کار» به‌صورتِ
+  /// باتم‌شیت (همان showRejectSheet در approve_sheet.dart)، نه مودال
   void _showRejectionReasonDialog({
     required String title,
     required ValueChanged<String> onSubmit,
     bool reasonRequired = false,
   }) {
-    final controller = TextEditingController();
-    final c = AppColors.of(context);
-    Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(title, style: TextStyle(fontSize: 16, color: c.textStrong)),
-        content: TextField(
-          cursorWidth: 3,
-          controller: controller,
-          maxLines: 3,
-          style: TextStyle(color: c.textStrong),
-          decoration: InputDecoration(
-            hintText: reasonRequired
-                ? 'دلیل رد (الزامی)...'
-                : 'دلیل رد (اختیاری)...',
-            hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-            filled: true,
-            fillColor: c.surfaceContainerLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-          ),
-          TextButton(
-            onPressed: () {
-              final reason = controller.text.trim();
-              if (reasonRequired && reason.isEmpty) {
-                AppSnack.error('خطا', 'دلیل رد الزامی است');
-                return;
-              }
-              AppNav.back();
-              onSubmit(reason);
-            },
-            child: Text('رد کردن', style: TextStyle(color: c.danger)),
-          ),
-        ],
-      ),
+    showRejectSheet(
+      task: _task,
+      title: title,
+      reasonRequired: reasonRequired,
+      onReject: onSubmit,
     );
   }
 

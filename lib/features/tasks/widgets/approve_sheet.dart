@@ -239,9 +239,14 @@ void showApproveSheet({
 /// 🔧 طبق درخواست: «رد کار» هم مثلِ «تأیید کار» به‌صورتِ باتم‌شیت با همان ظاهر:
 /// سربرگ با آیکنِ قرمز و بستن، عنوانِ کار، «دلیل رد (الزامی)» و دکمه‌های
 /// انصراف / رد کردن. دلیل الزامی است؛ شیت قبل از اجرای [onReject] بسته می‌شود.
+///
+/// همین شیت برای ردِ درخواست‌ها هم استفاده می‌شود (اتمام کار، تمدید موعد،
+/// رفع تأخیر، تمدید دوره) — با [title] و [reasonRequired] خودشان.
 void showRejectSheet({
   required dynamic task,
   required void Function(String notes) onReject,
+  String title = 'رد کار',
+  bool reasonRequired = true,
 }) {
   final controller = TextEditingController();
 
@@ -252,7 +257,7 @@ void showRejectSheet({
 
         void submit() {
           final notes = controller.text.trim();
-          if (notes.isEmpty) {
+          if (reasonRequired && notes.isEmpty) {
             AppSnack.error('خطا', 'دلیل رد الزامی است');
             return;
           }
@@ -295,7 +300,8 @@ void showRejectSheet({
           );
         }
 
-        final title = (task == null ? '' : (task['title'] ?? '')).toString();
+        final taskTitle = (task == null ? '' : (task['title'] ?? ''))
+            .toString();
 
         return Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
@@ -334,7 +340,7 @@ void showRejectSheet({
                         const SizedBox(width: 9),
                         Expanded(
                           child: Text(
-                            'رد کار',
+                            title,
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -357,9 +363,9 @@ void showRejectSheet({
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (title.isNotEmpty) ...[
+                        if (taskTitle.isNotEmpty) ...[
                           Text(
-                            title,
+                            taskTitle,
                             style: TextStyle(
                               fontSize: 12.5,
                               color: c.textMuted,
@@ -368,7 +374,9 @@ void showRejectSheet({
                           const SizedBox(height: 10),
                         ],
                         Text(
-                          'دلیل رد (الزامی)',
+                          reasonRequired
+                              ? 'دلیل رد (الزامی)'
+                              : 'دلیل رد (اختیاری)',
                           style: TextStyle(fontSize: 13, color: c.textStrong),
                         ),
                         const SizedBox(height: 6),
