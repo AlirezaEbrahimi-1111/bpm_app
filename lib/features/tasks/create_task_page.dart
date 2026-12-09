@@ -1050,52 +1050,115 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
+  /// گزینه‌هایِ «نوع دوره»: نام و آیکن
+  static const Map<String, (String, IconData)> _periodOptions = {
+    'daily': ('روزانه', Icons.today_rounded),
+    'weekly': ('هفتگی', Icons.view_week_rounded),
+    'monthly': ('ماهانه', Icons.calendar_month_rounded),
+    'weekdays': ('روزهای خاص هفته', Icons.event_repeat_rounded),
+    'interval': ('هر چند روز', Icons.timelapse_rounded),
+  };
+
+  void _showPeriodSheet(AppColors c) {
+    _dismissKeyboard();
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      backgroundColor: c.surfaceContainerLow,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: c.borderSoft,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'نوع دوره',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: c.textStrong,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final e in _periodOptions.entries)
+              ListTile(
+                leading: Icon(
+                  e.value.$2,
+                  size: 20,
+                  color: e.key == _periodType ? c.primary : c.textMuted,
+                ),
+                title: Text(
+                  e.value.$1,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: e.key == _periodType ? c.primary : c.textStrong,
+                    fontWeight: e.key == _periodType
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                  ),
+                ),
+                trailing: e.key == _periodType
+                    ? Icon(Icons.check_rounded, color: c.primary, size: 20)
+                    : null,
+                onTap: () {
+                  setState(() => _periodType = e.key);
+                  Navigator.pop(ctx);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _periodSelector(AppColors c) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      // 🔧 طبق درخواست: به‌جایِ دکمه‌ها، لیستِ کشویی
-      DropdownButtonFormField<String>(
-        initialValue: _periodType,
-        isExpanded: true,
-        dropdownColor: c.surface,
+      // 🔧 طبق درخواست: به‌جایِ لیستِ کشویی، مثلِ بقیه‌ی انتخاب‌گرهایِ همین
+      // صفحه (گروه، مسئول) — لمسِ کادر باتم‌شیتِ «نوع دوره» را باز می‌کند
+      Material(
+        color: c.surface,
         borderRadius: BorderRadius.circular(12),
-        icon: Icon(Icons.keyboard_arrow_down_rounded, color: c.textMuted),
-        style: TextStyle(
-          fontFamily: 'Vazir',
-          fontSize: 13,
-          color: c.textStrong,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _showPeriodSheet(c),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.borderSoft),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _periodOptions[_periodType]?.$2 ?? Icons.repeat_rounded,
+                  size: 18,
+                  color: c.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _periodOptions[_periodType]?.$1 ?? '',
+                    style: TextStyle(fontSize: 13, color: c.textStrong),
+                  ),
+                ),
+                Icon(Icons.keyboard_arrow_down_rounded, color: c.textMuted),
+              ],
+            ),
+          ),
         ),
-        decoration: InputDecoration(
-          isDense: true,
-          filled: true,
-          fillColor: c.surface,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 11,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: c.borderSoft),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: c.borderSoft),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: c.primary),
-          ),
-        ),
-        items: const [
-          DropdownMenuItem(value: 'daily', child: Text('روزانه')),
-          DropdownMenuItem(value: 'weekly', child: Text('هفتگی')),
-          DropdownMenuItem(value: 'monthly', child: Text('ماهانه')),
-          DropdownMenuItem(value: 'weekdays', child: Text('روزهای خاص هفته')),
-          DropdownMenuItem(value: 'interval', child: Text('هر چند روز')),
-        ],
-        onChanged: (v) {
-          if (v != null) setState(() => _periodType = v);
-        },
       ),
       if (_periodType == 'weekdays') ...[
         const SizedBox(height: 10),
