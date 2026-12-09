@@ -76,6 +76,8 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
     final hasDiscount = fullPrice > _price;
 
     return AppShellOverlays(
+      // 🔧 طبق درخواست: در هیچ صفحه‌ای از خرید اشتراک جستجوی سراسری نباشد
+      showGlobalSearch: false,
       child: Scaffold(
         backgroundColor: c.bgPage,
         appBar: AppBar(

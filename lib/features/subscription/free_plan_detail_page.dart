@@ -16,6 +16,8 @@ class FreePlanDetailPage extends StatelessWidget {
     final c = AppColors.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return AppShellOverlays(
+      // 🔧 طبق درخواست: در هیچ صفحه‌ای از خرید اشتراک جستجوی سراسری نباشد
+      showGlobalSearch: false,
       child: Scaffold(
         backgroundColor: c.bgPage,
         appBar: AppBar(
