@@ -303,23 +303,25 @@ class _ChatListPageState extends State<ChatListPage>
         if (!widget.archived)
           Positioned(
             left: 16,
-            // 🔧 طبق درخواست: بالاتر، تا زیرِ نوارِ پایین نیفتد — بزرگ‌ترِ
-            // ردپایِ محاسبه‌شده و ارتفاعِ واقعیِ نوار (padding.bottomِ
-            // Scaffold با extendBody) + فاصله‌ی بیشتر
-            bottom:
-                (navBarFootprint(context) > MediaQuery.paddingOf(context).bottom
-                    ? navBarFootprint(context)
-                    : MediaQuery.paddingOf(context).bottom) +
-                0, // 🔧 طبق درخواست: باز هم پایین‌تر (۲۴ → ۱۲ → ۰)؛ لبه‌ی پایینش روی لبه‌ی بالایِ نوار
-            child: FloatingActionButton(
-              heroTag: 'chat_new',
-              shape:
-                  const CircleBorder(), // دایره، مثلِ تلگرام (پیش‌فرضِ Material 3 مربعِ گوشه‌گرد است)
-              onPressed: _newChat,
-              backgroundColor: c.primary,
-              foregroundColor: Colors.white,
-              tooltip: 'گفتگوی جدید',
-              child: const Icon(Icons.edit_rounded),
+            // 🔧 طبق درخواست: درست بالایِ نوارِ پایین با فاصله‌ی کم. لبه‌ی
+            // بالایِ خودِ نوار = ۷۰ (ارتفاع) + ۴ (فاصله‌ی پایین) + نوارِ سیستم؛
+            // navBarFootprint ناحیه‌ی محوشدنِ بالایِ نوار (navFadeAbove) را هم
+            // دارد و دکمه را زیادی بالا می‌برد
+            bottom: 70 + 4 + MediaQuery.viewPaddingOf(context).bottom + 8,
+            // 🔧 طبق درخواست: کوچک‌تر (۵۶ → ۴۶)
+            child: SizedBox(
+              width: 46,
+              height: 46,
+              child: FloatingActionButton(
+                heroTag: 'chat_new',
+                shape:
+                    const CircleBorder(), // دایره، مثلِ تلگرام (پیش‌فرضِ Material 3 مربعِ گوشه‌گرد است)
+                onPressed: _newChat,
+                backgroundColor: c.primary,
+                foregroundColor: Colors.white,
+                tooltip: 'گفتگوی جدید',
+                child: const Icon(Icons.edit_rounded, size: 20),
+              ),
             ),
           ),
       ],
