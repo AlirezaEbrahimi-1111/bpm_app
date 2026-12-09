@@ -853,7 +853,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'بستن',
-      barrierColor: Colors.black.withValues(alpha: 0.25),
+      barrierColor: Colors.black.withValues(alpha: 0.18),
       transitionDuration: const Duration(milliseconds: 140),
       pageBuilder: (ctx, _, _) {
         final size = MediaQuery.sizeOf(ctx);
@@ -886,6 +886,40 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
           textDirection: TextDirection.rtl,
           child: Stack(
             children: [
+              // 🔧 طبق درخواست: با اسکرولِ صفحه‌ی چت منو بسته می‌شود — کشیدنِ
+              // انگشت منو را می‌بندد و همان کشیدن، فهرستِ پیام‌ها را هم جابه‌جا
+              // می‌کند (فهرست reverse است: پایین کشیدن = پیام‌های قدیمی‌تر)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.pop(ctx),
+                  onVerticalDragStart: (_) => Navigator.pop(ctx),
+                  onVerticalDragUpdate: (d) {
+                    if (!_scroll.hasClients) return;
+                    final p = _scroll.position;
+                    _scroll.jumpTo(
+                      (p.pixels + d.delta.dy).clamp(
+                        p.minScrollExtent,
+                        p.maxScrollExtent,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              // 🔧 طبق درخواست: پیامی که منویش باز است متمایز دیده شود — نوارِ
+              // رنگیِ سرتاسری رویِ همان ردیف (مثلِ تلگرام)
+              if (anchor != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: anchor.top - 3,
+                  height: anchor.height + 6,
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: c.primary.withValues(alpha: 0.16),
+                    ),
+                  ),
+                ),
               Positioned(
                 left: left,
                 top: top,
@@ -1088,14 +1122,24 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     String label, {
     bool danger = false,
   }) {
-    final color = danger ? Colors.red : null;
+    // 🔧 طبق درخواست: هم‌شکلِ منویِ پیام‌ها (_showActions) — ردیفِ ۴۴،
+    // آیکنِ خاکستری، متنِ ۱۳٫۵
+    final c = AppColors.of(context);
     return PopupMenuItem<String>(
       value: value,
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(width: 12),
-          Text(label, style: TextStyle(color: color)),
+          Icon(icon, size: 20, color: danger ? Colors.red : c.textMuted),
+          const SizedBox(width: 14),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              color: danger ? Colors.red : c.textStrong,
+            ),
+          ),
         ],
       ),
     );
@@ -1403,8 +1447,22 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                   final btn = box.localToGlobal(Offset.zero, ancestor: overlay);
                   final barBottom =
                       MediaQuery.paddingOf(context).top + kToolbarHeight;
+                  final mc = AppColors.of(context);
                   final v = await showMenu<String>(
                     context: bctx,
+                    // 🔧 طبق درخواست: ظاهرِ منو مثلِ منویِ پیام‌ها در چت
+                    color: mc.surface,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 6,
+                    shadowColor: Colors.black26,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 220,
+                      maxWidth: 220,
+                    ),
+                    menuPadding: const EdgeInsets.symmetric(vertical: 6),
                     position: RelativeRect.fromLTRB(
                       btn.dx,
                       barBottom,
