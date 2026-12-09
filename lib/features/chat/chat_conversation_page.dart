@@ -2208,9 +2208,8 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                     scale: hasContent ? 1 : 0.85,
                     duration: const Duration(milliseconds: 150),
                     child: Material(
-                      color: hasContent
-                          ? c.primary
-                          : c.textMuted.withValues(alpha: 0.4),
+                      // 🔧 طبق درخواست: همیشه بنفش (قبلاً تا متنی نبود خاکستری بود)
+                      color: c.primary,
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
