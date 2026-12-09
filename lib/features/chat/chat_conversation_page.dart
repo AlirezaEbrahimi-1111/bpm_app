@@ -827,6 +827,13 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
               },
               danger: false,
             ),
+          if (text.isNotEmpty)
+            (
+              icon: Icons.text_fields_rounded,
+              label: 'انتخاب متن',
+              onTap: () => _showSelectText(text),
+              danger: false,
+            ),
           if (own && text.isNotEmpty)
             (
               icon: Icons.edit_rounded,
@@ -915,9 +922,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                   top: anchor.top - 3,
                   height: anchor.height + 6,
                   child: IgnorePointer(
-                    child: ColoredBox(
-                      color: c.primary.withValues(alpha: 0.16),
-                    ),
+                    child: ColoredBox(color: c.primary.withValues(alpha: 0.16)),
                   ),
                 ),
               Positioned(
@@ -1631,8 +1636,137 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       return;
     }
     HapticFeedback.mediumImpact();
-    Clipboard.setData(ClipboardData(text: text));
-    AppSnack.success('کپی شد', 'متن پیام کپی شد');
+    _showSelectText(text);
+  }
+
+  /// 🔧 طبق درخواست: نگه‌داشتنِ پیام دیگر کلِ متن را کپی نمی‌کند؛ این شیت
+  /// متن را انتخاب‌پذیر نشان می‌دهد تا هر بخشی از آن انتخاب و کپی شود
+  /// (نوارِ «کپی / انتخاب همه»ِ خودِ سیستم)، به‌علاوه‌ی دکمه‌ی «کپی همه»
+  void _showSelectText(String text) {
+    final c = AppColors.of(context);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: c.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.75,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 10),
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.borderSoft,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 8, 4),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.text_fields_rounded,
+                        color: c.primary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          'انتخاب متن',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: c.textStrong,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: Icon(Icons.close_rounded, color: c.textMuted),
+                        tooltip: 'بستن',
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                  child: Text(
+                    'برای انتخابِ بخشی از متن، روی آن انگشت را نگه دارید و بکشید.',
+                    style: TextStyle(fontSize: 12, color: c.textMuted),
+                  ),
+                ),
+                Flexible(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: c.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: c.borderSoft),
+                    ),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(14),
+                      child: SelectableText(
+                        text,
+                        cursorWidth: 3,
+                        selectionColor: c.primary.withValues(alpha: 0.3),
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.8,
+                          color: c.textStrong,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: SizedBox(
+                    height: 44,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: text));
+                        Navigator.pop(ctx);
+                        AppSnack.success('کپی شد', 'کلِ متنِ پیام کپی شد');
+                      },
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      label: const Text(
+                        'کپی همه',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: c.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _messageRow(
