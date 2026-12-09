@@ -1100,11 +1100,29 @@ class _TaskDetailPageState extends State<TaskDetailPage>
       return;
     }
     final newValue = !(item['is_done'] == 1 || item['is_done'] == true);
+    // 🔧 طبق درخواست (تیک با تأخیر می‌خورد): تیک همان لحظه روی صفحه زده
+    // می‌شود و درخواست پشتِ صحنه می‌رود؛ اگر سرور قبول نکرد، برمی‌گردد
+    void setLocal(bool done) {
+      if (!mounted) return;
+      setState(() {
+        item['is_done'] = done ? 1 : 0;
+        _checklistDone = (_checklistDone + (done ? 1 : -1)).clamp(
+          0,
+          _checklistTotal,
+        );
+        _checklistPercent = _checklistTotal > 0
+            ? (_checklistDone * 100 / _checklistTotal).round()
+            : 0;
+      });
+    }
+
+    setLocal(newValue);
     try {
       final res = await ApiClient.dio.post(
         '/api/checklist/toggle.php',
         data: {'item_id': item['id'], 'is_done': newValue},
       );
+      if (res.data['success'] != true) setLocal(!newValue);
       if (res.data['success'] == true) {
         // 🔧 اصلاح: حتماً باید ست شود تا وقتی از این صفحه خارج می‌شویم،
         // صفحه‌ی «لیست کارها» بفهمد چیزی تغییر کرده و خودش را تازه کند
@@ -1133,6 +1151,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         print('📋 Status: ${e.response?.statusCode}');
         print('📋 Data: ${e.response?.data}');
       }
+      setLocal(!newValue);
       AppSnack.error('خطا', _dioErrorMessage(e, 'خطا در اتصال به سرور'));
     }
   }
