@@ -10,6 +10,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/persian_number.dart';
 import '../../core/widgets/app_snack.dart';
+import '../../core/widgets/app_switch.dart';
 import 'chat_api.dart';
 import 'chat_conversation_page.dart';
 import 'chat_widgets.dart';
@@ -408,15 +409,25 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
                     )
                   else ...[
                     ...all.map(
-                      (k) => SwitchListTile(
+                      (k) => ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           ChatApi.groupPermissionLabels[k] ?? k,
                           style: TextStyle(fontSize: 13.5, color: c.textStrong),
                         ),
-                        value: granted.contains(k),
-                        onChanged: (v) =>
-                            setS(() => v ? granted.add(k) : granted.remove(k)),
+                        onTap: () => setS(
+                          () => granted.contains(k)
+                              ? granted.remove(k)
+                              : granted.add(k),
+                        ),
+                        // سوییچِ استانداردِ اپ (AppSwitch)
+                        trailing: AppSwitch(
+                          value: granted.contains(k),
+                          activeColor: c.primary,
+                          onChanged: (v) => setS(
+                            () => v ? granted.add(k) : granted.remove(k),
+                          ),
+                        ),
                       ),
                     ),
                     const Divider(),
@@ -861,7 +872,12 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
                     ],
                   ),
                 ),
-                Switch(value: !_muted, onChanged: (_) => _toggleMute()),
+                // سوییچِ استانداردِ اپ (AppSwitch)
+                AppSwitch(
+                  value: !_muted,
+                  activeColor: c.primary,
+                  onChanged: (_) => _toggleMute(),
+                ),
               ],
             ),
           ),

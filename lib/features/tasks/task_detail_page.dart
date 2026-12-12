@@ -4507,14 +4507,11 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                               child: OverflowBox(
                                 maxWidth: 64,
                                 maxHeight: 48,
-                                child: Transform.scale(
-                                  scale: 0.85,
-                                  child: AppSwitch(
-                                    value: perms[e.$1] ?? true,
-                                    activeColor: c.primary,
-                                    onChanged: (v) =>
-                                        setSheetState(() => perms[e.$1] = v),
-                                  ),
+                                child: AppSwitch(
+                                  value: perms[e.$1] ?? true,
+                                  activeColor: c.primary,
+                                  onChanged: (v) =>
+                                      setSheetState(() => perms[e.$1] = v),
                                 ),
                               ),
                             ),
@@ -6200,13 +6197,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
           child: OverflowBox(
             maxWidth: 64,
             maxHeight: 48,
-            child: Transform.scale(
-              scale: 0.85,
-              child: AppSwitch(
-                value: d[key] ?? true,
-                activeColor: c.primary,
-                onChanged: (val) => setState(() => d[key] = val),
-              ),
+            child: AppSwitch(
+              value: d[key] ?? true,
+              activeColor: c.primary,
+              onChanged: (val) => setState(() => d[key] = val),
             ),
           ),
         ),
