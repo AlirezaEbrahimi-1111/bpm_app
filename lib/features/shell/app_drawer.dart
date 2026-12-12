@@ -494,26 +494,7 @@ class _AppDrawerState extends State<AppDrawer> {
                     onTabSelected(MainShell.chatTab);
                   },
                 ),
-                // 🔧 طبق درخواست: زیرمنوی «پشتیبانی» یک گزینه‌ی «تیکت»
-                // دارد — خودِ بازکردن/بستنِ زیرمنو واقعی است، فقط چون
-                // سامانه‌ی تیکت هنوز ساخته نشده، خودِ گزینه‌ی «تیکت»
-                // غیرفعال/به‌زودی می‌ماند
-                _ExpandableDrawerItem(
-                  c: c,
-                  icon: Icons.support_agent_rounded,
-                  label: 'پشتیبانی',
-                  expanded: _expandedKey == 'پشتیبانی',
-                  onToggle: () => _toggleExpanded('پشتیبانی'),
-                  children: [
-                    _drawerItem(
-                      c: c,
-                      icon: Icons.confirmation_number_outlined,
-                      label: 'تیکت (به‌زودی)',
-                      enabled: false,
-                      onTap: () {},
-                    ),
-                  ],
-                ),
+                // «پشتیبانی» (تیکت) موقتاً برداشته شد
 
                 Divider(
                   height: 24,

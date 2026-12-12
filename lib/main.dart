@@ -555,6 +555,9 @@ class _LoginPageState extends State<LoginPage> {
                   value: _rememberMe,
                   onChanged: (v) => setState(() => _rememberMe = v ?? false),
                   activeColor: _primary,
+                  // بدون این، رنگ تیک از onPrimaryِ تمِ گوشی می‌آید:
+                  // در تم روشن سفید و در تم تیره تیره بود
+                  checkColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(6),
                   ),
