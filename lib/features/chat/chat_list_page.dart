@@ -597,8 +597,10 @@ class _ChatListPageState extends State<ChatListPage>
                           child: Text(
                             unread > 999 ? '+۹۹۹' : toPersianDigits('$unread'),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            // پس‌زمینه‌ی گفتگوی بی‌صدا (textMuted) در تم تیره روشن
+                            // است — عدد باید تیره باشد تا دیده شود
+                            style: TextStyle(
+                              color: muted ? c.surface : Colors.white,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),

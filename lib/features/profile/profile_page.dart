@@ -2,12 +2,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../subscription/subscription_page.dart';
 import 'package:get/get.dart';
-import '../../core/widgets/app_snack.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../main.dart';
 import 'change_password_page.dart';
+import 'support_contact_dialog.dart';
 import 'personal_info_page.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/navigation/app_nav.dart';
@@ -251,12 +251,6 @@ class ProfilePage extends StatelessWidget {
               _card(
                 c: c,
                 children: [
-                  _settingsRow(
-                    c: c,
-                    icon: Icons.help_outline_rounded,
-                    label: 'راهنما و سوالات متداول',
-                    onTap: () => _comingSoon(),
-                  ),
                   FutureBuilder<String>(
                     future: AppUpdater.installedLabel(),
                     builder: (_, snap) => _settingsRow(
@@ -273,13 +267,7 @@ class ProfilePage extends StatelessWidget {
                     c: c,
                     icon: Icons.support_agent_rounded,
                     label: 'تماس با پشتیبانی',
-                    onTap: () => _showChangePasswordInfo(
-                      context,
-                      c,
-                      title: 'تماس با پشتیبانی',
-                      message:
-                          'برای تماس با پشتیبانی، با مدیر سازمان خود در ارتباط باشید.',
-                    ),
+                    onTap: SupportContactDialog.show,
                     isLast: true,
                   ),
                 ],
@@ -441,75 +429,7 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  void _showChangePasswordInfo(
-    BuildContext context,
-    AppColors c, {
-    String title = 'تغییر رمز عبور',
-    String message =
-        'برای تغییر رمز عبور با پشتیبانی یا مدیر سازمان خود تماس بگیرید.',
-  }) {
-    Get.dialog(
-      Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        backgroundColor: c.surface,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.info_outline_rounded, color: c.primary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: c.textStrong,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                message,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: c.textMuted,
-                  height: 1.7,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => AppNav.back(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: c.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: const Text('متوجه شدم'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
-  void _comingSoon() {
-    AppSnack.info('به‌زودی', 'این بخش در حال ساخت است');
-  }
 
   void _confirmLogout() {
     Get.dialog(
