@@ -145,19 +145,22 @@ class _TaskDetailPageState extends State<TaskDetailPage>
       _error = null;
     });
     try {
-      final res = await ApiClient.dio.get(
-        '/api/tasks/detail.php',
-        queryParameters: {'id': widget.taskId},
-      );
-      if (res.data['success'] == true) {
+      // 🔧 (۱۴۰۵/۰۹/۲۱) یک درخواست به‌جایِ ۸ تا: detail-bundle.php همه‌ی بخش‌ها را
+      // با هم برمی‌گرداند و بارگذارهای زیر از همان می‌خوانند؛ اگر سرور آن را
+      // نداشت، هرکدام مثلِ قبل درخواستِ خودش را می‌فرستد
+      _bundleParts = await _tryBundle();
+      final data = await _fetchPart('/api/tasks/detail.php', {
+        'id': widget.taskId,
+      });
+      if (data['success'] == true) {
         setState(() {
-          _task = res.data['task'];
-          _history = res.data['history'] ?? [];
-          _canEdit = res.data['can_edit'] == true;
-          _isViewerOnly = res.data['is_viewer_only'] == true;
+          _task = data['task'];
+          _history = data['history'] ?? [];
+          _canEdit = data['can_edit'] == true;
+          _isViewerOnly = data['is_viewer_only'] == true;
           _isDeleted =
-              res.data['task']?['is_deleted'] == 1 ||
-              res.data['task']?['is_deleted'] == true;
+              data['task']?['is_deleted'] == 1 ||
+              data['task']?['is_deleted'] == true;
           _isOfflineData = false;
           _isLoading = false;
         });
@@ -190,7 +193,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         });
       } else {
         setState(() {
-          _error = res.data['message'] ?? 'خطا در دریافت اطلاعات';
+          _error = data['message'] ?? 'خطا در دریافت اطلاعات';
           _isLoading = false;
         });
       }
@@ -221,7 +224,49 @@ class _TaskDetailPageState extends State<TaskDetailPage>
           _isLoading = false;
         });
       }
+    } finally {
+      // بخش‌هایِ مصرف‌نشده (مثلاً بیننده‌ها وقتی پلن اجازه نمی‌دهد) برایِ
+      // بارگذاری‌هایِ بعدی کهنه‌اند
+      _bundleParts = null;
     }
+  }
+
+  static bool _bundleUnavailable = false;
+  Map<String, dynamic>? _bundleParts;
+
+  Future<Map<String, dynamic>?> _tryBundle() async {
+    if (_bundleUnavailable) return null;
+    try {
+      final res = await ApiClient.dio.get(
+        '/api/tasks/detail-bundle.php',
+        queryParameters: {'id': widget.taskId},
+      );
+      final data = ApiClient.parseResponse(res.data);
+      final parts = data['parts'];
+      if (data['success'] == true &&
+          parts is Map &&
+          parts['/api/tasks/detail.php'] is Map) {
+        return Map<String, dynamic>.from(parts);
+      }
+    } on dio.DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (code == 404) _bundleUnavailable = true; // سرورِ قدیمی
+      if (code == 401) rethrow; // مثلِ قبل: نشستِ منقضی
+    } catch (_) {}
+    return null;
+  }
+
+  /// پاسخِ یک endpoint: از بسته‌ی همین بارگذاری اگر رسیده، وگرنه از شبکه
+  Future<Map<String, dynamic>> _fetchPart(
+    String path,
+    Map<String, dynamic> query,
+  ) async {
+    final part = _bundleParts?.remove(path);
+    if (part is Map && ((part['_http'] as num?) ?? 200) < 500) {
+      return Map<String, dynamic>.from(part);
+    }
+    final res = await ApiClient.dio.get(path, queryParameters: query);
+    return ApiClient.parseResponse(res.data);
   }
 
   Color _parseColor(String? hex) {
@@ -369,11 +414,9 @@ class _TaskDetailPageState extends State<TaskDetailPage>
 
   Future<void> _loadAttachments() async {
     try {
-      final res = await ApiClient.dio.get(
-        '/api/tasks/get-attachments.php',
-        queryParameters: {'task_id': widget.taskId},
-      );
-      final data = ApiClient.parseResponse(res.data);
+      final data = await _fetchPart('/api/tasks/get-attachments.php', {
+        'task_id': widget.taskId,
+      });
       if (data['success'] == true) {
         setState(() {
           _attachments = data['attachments'] ?? [];
@@ -475,7 +518,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     try {
       final res = await ApiClient.dio.post(
         '/api/tasks/delete-attachment.php',
-        data: {'attachment_id': attId},
+        data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+          'attachment_id': attId,
+        },
       );
       final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
@@ -500,11 +546,9 @@ class _TaskDetailPageState extends State<TaskDetailPage>
 
   Future<void> _loadViewers() async {
     try {
-      final res = await ApiClient.dio.get(
-        '/api/tasks/list-viewers.php',
-        queryParameters: {'task_id': widget.taskId},
-      );
-      final data = ApiClient.parseResponse(res.data);
+      final data = await _fetchPart('/api/tasks/list-viewers.php', {
+        'task_id': widget.taskId,
+      });
       if (data['success'] == true) {
         setState(() {
           _viewers = data['viewers'] ?? [];
@@ -606,11 +650,9 @@ class _TaskDetailPageState extends State<TaskDetailPage>
 
   Future<void> _loadDeadlineRequests() async {
     try {
-      final res = await ApiClient.dio.get(
-        '/api/tasks/get-deadline-requests.php',
-        queryParameters: {'task_id': widget.taskId},
-      );
-      final data = ApiClient.parseResponse(res.data);
+      final data = await _fetchPart('/api/tasks/get-deadline-requests.php', {
+        'task_id': widget.taskId,
+      });
       if (data['success'] == true) {
         setState(() => _deadlineRequests = data['requests'] ?? []);
       }
@@ -704,7 +746,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     try {
       final res = await ApiClient.dio.post(
         '/api/tasks/approve-deadline.php',
-        data: {'request_id': requestId},
+        data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+          'request_id': requestId,
+        },
       );
       final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
@@ -724,7 +769,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     try {
       final res = await ApiClient.dio.post(
         '/api/tasks/reject-deadline.php',
-        data: {'request_id': requestId, 'rejection_reason': reason},
+        data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+          'request_id': requestId, 'rejection_reason': reason,
+        },
       );
       final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
@@ -744,11 +792,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
 
   Future<void> _loadOverdueClearRequests() async {
     try {
-      final res = await ApiClient.dio.get(
+      final data = await _fetchPart(
         '/api/tasks/get-overdue-clear-requests.php',
-        queryParameters: {'task_id': widget.taskId},
+        {'task_id': widget.taskId},
       );
-      final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
         setState(() => _overdueClearRequests = data['requests'] ?? []);
       }
@@ -781,7 +828,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     try {
       final res = await ApiClient.dio.post(
         '/api/tasks/approve-overdue-clear.php',
-        data: {'request_id': requestId},
+        data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+          'request_id': requestId,
+        },
       );
       final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
@@ -800,7 +850,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     try {
       final res = await ApiClient.dio.post(
         '/api/tasks/reject-overdue-clear.php',
-        data: {'request_id': requestId, 'rejection_reason': reason},
+        data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+          'request_id': requestId, 'rejection_reason': reason,
+        },
       );
       final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
@@ -819,11 +872,9 @@ class _TaskDetailPageState extends State<TaskDetailPage>
 
   Future<void> _loadRenewalRequest() async {
     try {
-      final res = await ApiClient.dio.get(
-        '/api/tasks/get-pending-renewal.php',
-        queryParameters: {'task_id': widget.taskId},
-      );
-      final data = ApiClient.parseResponse(res.data);
+      final data = await _fetchPart('/api/tasks/get-pending-renewal.php', {
+        'task_id': widget.taskId,
+      });
       if (data['success'] == true) {
         setState(
           () => _renewalRequest = data['request'] as Map<String, dynamic>?,
@@ -903,7 +954,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     try {
       final res = await ApiClient.dio.post(
         '/api/tasks/approve-renewal.php',
-        data: {'request_id': requestId},
+        data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+          'request_id': requestId,
+        },
       );
       final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
@@ -922,7 +976,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     try {
       final res = await ApiClient.dio.post(
         '/api/tasks/reject-renewal.php',
-        data: {'request_id': requestId, 'rejection_reason': reason},
+        data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+          'request_id': requestId, 'rejection_reason': reason,
+        },
       );
       final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
@@ -941,11 +998,9 @@ class _TaskDetailPageState extends State<TaskDetailPage>
 
   Future<void> _loadTerminationRequest() async {
     try {
-      final res = await ApiClient.dio.get(
-        '/api/tasks/get-termination-request.php',
-        queryParameters: {'task_id': widget.taskId},
-      );
-      final data = ApiClient.parseResponse(res.data);
+      final data = await _fetchPart('/api/tasks/get-termination-request.php', {
+        'task_id': widget.taskId,
+      });
       if (data['success'] == true) {
         setState(
           () => _terminationRequest = data['request'] as Map<String, dynamic>?,
@@ -963,6 +1018,8 @@ class _TaskDetailPageState extends State<TaskDetailPage>
       final res = await ApiClient.dio.post(
         '/api/tasks/review-termination.php',
         data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+
           'request_id': requestId,
           'action': approve ? 'approve' : 'reject',
           if (!approve) 'rejection_reason': rejectionReason ?? '',
@@ -1052,16 +1109,15 @@ class _TaskDetailPageState extends State<TaskDetailPage>
 
   Future<void> _loadChecklist() async {
     try {
-      final res = await ApiClient.dio.get(
-        '/api/checklist/get.php',
-        queryParameters: {'task_id': widget.taskId},
-      );
-      if (res.data['success'] == true) {
+      final data = await _fetchPart('/api/checklist/get.php', {
+        'task_id': widget.taskId,
+      });
+      if (data['success'] == true) {
         setState(() {
-          _checklist = res.data['items'] ?? [];
-          _checklistDone = res.data['done'] ?? 0;
-          _checklistTotal = res.data['total'] ?? 0;
-          _checklistPercent = res.data['percent'] ?? 0;
+          _checklist = data['items'] ?? [];
+          _checklistDone = data['done'] ?? 0;
+          _checklistTotal = data['total'] ?? 0;
+          _checklistPercent = data['percent'] ?? 0;
           // 🔧 طبق درخواست: اگر چک‌لیست آیتم دارد، پیش‌فرض باز (فقط بارِ اول)
           if (!_checklistAutoOpened && _checklist.isNotEmpty) {
             _checklistOpen = true;
@@ -1120,7 +1176,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     try {
       final res = await ApiClient.dio.post(
         '/api/checklist/toggle.php',
-        data: {'item_id': item['id'], 'is_done': newValue},
+        data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+          'item_id': item['id'], 'is_done': newValue,
+        },
       );
       if (res.data['success'] != true) setLocal(!newValue);
       if (res.data['success'] == true) {
@@ -1186,6 +1245,8 @@ class _TaskDetailPageState extends State<TaskDetailPage>
       final res = await ApiClient.dio.post(
         '/api/checklist/update-item.php',
         data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+
           'item_id': itemId,
           'title': title,
           'description': description ?? '',
@@ -1212,7 +1273,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     try {
       final res = await ApiClient.dio.post(
         '/api/checklist/delete-item.php',
-        data: {'item_id': itemId},
+        data: {
+          'task_id': widget.taskId, // برایِ تازه‌سازیِ جزئیِ فهرست‌ها
+          'item_id': itemId,
+        },
       );
       if (res.data['success'] == true) {
         _hasChanges = true;

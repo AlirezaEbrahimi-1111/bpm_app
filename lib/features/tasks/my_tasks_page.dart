@@ -59,6 +59,98 @@ class MyTasksPageState extends State<MyTasksPage>
     if (mounted) setState(() {});
   }
 
+  // 🔧 (۱۴۰۵/۰۹/۲۱) بعد از عملیات روی چند کارِ مشخص، فقط همان‌ها از سرور —
+  // فقط تبِ «کارها» (my-tasks.php)؛ صفحه‌هایِ واگذارشده/مدیریت کامل تازه می‌شوند
+  @override
+  bool onTasksChanged(Set<int> ids, Set<int> gone) {
+    if (_isStandalone) return false;
+    _refreshTasks(ids, gone);
+    return true;
+  }
+
+  /// ردیف‌هایی که تا رسیدنِ جوابِ سرور پنهان شده‌اند: شناسه → (جای قبلی، کار)
+  final Map<int, (int, dynamic)> _hidden = {};
+
+  int? _idOf(dynamic t) => int.tryParse(t['id']?.toString() ?? '');
+
+  Future<void> _refreshTasks(Set<int> ids, Set<int> gone) async {
+    if (!mounted) return;
+    final toHide = gone.where((id) => !_hidden.containsKey(id));
+    if (toHide.isNotEmpty) {
+      setState(() {
+        _myTasks = List<dynamic>.from(_myTasks);
+        for (final id in toHide) {
+          final i = _myTasks.indexWhere((t) => _idOf(t) == id);
+          if (i >= 0) _hidden[id] = (i, _myTasks.removeAt(i));
+        }
+      });
+    }
+    if (ids.length > 5) {
+      await _refreshSilently();
+      markFullyRefreshed();
+      return;
+    }
+    var needFull = false;
+    for (final id in ids) {
+      try {
+        final res = await ApiClient.dio.get(
+          '/api/tasks/my-tasks.php',
+          queryParameters: {'task_id': id},
+        );
+        final data = ApiClient.parseResponse(res.data);
+        final d = data['data'];
+        if (data['success'] != true || d is! Map) throw Exception();
+        final list = d['tasks'] is List ? d['tasks'] as List : const [];
+        if (d['only_task_id'] == null) {
+          // سرورِ قدیمی کلِ فهرست را داد
+          if (!mounted) return;
+          setState(() {
+            _hidden.clear();
+            _myTasks = List<dynamic>.from(list);
+          });
+          markFullyRefreshed();
+          ApiClient.saveOfflineCache(_cacheKey, _cachePayload());
+          return;
+        }
+        if (!mounted) return;
+        setState(() {
+          _myTasks = List<dynamic>.from(_myTasks);
+          final i = _myTasks.indexWhere((t) => _idOf(t) == id);
+          final hidden = _hidden.remove(id);
+          if (list.isEmpty) {
+            if (i >= 0) _myTasks.removeAt(i);
+          } else if (i >= 0) {
+            _myTasks[i] = list.first;
+          } else if (hidden != null) {
+            _myTasks.insert(hidden.$1.clamp(0, _myTasks.length), list.first);
+          } else {
+            needFull = true;
+          }
+        });
+      } catch (_) {
+        if (!mounted) return;
+        final hidden = _hidden.remove(id);
+        if (hidden != null) {
+          setState(() {
+            _myTasks = List<dynamic>.from(_myTasks)
+              ..insert(hidden.$1.clamp(0, _myTasks.length), hidden.$2);
+          });
+        }
+      }
+    }
+    if (needFull) {
+      await _refreshSilently();
+      markFullyRefreshed();
+    } else {
+      ApiClient.saveOfflineCache(_cacheKey, _cachePayload());
+    }
+  }
+
+  Map<String, dynamic> _cachePayload() => {
+    'tasks': _myTasks,
+    'user_id': ApiClient.currentUserId,
+  };
+
   List<dynamic> _myTasks = [];
   bool _isLoading = true;
   String? _loadError;
@@ -108,8 +200,23 @@ class MyTasksPageState extends State<MyTasksPage>
   void reload() => _loadData();
 
   Future<void> _loadData() async {
+    // 🔧 (۱۴۰۵/۰۹/۲۱) اسپینر فقط وقتی چیزی برای نشان دادن نداریم: آخرین فهرستِ
+    // ذخیره‌شده‌ی همین کاربر همان لحظه نشان داده می‌شود و نسخه‌ی تازه پشتِ صحنه
+    var showSpinner = _myTasks.isEmpty;
+    if (showSpinner) {
+      final cached = await ApiClient.readOfflineCache(_cacheKey);
+      final data = cached?['data'];
+      if (data is Map &&
+          data['user_id'] != null &&
+          data['user_id'] == ApiClient.currentUserId &&
+          data['tasks'] is List) {
+        _myTasks = List<dynamic>.from(data['tasks']);
+        showSpinner = false;
+      }
+    }
+    if (!mounted) return;
     setState(() {
-      _isLoading = true;
+      _isLoading = showSpinner;
       _loadError = null;
     });
 
@@ -137,7 +244,8 @@ class MyTasksPageState extends State<MyTasksPage>
         _myTasks = list is List ? List<dynamic>.from(list) : [];
         // 🔧 آفلاین سبک: کش آخرین لیست موفق، فقط برای مشاهده وقتی
         // بعداً اینترنت نبود
-        ApiClient.saveOfflineCache(_cacheKey, _myTasks);
+        _hidden.clear();
+        ApiClient.saveOfflineCache(_cacheKey, _cachePayload());
         // 🔧 آفلاین سبک: جزئیات کامل هر کار هم در پس‌زمینه کش شود — بدون
         // await، تا لود لیست منتظرش نماند
         if (!widget.manageMode) preloadTaskDetails(_myTasks);
@@ -148,8 +256,11 @@ class MyTasksPageState extends State<MyTasksPage>
       // تازه‌سازیِ بی‌صدا: داده‌ی فعلی می‌ماند
       if (silent) return;
       final cached = await ApiClient.readOfflineCache(_cacheKey);
-      if (cached != null && cached['data'] is List) {
-        _myTasks = List<dynamic>.from(cached['data']);
+      final cd = cached?['data'];
+      if (cd is List) {
+        _myTasks = List<dynamic>.from(cd); // قالبِ قدیمیِ کش
+      } else if (cd is Map && cd['tasks'] is List) {
+        _myTasks = List<dynamic>.from(cd['tasks']);
       } else {
         // 🔧 اصلاح: اگر واقعاً پاسخی از سرور نرسیده (نه خطای اپلیکیشنی)
         // و هنوز کشی هم نداریم، پیام روشن‌تری از «خطای عمومی» نشان بده
@@ -725,16 +836,15 @@ class MyTasksPageState extends State<MyTasksPage>
   Widget _taskCard(AppColors c, dynamic task) {
     return TaskListCard(
       task: task,
-      onChanged: _loadData,
-      onTap: () async {
-        final result = await Get.to(
-          () => TaskDetailPage(
-            taskId: task['id'],
-            currentUserId: widget.user['id'],
-          ),
-        );
-        if (result == true) _loadData();
-      },
+      // 🔧 (۱۴۰۵/۰۹/۲۱) تازه‌سازی پس از عملیات یا برگشت از جزئیات را AutoRefresh
+      // انجام می‌دهد — در تبِ «کارها» فقط همان کار، نه کلِ فهرست
+      onChanged: () {},
+      onTap: () => Get.to(
+        () => TaskDetailPage(
+          taskId: task['id'],
+          currentUserId: widget.user['id'],
+        ),
+      ),
     );
   }
 

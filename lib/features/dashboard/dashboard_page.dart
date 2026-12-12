@@ -41,6 +41,99 @@ class DashboardPageState extends State<DashboardPage>
   @override
   void onAutoRefresh() => _loadData(silent: true);
 
+  // 🔧 (۱۴۰۵/۰۹/۲۱) بعد از عملیات روی چند کارِ مشخص، فقط همان‌ها از سرور
+  @override
+  bool onTasksChanged(Set<int> ids, Set<int> gone) {
+    _refreshTasks(ids, gone);
+    return true;
+  }
+
+  /// ردیف‌هایی که تا رسیدنِ جوابِ سرور پنهان شده‌اند: شناسه → (جای قبلی، کار)
+  final Map<int, (int, dynamic)> _hidden = {};
+
+  int? _idOf(dynamic t) => int.tryParse(t['id']?.toString() ?? '');
+
+  Future<void> _refreshTasks(Set<int> ids, Set<int> gone) async {
+    if (!mounted) return;
+    // ۱) کاری که احتمالاً از فهرست رفته، همان لحظه پنهان شود
+    final toHide = gone.where((id) => !_hidden.containsKey(id));
+    if (toHide.isNotEmpty) {
+      setState(() {
+        _tasks = List<dynamic>.from(_tasks);
+        for (final id in toHide) {
+          final i = _tasks.indexWhere((t) => _idOf(t) == id);
+          if (i >= 0) _hidden[id] = (i, _tasks.removeAt(i));
+        }
+      });
+    }
+    // خیلی زیاد → یک بارگذاریِ کامل ارزان‌تر است
+    if (ids.length > 5) {
+      await _loadData(silent: true);
+      markFullyRefreshed();
+      return;
+    }
+    var needFull = false;
+    for (final id in ids) {
+      try {
+        final res = await ApiClient.dio.get(
+          '/api/tasks/my-tasks.php',
+          queryParameters: {'task_id': id},
+        );
+        final data = ApiClient.parseResponse(res.data);
+        final d = data['data'];
+        if (data['success'] != true || d is! Map) throw Exception();
+        final list = d['tasks'] is List ? d['tasks'] as List : const [];
+        if (d['only_task_id'] == null) {
+          // سرورِ قدیمی کلِ فهرست را داد — همان را بگذار
+          if (!mounted) return;
+          setState(() {
+            _hidden.clear();
+            _tasks = List<dynamic>.from(list);
+          });
+          markFullyRefreshed();
+          ApiClient.saveOfflineCache('dashboard', _cachePayload());
+          return;
+        }
+        if (!mounted) return;
+        setState(() {
+          _tasks = List<dynamic>.from(_tasks);
+          final i = _tasks.indexWhere((t) => _idOf(t) == id);
+          final hidden = _hidden.remove(id);
+          if (list.isEmpty) {
+            if (i >= 0) _tasks.removeAt(i);
+          } else if (i >= 0) {
+            _tasks[i] = list.first;
+          } else if (hidden != null) {
+            _tasks.insert(hidden.$1.clamp(0, _tasks.length), list.first);
+          } else {
+            needFull = true; // کارِ تازه — جایش را سرور تعیین می‌کند
+          }
+        });
+      } catch (_) {
+        // جواب نیامد: ردیفِ پنهان برگردد؛ بارِ بعد کامل تازه می‌شود
+        if (!mounted) return;
+        final hidden = _hidden.remove(id);
+        if (hidden != null) {
+          setState(() {
+            _tasks = List<dynamic>.from(_tasks)
+              ..insert(hidden.$1.clamp(0, _tasks.length), hidden.$2);
+          });
+        }
+      }
+    }
+    if (needFull) {
+      await _loadData(silent: true);
+      markFullyRefreshed();
+    } else {
+      ApiClient.saveOfflineCache('dashboard', _cachePayload());
+    }
+  }
+
+  Map<String, dynamic> _cachePayload() => {
+    'tasks': _tasks,
+    'user_id': ApiClient.currentUserId,
+  };
+
   List<dynamic> _tasks = [];
   bool _isLoading = true;
   // 🔧 null یعنی هیچ‌کدام از فیلترهای همه/امروز/عقب‌افتاده فعال نیست
@@ -239,7 +332,26 @@ class DashboardPageState extends State<DashboardPage>
   }
 
   Future<void> _loadData({bool silent = false}) async {
-    if (!silent) setState(() => _isLoading = true);
+    // 🔧 (۱۴۰۵/۰۹/۲۱) اسپینر فقط وقتی چیزی برای نشان دادن نداریم: آخرین فهرستِ
+    // ذخیره‌شده‌ی همین کاربر همان لحظه نشان داده می‌شود و نسخه‌ی تازه پشتِ
+    // صحنه جایش را می‌گیرد
+    if (!silent && _tasks.isEmpty) {
+      final cached = await ApiClient.readOfflineCache('dashboard');
+      final data = cached?['data'];
+      if (data is Map &&
+          data['user_id'] != null &&
+          data['user_id'] == ApiClient.currentUserId &&
+          data['tasks'] is List) {
+        if (mounted) {
+          setState(() {
+            _tasks = List<dynamic>.from(data['tasks']);
+            _isLoading = false;
+          });
+        }
+      } else if (mounted) {
+        setState(() => _isLoading = true);
+      }
+    }
     // منتخب مشترک با وب — هم‌زمان با کارها، بدونِ معطل کردنِ صفحه
     StarredTasksPreference.sync();
     try {
@@ -259,7 +371,8 @@ class DashboardPageState extends State<DashboardPage>
       }
       // 🔧 آفلاین سبک: کش آخرین لیست موفق، فقط برای مشاهده وقتی
       // بعداً اینترنت نبود
-      ApiClient.saveOfflineCache('dashboard', {'tasks': tasks});
+      _hidden.clear();
+      ApiClient.saveOfflineCache('dashboard', _cachePayload());
     } catch (_) {
       // تازه‌سازیِ بی‌صدا: داده‌ی فعلی می‌ماند
       if (silent) return;
@@ -934,11 +1047,11 @@ class DashboardPageState extends State<DashboardPage>
     final taskId = task['id'];
     return GestureDetector(
       onTap: () async {
-        final result = await Get.to(
+        await Get.to(
           () =>
               TaskDetailPage(taskId: taskId, currentUserId: widget.user['id']),
         );
-        if (result == true) _loadData();
+        // تازه‌سازیِ همان کار با AutoRefresh (برگشت از صفحه) انجام می‌شود
       },
       // 🔧 طبق درخواست: ناحیه‌ی لمسِ ستاره و سه‌نقطه بزرگ‌تر (۳۶×۴۰). فاصله‌ی
       // داخلیِ کارت به‌همان اندازه کم شده تا ظاهرِ کارت تغییری نکند
@@ -1006,7 +1119,8 @@ class DashboardPageState extends State<DashboardPage>
                   onTap: () => showTaskQuickActionsSheet(
                     context,
                     task: task,
-                    onChanged: _loadData,
+                    // AutoRefresh پس از عملیات فقط همان کار را تازه می‌کند
+                    onChanged: () {},
                   ),
                   child: SizedBox(
                     width: 36,

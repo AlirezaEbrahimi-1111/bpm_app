@@ -163,7 +163,17 @@ class ApiClient {
           final o = response.requestOptions;
           if (o.method != 'GET' &&
               !_noRefreshPaths.any((p) => o.path.contains(p))) {
-            AppRefresh.request(RefreshReason.action);
+            // 🔧 فقط اگر خودِ سرور موفقیت گزارش کرده (پاسخ‌های success=false
+            // چیزی را عوض نکرده‌اند)
+            final body = response.data;
+            final failed = body is Map && body['success'] == false;
+            if (!failed) {
+              AppRefresh.recordChange(
+                taskId: _taskIdOf(o),
+                gone: _goneHint(o),
+              );
+              AppRefresh.request(RefreshReason.action);
+            }
           }
           return handler.next(response);
         },
@@ -202,6 +212,34 @@ class ApiClient {
     );
 
     return d;
+  }
+
+  /// شماره‌ی کارِ یک درخواستِ تغییر (task_id در بدنه یا آدرس) — برایِ
+  /// تازه‌سازیِ جزئیِ فهرست‌ها (AppRefresh). null = نامعلوم → تازه‌سازیِ کامل
+  static int? _taskIdOf(RequestOptions o) {
+    dynamic v;
+    final d = o.data;
+    if (d is Map) {
+      v = d['task_id'];
+    } else if (d is FormData) {
+      for (final f in d.fields) {
+        if (f.key == 'task_id') v = f.value;
+      }
+    }
+    v ??= o.queryParameters['task_id'];
+    return int.tryParse(v?.toString() ?? '');
+  }
+
+  /// عملیات‌هایی که معمولاً کار را از فهرستِ کاربر بیرون می‌برند — فهرست‌ها
+  /// ردیف را تا رسیدنِ جوابِ سرور پنهان می‌کنند (اگر هنوز بود، برمی‌گردد)
+  static bool _goneHint(RequestOptions o) {
+    const paths = [
+      '/api/tasks/approve.php',
+      '/api/tasks/approve-and-delegate.php',
+      '/api/tasks/delegate.php',
+      '/api/tasks/delete.php',
+    ];
+    return paths.any(o.path.endsWith);
   }
 
   // ── ذخیره توکن (هم در حافظه، هم روی دیسک) ──

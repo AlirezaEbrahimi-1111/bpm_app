@@ -40,9 +40,12 @@ class MainShell extends StatefulWidget {
   /// تبِ فعلیِ نمایش‌داده‌شده — تبِ چت فقط وقتی دیده می‌شود به‌روز می‌شود
   static final ValueNotifier<int> currentTab = ValueNotifier<int>(0);
 
-  /// شماره‌ی تب‌ها در PageView: ۰ داشبورد، ۱ تنظیمات، ۲ اعلان‌ها (از زنگوله‌ی بالا)، ۳ کارها، ۴ چت
-  static const int notificationsTab = 2;
-  static const int chatTab = 4;
+  /// شماره‌ی تب‌ها در PageView: ۰ داشبورد، ۱ تنظیمات، ۲ چت، ۳ کارها، ۴ اعلان‌ها
+  /// (فقط از زنگوله‌ی بالا). 🔧 طبق درخواست: ترتیبِ کشیدنِ انگشت همان ترتیبِ
+  /// نوارِ پایین است (داشبورد ← تنظیمات ← چت ← کارها)؛ قبلاً بعد از تنظیمات
+  /// اعلان‌ها می‌آمد. اعلان‌ها آخر است و با کشیدن به آن نمی‌رسیم
+  static const int chatTab = 2;
+  static const int notificationsTab = 4;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -131,15 +134,15 @@ class _MainShellState extends State<MainShell>
         onSeeAllTasks: () => _onTabTapped(3),
       ),
       const SettingsPage(),
+      ChatListPage(
+        currentTab: MainShell.currentTab,
+        tabIndex: MainShell.chatTab,
+      ),
+      MyTasksPage(key: _myTasksKey, user: widget.user),
       NotificationsPage(
         onUnreadCountChanged: (count) {
           if (mounted) setState(() => _unreadCount = count);
         },
-      ),
-      MyTasksPage(key: _myTasksKey, user: widget.user),
-      ChatListPage(
-        currentTab: MainShell.currentTab,
-        tabIndex: MainShell.chatTab,
       ),
     ];
     MainShell.currentTab.value = 0;
@@ -203,16 +206,14 @@ class _MainShellState extends State<MainShell>
   }
 
   Future<void> _openCreateTask() async {
-    final result = await Get.to(
+    // 🔧 (۱۴۰۵/۰۹/۲۱) پس از ساختِ کار، AutoRefresh تبِ دیده‌شده را تازه می‌کند
+    // (و تبِ دیگر را وقتی دیده شد) — دیگر هر دو با هم بارگذاری نمی‌شوند
+    await Get.to(
       () => CreateTaskPage(
         userRole: widget.user['role'] ?? '',
         currentUserId: widget.user['id'],
       ),
     );
-    if (result == true) {
-      _dashboardKey.currentState?.reload();
-      _myTasksKey.currentState?.reload();
-    }
   }
 
   @override
@@ -353,7 +354,14 @@ class _MainShellState extends State<MainShell>
                 controller: _pageController,
                 onPageChanged: (index) {
                   // اگر با سوایپ به تبِ قفل‌شده رسیدیم، برگردیم و شیتِ ارتقا
-                  if (index == 2 &&
+                  // اعلان‌ها فقط با زنگوله باز می‌شود؛ کشیدن از «کارها» به آن
+                  // نمی‌رسد
+                  if (index == MainShell.notificationsTab &&
+                      _selectedIndex != MainShell.notificationsTab) {
+                    _pageController.jumpToPage(_selectedIndex);
+                    return;
+                  }
+                  if (index == MainShell.notificationsTab &&
                       !PlanAccess.allows(PlanFeature.notifications)) {
                     _pageController.jumpToPage(_selectedIndex);
                     showPlanUpgradeSheet(label: 'اعلان‌ها');
