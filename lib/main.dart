@@ -89,6 +89,10 @@ class BpmApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8E57FE)),
         useMaterial3: true,
         fontFamily: 'Vazir',
+        // 🔧 طبق درخواست: پشتِ همه‌ی شیت‌ها یک‌جور تاریک (همان پیش‌فرضِ GetX)
+        bottomSheetTheme: const BottomSheetThemeData(
+          modalBarrierColor: Colors.black54,
+        ),
       ),
       // 🔧 اصلاح: زیرساخت تم تاریک — رنگ‌های واقعیِ نسخه‌ی وب
       // (itmalek.com/assets/css/custom.css). فعلاً فقط پوسته‌ی اصلی و
@@ -104,6 +108,9 @@ class BpmApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFF12151F),
         useMaterial3: true,
         fontFamily: 'Vazir',
+        bottomSheetTheme: const BottomSheetThemeData(
+          modalBarrierColor: Colors.black54,
+        ),
       ),
       // 🔧 طبق درخواست: پیش‌فرض تاریک (از همان فریمِ اول، بدونِ چشمک‌زدنِ
       // تمِ روشن)؛ اگر کاربر دستی «روشن» را انتخاب کرده باشد، ThemeController

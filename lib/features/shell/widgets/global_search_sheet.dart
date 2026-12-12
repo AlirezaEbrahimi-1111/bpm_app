@@ -20,19 +20,15 @@ Future<void> showGlobalSearchSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    // 🔧 barrier خودِ مودال دیگر تیره نکند — همان جلوه را با
-    // BackdropFilter (مات/بلور) پایین‌تر می‌سازیم
-    barrierColor: Colors.transparent,
+    // 🔧 طبق درخواست (۱۴۰۵/۰۹/۲۱): پشتِ همه‌ی شیت‌ها فقط تاریک شود، نه تار —
+    // barrierِ پیش‌فرضِ مودال (تم: bottomSheetTheme.modalBarrierColor)
     builder: (ctx) => Stack(
       children: [
         // پس‌زمینه‌ی مات‌شده — با ضربه هم بسته می‌شود، مثل بیرونِ کادر
         Positioned.fill(
           child: GestureDetector(
             onTap: () => Navigator.of(ctx).pop(),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(color: Colors.black.withValues(alpha: 0.25)),
-            ),
+            child: const SizedBox.expand(),
           ),
         ),
         const _GlobalSearchSheet(),
