@@ -20,7 +20,7 @@ Future<void> showAboutSheet(BuildContext context) async {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'بستن',
-      barrierColor: Colors.black.withValues(alpha: 0.35),
+      barrierColor: Colors.black54, // مثلِ بقیه‌ی شیت‌ها
       transitionDuration: const Duration(milliseconds: 220),
       transitionBuilder: (_, anim, _, child) => SlideTransition(
         position: Tween(

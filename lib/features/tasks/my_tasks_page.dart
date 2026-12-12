@@ -879,16 +879,13 @@ class MyTasksPageState extends State<MyTasksPage>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.transparent,
+      // 🔧 طبق درخواست: پشتِ شیت فقط تاریک (barrierِ پیش‌فرض)، نه تار
       builder: (ctx) => Stack(
         children: [
           Positioned.fill(
             child: GestureDetector(
               onTap: () => Navigator.of(ctx).pop(),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                child: Container(color: Colors.black.withValues(alpha: 0.25)),
-              ),
+              child: const SizedBox.expand(),
             ),
           ),
           DraggableScrollableSheet(
