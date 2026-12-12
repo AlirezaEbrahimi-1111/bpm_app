@@ -67,6 +67,12 @@ class MainActivity : FlutterActivity() {
     private fun normalize(value: Any?): String =
         value?.toString()?.trim()?.replace(Regex("\\s+"), " ") ?: ""
 
+    // اعلان‌هایِ دیروز که هنوز «ساعت» دارند، با باز شدنِ اپ «تاریخ» بگیرند (JalaliStamp)
+    override fun onResume() {
+        super.onResume()
+        JalaliStamp.refresh(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

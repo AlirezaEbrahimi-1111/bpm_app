@@ -9,7 +9,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
         android:label="MalekBPM"
-        android:name="${applicationName}"
+        android:name=".BpmApplication"
         android:icon="@mipmap/ic_launcher">
         <!-- 🔧 Push (متریکس) — SDK با همین دو مقدار خودکار راه‌اندازی می‌شود.
              این کلیدِ «کلاینت» است؛ کلیدِ «سرور» فقط رویِ سرور نگه داشته می‌شود -->
