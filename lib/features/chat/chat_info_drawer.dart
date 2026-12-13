@@ -513,18 +513,30 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
         textDirection: TextDirection.rtl,
         child: Stack(
           children: [
-            Column(
-              children: [
-                _hero(c),
-                if (_busy) const LinearProgressIndicator(minHeight: 2),
-                Expanded(child: _body(c)),
-              ],
-            ),
+            if (_squareCover)
+              _body(c, header: _hero(c))
+            else
+              Column(
+                children: [
+                  _hero(c),
+                  if (_busy) const LinearProgressIndicator(minHeight: 2),
+                  Expanded(child: _body(c)),
+                ],
+              ),
             if (_editing) Positioned.fill(child: _editView(c)),
           ],
         ),
       ),
     );
+  }
+
+  /// صفحه‌ی تقریباً مربعی (مثلِ گوشیِ تاشوی باز) و عکس دارد: کاورِ عادی
+  /// (۳۸٪ ارتفاع، تمام‌عرض) عکس را زیادی می‌بُرد — آن‌جا کاور مربعی و کامل
+  /// نمایش داده می‌شود و همراهِ بقیه‌ی صفحه اسکرول می‌خورد
+  bool get _squareCover {
+    final size = MediaQuery.sizeOf(context);
+    return ChatApi.absoluteUrl(_avatarUrl) != null &&
+        size.width > size.height * 0.6;
   }
 
   // ── سربرگ ──
@@ -679,7 +691,9 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
     }
     // عکس به‌صورتِ کاورِ تمام‌عرض (مثلِ وب: .chat-gi-cover)
     return SizedBox(
-      height: math.max(240, MediaQuery.sizeOf(context).height * 0.38) + top,
+      height: _squareCover
+          ? MediaQuery.sizeOf(context).width
+          : math.max(240, MediaQuery.sizeOf(context).height * 0.38) + top,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -771,7 +785,7 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
   );
 
   // ── بدنه ──
-  Widget _body(AppColors c) {
+  Widget _body(AppColors c, {Widget? header}) {
     if (_isGroup && _group == null && _groupError != null) {
       return Center(
         child: Column(
@@ -784,203 +798,216 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
       );
     }
     final tabs = [if (_isGroup) 'members', 'media', 'file', 'audio', 'link'];
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        12,
-        12,
-        12,
-        16 + MediaQuery.paddingOf(context).bottom,
-      ),
-      children: [
-        // کاشی‌هایِ «ویرایش» و «افزودن عضو جدید» — هرکدام با اختیارِ خودش
-        if (_isGroup && (_canEditInfo || _canAdd)) ...[
-          Row(
-            children: [
-              if (_canEditInfo)
-                Expanded(
-                  child: _actionTile(c, Icons.edit_outlined, 'ویرایش', () {
-                    _startEdit();
-                  }),
+    final bottom = 16 + MediaQuery.paddingOf(context).bottom;
+    final items = <Widget>[
+      // کاشی‌هایِ «ویرایش» و «افزودن عضو جدید» — هرکدام با اختیارِ خودش
+      if (_isGroup && (_canEditInfo || _canAdd)) ...[
+        Row(
+          children: [
+            if (_canEditInfo)
+              Expanded(
+                child: _actionTile(c, Icons.edit_outlined, 'ویرایش', () {
+                  _startEdit();
+                }),
+              ),
+            if (_canEditInfo && _canAdd) const SizedBox(width: 10),
+            if (_canAdd)
+              Expanded(
+                child: _actionTile(
+                  c,
+                  Icons.person_add_alt_outlined,
+                  'افزودن عضو جدید',
+                  _addMembers,
                 ),
-              if (_canEditInfo && _canAdd) const SizedBox(width: 10),
-              if (_canAdd)
-                Expanded(
-                  child: _actionTile(
-                    c,
-                    Icons.person_add_alt_outlined,
-                    'افزودن عضو جدید',
-                    _addMembers,
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+      ],
+      // بیوگرافی
+      if (_isGroup && _description.isNotEmpty) ...[
+        _card(
+          c,
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'بیوگرافی',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: c.primary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
+                const SizedBox(height: 4),
+                SelectableText(
+                  _description,
+                  style: TextStyle(fontSize: 13, color: c.textStrong),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+      // اعلان‌ها
+      _card(
+        c,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              _iconBox(c, Icons.notifications_none_rounded),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'اعلان‌ها',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: c.textStrong,
+                      ),
+                    ),
+                    Text(
+                      'دریافت اعلان برای پیام‌های جدید',
+                      style: TextStyle(fontSize: 11.5, color: c.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              // سوییچِ استانداردِ اپ (AppSwitch)
+              AppSwitch(
+                value: !_muted,
+                activeColor: c.primary,
+                onChanged: (_) => _toggleMute(),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
-        ],
-        // بیوگرافی
-        if (_isGroup && _description.isNotEmpty) ...[
-          _card(
-            c,
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'بیوگرافی',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: c.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  SelectableText(
-                    _description,
-                    style: TextStyle(fontSize: 13, color: c.textStrong),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
-        // اعلان‌ها
-        _card(
-          c,
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                _iconBox(c, Icons.notifications_none_rounded),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'اعلان‌ها',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: c.textStrong,
-                        ),
-                      ),
-                      Text(
-                        'دریافت اعلان برای پیام‌های جدید',
-                        style: TextStyle(fontSize: 11.5, color: c.textMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                // سوییچِ استانداردِ اپ (AppSwitch)
-                AppSwitch(
-                  value: !_muted,
-                  activeColor: c.primary,
-                  onChanged: (_) => _toggleMute(),
-                ),
-              ],
-            ),
-          ),
         ),
-        const SizedBox(height: 10),
-        // دونفره: تلفن (لمس = کپی) و واحدِ فعالیت
-        if (!_isGroup) ...[
-          _card(
-            c,
-            Column(
-              children: [
-                _infoRow(
-                  c,
-                  Icons.phone_outlined,
-                  (_profile?['phone'] ?? '').toString().isEmpty
-                      ? '—'
-                      : toPersianDigits(_profile!['phone'].toString()),
-                  'شماره تلفن',
-                  onTap: _copyPhone,
-                  ltr: true,
-                  copyHint: true,
-                ),
-                Divider(height: 1, indent: 60, color: c.borderSoft),
-                _infoRow(
-                  c,
-                  Icons.account_tree_outlined,
-                  (_profile?['section_label'] ?? '').toString().isEmpty
-                      ? '—'
-                      : _profile!['section_label'].toString(),
-                  'واحد فعالیت',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
-        // تب‌ها
-        _card(
-          c,
-          Padding(
-            padding: const EdgeInsets.all(4),
-            child: Row(
-              children: tabs.map((t) {
-                final sel = t == _tab;
-                return Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _switchTab(t),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: sel
-                            ? c.primary.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            _tabIcons[t],
-                            size: 19,
-                            color: sel ? c.primary : c.textMuted,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _tabTitles[t]!,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: sel
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: sel ? c.primary : c.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        // پنل
+      ),
+      const SizedBox(height: 10),
+      // دونفره: تلفن (لمس = کپی) و واحدِ فعالیت
+      if (!_isGroup) ...[
         _card(
           c,
           Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-                child: Text(
-                  _tabTitles[_tab]!,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: c.primary,
+              _infoRow(
+                c,
+                Icons.phone_outlined,
+                (_profile?['phone'] ?? '').toString().isEmpty
+                    ? '—'
+                    : toPersianDigits(_profile!['phone'].toString()),
+                'شماره تلفن',
+                onTap: _copyPhone,
+                ltr: true,
+                copyHint: true,
+              ),
+              Divider(height: 1, indent: 60, color: c.borderSoft),
+              _infoRow(
+                c,
+                Icons.account_tree_outlined,
+                (_profile?['section_label'] ?? '').toString().isEmpty
+                    ? '—'
+                    : _profile!['section_label'].toString(),
+                'واحد فعالیت',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+      // تب‌ها
+      _card(
+        c,
+        Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            children: tabs.map((t) {
+              final sel = t == _tab;
+              return Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _switchTab(t),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: sel
+                          ? c.primary.withValues(alpha: 0.12)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          _tabIcons[t],
+                          size: 19,
+                          color: sel ? c.primary : c.textMuted,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _tabTitles[t]!,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: sel ? FontWeight.bold : FontWeight.w500,
+                            color: sel ? c.primary : c.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      // پنل
+      _card(
+        c,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+              child: Text(
+                _tabTitles[_tab]!,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: c.primary,
+                ),
               ),
-              _panelContent(c),
-            ],
+            ),
+            _panelContent(c),
+          ],
+        ),
+      ),
+    ];
+    if (header == null) {
+      return ListView(
+        padding: EdgeInsets.fromLTRB(12, 12, 12, bottom),
+        children: items,
+      );
+    }
+    // صفحه‌ی مربعی (گوشیِ تاشوی باز): عکسِ مربعی هم جزوِ اسکرول است و
+    // بقیه‌ی المان‌ها زیرش می‌آیند
+    return ListView(
+      padding: EdgeInsets.only(bottom: bottom),
+      children: [
+        header,
+        if (_busy) const LinearProgressIndicator(minHeight: 2),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: items,
           ),
         ),
       ],
