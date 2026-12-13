@@ -1150,10 +1150,16 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                       // روزهای خاص / هر چند روز تنظیمِ بیشتری دارند → فلش
                       hasMore: e.key == 'weekdays' || e.key == 'interval',
                       // «روزهای خاص هفته» → باتم‌شیتِ انتخابِ روزها
+                      // «روزهای خاص هفته» / «هر چند روز» → باتم‌شیتِ خودشان
                       onTap: e.key == 'weekdays'
                           ? () {
                               Navigator.pop(ctx);
                               _showWeekdaysSheet(c);
+                            }
+                          : e.key == 'interval'
+                          ? () {
+                              Navigator.pop(ctx);
+                              _showIntervalSheet(c);
                             }
                           : () => setS(() => picked = e.key),
                     ),
@@ -1354,6 +1360,233 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                             },
                     ),
                   ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // هم‌خوان با PE_INTERVAL_MIN / PE_INTERVAL_MAX سرور (period-engine.php)
+  static const _intervalMin = 2;
+  static const _intervalMax = 365;
+
+  /// 🔧 طبق درخواست: باتم‌شیتِ «هر چند روز» مطابقِ طرح (بدونِ «نوع تکرار»)
+  void _showIntervalSheet(AppColors c) {
+    _dismissKeyboard();
+    var n = int.tryParse(toEnglishDigits(_intervalController.text.trim())) ?? 3;
+    n = n.clamp(_intervalMin, _intervalMax);
+    final field = TextEditingController(text: toPersianDigits('$n'));
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      backgroundColor: c.surfaceContainerLow,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(
+          builder: (ctx, setS) {
+            void setN(int v) => setS(() {
+              n = v.clamp(_intervalMin, _intervalMax);
+              field.text = toPersianDigits('$n');
+            });
+            final typed = int.tryParse(toEnglishDigits(field.text.trim()));
+            final valid =
+                typed != null && typed >= _intervalMin && typed <= _intervalMax;
+            Widget stepBtn(IconData icon, VoidCallback? onTap) => Material(
+              color: c.primary.withValues(alpha: onTap == null ? 0.08 : 0.2),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: c.primary.withValues(alpha: 0.35)),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: onTap,
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Icon(
+                    icon,
+                    color: onTap == null ? c.textMuted : c.textStrong,
+                  ),
+                ),
+              ),
+            );
+            return Padding(
+              // کیبورد رویِ فیلد نیفتد
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: c.borderSoft,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'هر چند روز',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    color: c.textStrong,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'تعداد روز بین دو تکرار را تنظیم کنید.',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: c.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _sheetCloseButton(c, () => Navigator.pop(ctx)),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: c.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: c.borderSoft),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                stepBtn(
+                                  Icons.remove_rounded,
+                                  n > _intervalMin ? () => setN(n - 1) : null,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 52,
+                                    child: TextField(
+                                      controller: field,
+                                      cursorWidth: 3,
+                                      keyboardType: TextInputType.number,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                        color: c.textStrong,
+                                      ),
+                                      onChanged: (v) => setS(() {
+                                        final t = int.tryParse(
+                                          toEnglishDigits(v.trim()),
+                                        );
+                                        if (t != null) n = t;
+                                      }),
+                                      decoration: InputDecoration(
+                                        filled: true,
+                                        fillColor: c.surfaceContainerLow,
+                                        contentPadding: EdgeInsets.zero,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: c.borderSoft,
+                                          ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: c.borderSoft,
+                                          ),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: c.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                stepBtn(
+                                  Icons.add_rounded,
+                                  n < _intervalMax ? () => setN(n + 1) : null,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              valid
+                                  ? toPersianDigits('هر $typed روز یکبار')
+                                  : toPersianDigits(
+                                      'عددی بین $_intervalMin تا $_intervalMax وارد کنید',
+                                    ),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: valid ? c.primary : c.danger,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'تکرار از تاریخ شروع محاسبه می‌شود.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: c.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _sheetPrimaryButton(
+                        c,
+                        'تأیید فاصله',
+                        valid
+                            ? () {
+                                setState(() {
+                                  _periodType = 'interval';
+                                  _intervalController.text = toPersianDigits(
+                                    '$typed',
+                                  );
+                                });
+                                Navigator.pop(ctx);
+                              }
+                            : null,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
