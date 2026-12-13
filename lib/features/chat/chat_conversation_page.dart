@@ -860,7 +860,8 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'بستن',
-      barrierColor: Colors.black.withValues(alpha: 0.18),
+      // تیرگی را خودمان (با سوراخی رویِ همان پیام) می‌کشیم — پایین‌تر
+      barrierColor: Colors.transparent,
       transitionDuration: const Duration(milliseconds: 140),
       pageBuilder: (ctx, _, _) {
         final size = MediaQuery.sizeOf(ctx);
@@ -896,6 +897,24 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
               // 🔧 طبق درخواست: با اسکرولِ صفحه‌ی چت منو بسته می‌شود — کشیدنِ
               // انگشت منو را می‌بندد و همان کشیدن، فهرستِ پیام‌ها را هم جابه‌جا
               // می‌کند (فهرست reverse است: پایین کشیدن = پیام‌های قدیمی‌تر)
+              // 🔧 طبق درخواست: پشتِ منو تیره، ولی خودِ پیامِ لمس‌شده روشن بماند
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _DimWithHolePainter(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      hole: anchor == null
+                          ? null
+                          : Rect.fromLTRB(
+                              0,
+                              anchor.top - 3,
+                              size.width,
+                              anchor.bottom + 3,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
               Positioned.fill(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -2566,4 +2585,25 @@ class _ImageViewer extends StatelessWidget {
       ),
     );
   }
+}
+
+/// لایه‌ی تیره‌ی پشتِ منوی پیام، با یک سوراخ رویِ ردیفِ پیامِ لمس‌شده
+class _DimWithHolePainter extends CustomPainter {
+  const _DimWithHolePainter({required this.color, this.hole});
+
+  final Color color;
+  final Rect? hole;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size);
+    if (hole != null) path.addRect(hole!);
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_DimWithHolePainter old) =>
+      old.color != color || old.hole != hole;
 }
