@@ -14,10 +14,10 @@ class SupportContactDialog extends StatelessWidget {
   /// شماره‌ی کاریِ پشتیبانی
   static const phone = '09906314214';
 
-  /// لینکِ حساب‌ها در پیام‌رسان‌ها — خالی یعنی هنوز تعیین نشده
-  static const baleUrl = '';
-  static const eitaaUrl = '';
-  static const telegramUrl = 'https://t.me/+989906314214';
+  /// لینکِ حساب‌های پشتیبانی (روابط عمومی ملک) در پیام‌رسان‌ها
+  static const baleUrl = 'https://ble.ir/Malek_PublicRelations';
+  static const eitaaUrl = 'https://eitaa.com/Malek_PublicRelations';
+  static const telegramUrl = 'https://t.me/Malek_PublicRelations';
 
   static void show() => Get.dialog(const SupportContactDialog());
 
