@@ -1149,7 +1149,13 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                       selected: e.key == picked,
                       // روزهای خاص / هر چند روز تنظیمِ بیشتری دارند → فلش
                       hasMore: e.key == 'weekdays' || e.key == 'interval',
-                      onTap: () => setS(() => picked = e.key),
+                      // «روزهای خاص هفته» → باتم‌شیتِ انتخابِ روزها
+                      onTap: e.key == 'weekdays'
+                          ? () {
+                              Navigator.pop(ctx);
+                              _showWeekdaysSheet(c);
+                            }
+                          : () => setS(() => picked = e.key),
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -1193,6 +1199,263 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       ),
     );
   }
+
+  static const _weekdayNames = [
+    (6, 'شنبه'),
+    (0, 'یکشنبه'),
+    (1, 'دوشنبه'),
+    (2, 'سه‌شنبه'),
+    (3, 'چهارشنبه'),
+    (4, 'پنجشنبه'),
+  ];
+
+  /// 🔧 طبق درخواست: باتم‌شیتِ «روزهای خاص هفته» مطابقِ طرح (بدونِ بخشِ
+  /// «نوع تکرار»)؛ با دکمه‌ی پایین روزها ثبت و نوعِ دوره «روزهای خاص» می‌شود
+  void _showWeekdaysSheet(AppColors c) {
+    _dismissKeyboard();
+    final picked = {..._periodWeekdays};
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      backgroundColor: c.surfaceContainerLow,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(
+          builder: (ctx, setS) {
+            final names = [
+              for (final d in _weekdayNames)
+                if (picked.contains(d.$1)) d.$2,
+            ];
+            return SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: c.borderSoft,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'روزهای خاص هفته',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: c.textStrong,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'یک یا چند روز را انتخاب کن',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: c.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        _sheetCloseButton(c, () => Navigator.pop(ctx)),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: c.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: c.borderSoft),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var row = 0; row < 2; row++) ...[
+                            if (row > 0) const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                for (var col = 0; col < 3; col++) ...[
+                                  if (col > 0) const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _weekdayTile(
+                                      c,
+                                      _weekdayNames[row * 3 + col].$2,
+                                      picked.contains(
+                                        _weekdayNames[row * 3 + col].$1,
+                                      ),
+                                      () => setS(() {
+                                        final d =
+                                            _weekdayNames[row * 3 + col].$1;
+                                        if (!picked.remove(d)) picked.add(d);
+                                      }),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 14),
+                          Text(
+                            names.isEmpty
+                                ? 'هنوز روزی انتخاب نشده'
+                                : 'روزهای انتخاب‌شده: ${names.join('، ')}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: c.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'اگر یکی از روزهای انتخاب‌شده تعطیل رسمی باشد، آن روز دوره ندارد.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: c.textMuted,
+                              height: 1.6,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _sheetPrimaryButton(
+                      c,
+                      picked.isEmpty
+                          ? 'حداقل یک روز را انتخاب کن'
+                          : '${toPersianDigits('${picked.length}')} روز انتخاب شد',
+                      picked.isEmpty
+                          ? null
+                          : () {
+                              setState(() {
+                                _periodType = 'weekdays';
+                                _periodWeekdays
+                                  ..clear()
+                                  ..addAll(picked);
+                              });
+                              Navigator.pop(ctx);
+                            },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _weekdayTile(
+    AppColors c,
+    String label,
+    bool selected,
+    VoidCallback onTap,
+  ) => Material(
+    color: selected ? c.primary : c.surfaceContainerLow,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: selected ? c.primary : c.borderSoft),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: SizedBox(
+        height: 46,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (selected) ...[
+              const Icon(
+                Icons.check_circle_rounded,
+                size: 17,
+                color: Colors.white,
+              ),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : c.textStrong,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _sheetCloseButton(AppColors c, VoidCallback onTap) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.borderSoft),
+      ),
+      child: Icon(Icons.close_rounded, size: 20, color: c.textStrong),
+    ),
+  );
+
+  /// دکمه‌ی اصلیِ پایینِ باتم‌شیت‌ها (بنفش)؛ onTap=null → غیرفعال
+  Widget _sheetPrimaryButton(AppColors c, String label, VoidCallback? onTap) =>
+      SizedBox(
+        height: 52,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: onTap == null
+                ? null
+                : const LinearGradient(
+                    colors: [Color(0xFF8E57FE), Color(0xFF7C4DFF)],
+                  ),
+            color: onTap == null ? c.surfaceContainerHigh : null,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: onTap,
+              child: Center(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: onTap == null ? c.textMuted : Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 
   Widget _periodCard(
     AppColors c, {
