@@ -25,10 +25,14 @@ object JalaliStamp {
     private const val KEY_LABEL = "bpm_stamp_label"
 
     /** کمی بعد از نمایشِ اعلانِ متریکس (تا ثبت‌شدنش تمام شود) */
-    fun refreshSoon(context: Context) {
+    fun refreshSoon(context: Context, chatConv: String? = null, title: String? = null) {
         val app = context.applicationContext
         val handler = Handler(Looper.getMainLooper())
-        handler.postDelayed({ refresh(app) }, 400)
+        handler.postDelayed({
+            // اول جمع‌کردنِ پیام‌هایِ یک گفتگو، بعد زمانِ شمسی
+            if (!chatConv.isNullOrEmpty()) ChatMerge.merge(app, chatConv, title)
+            refresh(app)
+        }, 400)
         handler.postDelayed({ refresh(app) }, 2000)
     }
 
