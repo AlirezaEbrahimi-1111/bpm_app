@@ -1056,72 +1056,206 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     'weekly': ('هفتگی', Icons.view_week_rounded),
     'monthly': ('ماهانه', Icons.calendar_month_rounded),
     'weekdays': ('روزهای خاص هفته', Icons.event_repeat_rounded),
-    'interval': ('هر چند روز', Icons.timelapse_rounded),
+    'interval': ('هر چند روز', Icons.schedule_rounded),
   };
 
+  /// 🔧 طبق درخواست: باتم‌شیتِ «دوره تکرار» مطابقِ طرح — کارت برایِ هر گزینه،
+  /// بدونِ تیک؛ «روزهای خاص هفته» و «هر چند روز» فلش دارند (تنظیمِ بیشتر
+  /// بعد از انتخاب در همین صفحه)؛ انتخاب با «اعمال انتخاب» ثبت می‌شود
   void _showPeriodSheet(AppColors c) {
     _dismissKeyboard();
+    var picked = _periodType;
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       backgroundColor: c.surfaceContainerLow,
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: c.borderSoft,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'نوع دوره',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: c.textStrong,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final e in _periodOptions.entries)
-              ListTile(
-                leading: Icon(
-                  e.value.$2,
-                  size: 20,
-                  color: e.key == _periodType ? c.primary : c.textMuted,
-                ),
-                title: Text(
-                  e.value.$1,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: e.key == _periodType ? c.primary : c.textStrong,
-                    fontWeight: e.key == _periodType
-                        ? FontWeight.w600
-                        : FontWeight.normal,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(
+          builder: (ctx, setS) => SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: c.borderSoft,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
-                ),
-                trailing: e.key == _periodType
-                    ? Icon(Icons.check_rounded, color: c.primary, size: 20)
-                    : null,
-                onTap: () {
-                  setState(() => _periodType = e.key);
-                  Navigator.pop(ctx);
-                },
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'دوره تکرار',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                color: c.textStrong,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'این کار چند وقت یکبار تکرار شود؟',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: c.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => Navigator.pop(ctx),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: c.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: c.borderSoft),
+                          ),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 20,
+                            color: c.textStrong,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  for (final e in _periodOptions.entries) ...[
+                    _periodCard(
+                      c,
+                      label: e.value.$1,
+                      icon: e.value.$2,
+                      selected: e.key == picked,
+                      // روزهای خاص / هر چند روز تنظیمِ بیشتری دارند → فلش
+                      hasMore: e.key == 'weekdays' || e.key == 'interval',
+                      onTap: () => setS(() => picked = e.key),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 52,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF8E57FE), Color(0xFF7C4DFF)],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () {
+                            setState(() => _periodType = picked);
+                            Navigator.pop(ctx);
+                          },
+                          child: const Center(
+                            child: Text(
+                              'اعمال انتخاب',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            const SizedBox(height: 8),
-          ],
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _periodCard(
+    AppColors c, {
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required bool hasMore,
+    required VoidCallback onTap,
+  }) => Material(
+    color: selected ? c.primary.withValues(alpha: 0.14) : c.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(
+        color: selected ? c.primary.withValues(alpha: 0.7) : c.borderSoft,
+        width: selected ? 1.4 : 1,
+      ),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: selected
+                    ? c.primary.withValues(alpha: 0.22)
+                    : c.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: selected ? c.primary : c.textMuted,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: c.textStrong,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                ),
+              ),
+            ),
+            if (hasMore)
+              // فلش رو به راست (برعکسِ طرح) — بدونِ آینه شدن در RTL
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: c.textMuted,
+                textDirection: TextDirection.ltr,
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _periodSelector(AppColors c) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
