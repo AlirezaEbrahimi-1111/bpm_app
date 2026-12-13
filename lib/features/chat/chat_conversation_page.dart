@@ -2136,36 +2136,45 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
               ? '📎 فایل'
               : reply['snippet'].toString());
     final color = chatPersonColor(name);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: BorderDirectional(start: BorderSide(color: color, width: 3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            name,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.bold,
-              color: color,
+    final replyId = int.tryParse(reply['id']?.toString() ?? '');
+    // لمسِ نقلِ‌قول → رفتن به پیامِ اصلی (نه منوی پیام؛ GestureDetectorِ داخلی
+    // لمس را می‌گیرد و به onTapِ حباب نمی‌رسد)
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (replyId != null && !deleted) _jumpTo(replyId);
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(6),
+          border: BorderDirectional(start: BorderSide(color: color, width: 3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              name,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
-          ),
-          Text(
-            snippet,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: cc.text.withValues(alpha: 0.75),
+            Text(
+              snippet,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: cc.text.withValues(alpha: 0.75),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
