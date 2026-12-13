@@ -16,7 +16,9 @@ class BpmApplication : Application() {
         try {
             MetrixNotification.setNotificationListener(object : MetrixNotificationListener {
                 override fun onNotification(data: NotificationData?) {
-                    JalaliStamp.refreshSoon(this@BpmApplication)
+                    // پوشِ چت → با اعلان‌هایِ قبلیِ همان گفتگو یکی شود
+                    val conv = data?.customContent?.get("chat_conversation_id")?.toString()
+                    JalaliStamp.refreshSoon(this@BpmApplication, conv, data?.title)
                 }
 
                 override fun onCustomContentNotification(data: Map<String, Any>?) {}
