@@ -42,7 +42,17 @@ List<String> quickActionsFor(dynamic task, int currentUserId) {
       task['current_approver_id']?.toString() == currentUserId.toString();
   final assigneeId = int.tryParse(task['assignee_id']?.toString() ?? '');
   if (task['status'] == 'pending_approval' && assigneeId == currentUserId) {
-    return ['approve', 'reject', if (reviewDeadline) 'review_deadline'];
+    // تأییدکننده اگر نمی‌تواند همان روز تأیید/رد کند، موعد را تمدید می‌کند
+    // (مثلِ وب pmActions — کارِ دوره‌ای و روتین این تمدید را ندارند)
+    final isWf = task['is_workflow_task'] == 1 ||
+        task['is_workflow_task'] == true ||
+        task['is_workflow_task'] == '1';
+    return [
+      'approve',
+      'reject',
+      if (reviewDeadline) 'review_deadline',
+      if (task['task_type'] != 'continuous' && !isWf) 'extend',
+    ];
   }
   if (assigneeId != null && assigneeId == currentUserId) {
     // 🔧 مثلِ وب (pmActions): کارِ دوره‌ای «تمدید موعد» ندارد

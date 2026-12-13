@@ -111,10 +111,13 @@ bool taskIsOverdue(dynamic t, [int? userId]) {
   final today = _todayStr();
   if (taskIsDone(t)) return false;
 
-  final lastPending = _dateOnly(t['last_pending_date']);
+  // مهلتِ تأیید = روزِ رسیدنِ کار، یا اگر تأییدکننده بعد از رسیدن تمدید کرده
+  // (approval_extended_to) همان تاریخ — مثلِ TF.approvalDueDate
+  final approvalDue = _dateOnly(t['approval_extended_to']) ??
+      _dateOnly(t['last_pending_date']);
   if (_isWaitingMyApproval(t, userId) &&
-      lastPending != null &&
-      lastPending.compareTo(today) < 0) {
+      approvalDue != null &&
+      approvalDue.compareTo(today) < 0) {
     return true;
   }
   final reqDate = _dateOnly(t['deadline_request_date']);

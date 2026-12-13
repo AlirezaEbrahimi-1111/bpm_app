@@ -6375,7 +6375,8 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         t['is_workflow_task'] != 1 &&
         t['is_workflow_task'] != true &&
         t['deadline'] != null &&
-        !isPending &&
+        // منتظرِ تأییدِ من: تأییدکننده هم می‌تواند موعد را تمدید کند (جز کارِ دوره‌ای)
+        (!isPending || t['task_type'] != 'continuous') &&
         status != 'completed' &&
         status != 'approved' &&
         status != 'rejected' &&
