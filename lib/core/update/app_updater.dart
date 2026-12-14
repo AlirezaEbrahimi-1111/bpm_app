@@ -160,7 +160,7 @@ class AppUpdater {
         canPop: !forced,
         child: Directionality(
           textDirection: TextDirection.rtl,
-          child: _UpdateDialog(notes: notes.trim(), forced: forced),
+          child: UpdateDialog(notes: notes.trim(), forced: forced),
         ),
       ),
     );
@@ -266,16 +266,16 @@ class AppUpdater {
 
 /// مودالِ «نسخهٔ جدید» — کارتِ تیره‌ی بنفش با موشکی که کمی از لبه‌ی بالا بیرون زده.
 /// در حالتِ روشن، کارت روشن است (حالتِ تیره/روشن اجباری).
-class _UpdateDialog extends StatelessWidget {
+class UpdateDialog extends StatelessWidget {
   final String notes;
   final bool forced;
-  const _UpdateDialog({required this.notes, required this.forced});
+  const UpdateDialog({required this.notes, required this.forced});
 
   static const _purple = Color(0xFF8E57FE);
   static const _purpleDeep = Color(0xFF6D3BF0);
   // ارتفاعِ تصویرِ موشک و مقداری که از بالای کارت بیرون می‌زند
-  static const _imgH = 150.0;
-  static const _overflow = 52.0;
+  static const _imgH = 180.0;
+  static const _overflow = 82.0;
 
   @override
   Widget build(BuildContext context) {
@@ -364,12 +364,12 @@ class _UpdateDialog extends StatelessWidget {
           const SizedBox(height: 22),
           Row(
             children: [
-              // در RTL اولین فرزند سمتِ راست است
-              Expanded(child: _updateButton(context)),
+              // در RTL اولین فرزند سمتِ راست است: «بعداً» راست، «به‌روزرسانی» چپ
               if (!forced) ...[
-                const SizedBox(width: 12),
                 Expanded(child: _laterButton(context, dark, text)),
+                const SizedBox(width: 12),
               ],
+              Expanded(child: _updateButton(context)),
             ],
           ),
         ],

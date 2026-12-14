@@ -78,6 +78,10 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   int? _highlightId;
   final Map<int, GlobalKey> _keys = {};
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  // مرزهای منوی پیام: بالای بدنه (زیرِ نوارِ نامِ مخاطب) و پایینِ ناحیه‌ی
+  // پیام‌ها (بالای کادرِ تایپ)
+  final _bodyKey = GlobalKey();
+  final _msgAreaKey = GlobalKey();
 
   // مرحله‌ی ۳: سنجاق، «در حال نوشتن»، منشن
   Map<String, dynamic>? _pinned;
@@ -783,7 +787,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   /// 🔧 طبق درخواست: منوی پیام مثلِ تلگرام — به‌جایِ bottom sheet، یک
   /// کارتِ شناور کنارِ همان نقطه‌ای که پیام لمس شد (ردیفِ واکنشِ سریع بالا،
   /// گزینه‌ها زیرش)، با پس‌زمینه‌ی کم‌رنگ؛ اگر جا نبود، بالایِ نقطه باز می‌شود
-  void _showActions(Map<String, dynamic> m, [Rect? anchor]) {
+  void _showActions(Map<String, dynamic> m, [Rect? anchor, double? tapY]) {
     final own = m['is_own'] == true;
     final text = (m['message'] ?? '').toString();
     final c = AppColors.of(context);
@@ -867,23 +871,23 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
         final size = MediaQuery.sizeOf(ctx);
         final pad = MediaQuery.paddingOf(ctx);
         final totalH = reactH + gap + menuH;
-        final minTop = pad.top + 8;
-        final maxTop = math.max(minTop, size.height - pad.bottom - totalH - 8);
-        final maxLeft = math.max(8.0, size.width - menuW - 8);
-        double left;
-        double top;
-        if (anchor == null) {
-          left = (size.width - menuW) / 2;
-          top = (size.height - totalH) / 2;
-        } else {
-          // 🔧 طبق درخواست: دقیقاً کنارِ خودِ پیام — پیامِ خودم: سمتِ چپِ
-          // پیام؛ پیامِ مخاطب: سمتِ راستِ پیام. فقط اگر آن طرف جا نبود،
-          // داخلِ صفحه جابه‌جا می‌شود (ممکن است رویِ پیام بیفتد)
-          left = own ? anchor.left - menuW - 8 : anchor.right + 8;
-          top = anchor.top;
+        // 🔧 طبق درخواست: افقی همیشه وسطِ صفحه؛ عمودی وسطِ منو رویِ نقطه‌ی
+        // لمس. بالا حداکثر تا زیرِ نوارِ نامِ مخاطب، پایین حداکثر تا بالای
+        // کادرِ تایپ (اگر منو از این فاصله بلندتر بود، از بالا شروع می‌شود).
+        Rect? boxRect(GlobalKey k) {
+          final b = k.currentContext?.findRenderObject() as RenderBox?;
+          if (b == null || !b.hasSize || !b.attached) return null;
+          return b.localToGlobal(Offset.zero) & b.size;
         }
-        left = left.clamp(8.0, maxLeft);
-        top = top.clamp(minTop, maxTop);
+
+        final body = boxRect(_bodyKey);
+        final area = boxRect(_msgAreaKey);
+        final minTop = (body?.top ?? pad.top + kToolbarHeight) + 6;
+        final bottomLimit = (area?.bottom ?? size.height - pad.bottom) - 6;
+        final maxTop = math.max(minTop, bottomLimit - totalH);
+        final left = (size.width - menuW) / 2;
+        final centerY = tapY ?? anchor?.center.dy ?? size.height / 2;
+        final top = (centerY - totalH / 2).clamp(minTop, maxTop);
 
         void run(VoidCallback f) {
           Navigator.pop(ctx);
@@ -1056,9 +1060,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
             begin: 0.92,
             end: 1.0,
           ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
-          alignment: anchor == null
-              ? Alignment.center
-              : (own ? Alignment.topRight : Alignment.topLeft),
+          alignment: Alignment.center,
           child: child,
         ),
       ),
@@ -1522,10 +1524,12 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
           ],
         ),
         body: Column(
+          key: _bodyKey,
           children: [
             if (_pinned != null && !_searching) _pinnedBar(c),
             Expanded(
               child: Stack(
+                key: _msgAreaKey,
                 children: [
                   _messagesView(c, cc),
                   if (_searching && _searchCtrl.text.trim().isNotEmpty)
@@ -1805,14 +1809,16 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       // (لمس روی فایل/عکس/واکنش/نقلِ‌قول همچنان کارِ خودش را می‌کند)
       child: Builder(
         builder: (bctx) => GestureDetector(
-          onTap: () {
-            // مستطیلِ خودِ حباب برایِ جای‌گذاریِ منو کنارِ پیام
+          // onTapUp: هم مستطیلِ حباب (برای روشن ماندنِ خودِ پیام) و هم
+          // نقطه‌ی لمس (وسطِ عمودیِ منو همان‌جا می‌افتد)
+          onTapUp: (d) {
             final box = bctx.findRenderObject() as RenderBox?;
             _showActions(
               m,
               box == null || !box.hasSize
                   ? null
                   : box.localToGlobal(Offset.zero) & box.size,
+              d.globalPosition.dy,
             );
           },
           onLongPress: () => _copyMessageText(m),
