@@ -81,6 +81,11 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   // مرزهای منوی پیام: بالای بدنه (زیرِ نوارِ نامِ مخاطب) و پایینِ ناحیه‌ی
   // پیام‌ها (بالای کادرِ تایپ)
   final _bodyKey = GlobalKey();
+  // انتخابِ متن رویِ خودِ پیام (نگه‌داشتن): پیامی که الان در حالتِ انتخاب است
+  int? _selectId;
+  final _selKey = GlobalKey<SelectionAreaState>();
+  final _selFocus = FocusNode();
+  bool _selArming = false; // هنگامِ selectAll، پاک‌شدنِ اولیه را نادیده بگیر
   final _msgAreaKey = GlobalKey();
 
   // مرحله‌ی ۳: سنجاق، «در حال نوشتن»، منشن
@@ -343,6 +348,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
   @override
   void dispose() {
+    _selFocus.dispose();
     if (ChatConversationPage.openConversationId == _cid)
       ChatConversationPage.openConversationId = null;
     for (final t in [
@@ -866,7 +872,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       barrierLabel: 'بستن',
       // تیرگی را خودمان (با سوراخی رویِ همان پیام) می‌کشیم — پایین‌تر
       barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 140),
+      transitionDuration: const Duration(milliseconds: 70),
       pageBuilder: (ctx, _, _) {
         final size = MediaQuery.sizeOf(ctx);
         final pad = MediaQuery.paddingOf(ctx);
@@ -907,14 +913,8 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                   child: CustomPaint(
                     painter: _DimWithHolePainter(
                       color: Colors.black.withValues(alpha: 0.18),
-                      hole: anchor == null
-                          ? null
-                          : Rect.fromLTRB(
-                              0,
-                              anchor.top - 3,
-                              size.width,
-                              anchor.bottom + 3,
-                            ),
+                      // 🔧 طبق درخواست: فقط خودِ کادرِ پیام روشن می‌ماند (نه کلِ ردیف)
+                      hole: anchor,
                     ),
                   ),
                 ),
@@ -936,18 +936,6 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                   },
                 ),
               ),
-              // 🔧 طبق درخواست: پیامی که منویش باز است متمایز دیده شود — نوارِ
-              // رنگیِ سرتاسری رویِ همان ردیف (مثلِ تلگرام)
-              if (anchor != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: anchor.top - 3,
-                  height: anchor.height + 6,
-                  child: IgnorePointer(
-                    child: ColoredBox(color: c.primary.withValues(alpha: 0.16)),
-                  ),
-                ),
               Positioned(
                 left: left,
                 top: top,
@@ -1651,6 +1639,34 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     ),
   );
 
+  /// 🔧 طبق درخواست: نگه‌داشتنِ پیام → علامت‌هایِ انتخابِ متن رویِ خودِ
+  /// پیام (کلِ متن انتخاب می‌شود؛ با کشیدنِ دستگیره‌ها هر بخشی را انتخاب کنید
+  /// و از نوارِ سیستم کپی کنید). پیامِ بدونِ متن → همان منو.
+  void _startInlineSelect(Map<String, dynamic> m) {
+    final text = (m['message'] ?? '').toString();
+    if (text.trim().isEmpty) {
+      _showActions(m);
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    setState(() => _selectId = (m['id'] as num).toInt());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _selFocus.requestFocus();
+      _selArming = true;
+      _selKey.currentState?.selectableRegion.selectAll(
+        SelectionChangedCause.toolbar,
+      );
+      _selArming = false;
+    });
+  }
+
+  void _endInlineSelect() {
+    if (_selectId == null || !mounted) return;
+    setState(() => _selectId = null);
+  }
+
+  // ignore: unused_element
   void _copyMessageText(Map<String, dynamic> m) {
     final text = (m['message'] ?? '').toString();
     if (text.trim().isEmpty) {
@@ -1812,6 +1828,11 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
           // onTapUp: هم مستطیلِ حباب (برای روشن ماندنِ خودِ پیام) و هم
           // نقطه‌ی لمس (وسطِ عمودیِ منو همان‌جا می‌افتد)
           onTapUp: (d) {
+            // در حالتِ انتخابِ متن، لمس فقط انتخاب را می‌بندد
+            if (_selectId != null) {
+              _endInlineSelect();
+              return;
+            }
             final box = bctx.findRenderObject() as RenderBox?;
             _showActions(
               m,
@@ -1821,7 +1842,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
               d.globalPosition.dy,
             );
           },
-          onLongPress: () => _copyMessageText(m),
+          onLongPress: () => _startInlineSelect(m),
           child: _bubble(c, cc, m, own, lastOfRun),
         ),
       ),
@@ -1961,7 +1982,19 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
           if (text.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: _messageText(cc, text),
+              child: (m['id'] as num).toInt() == _selectId
+                  ? SelectionArea(
+                      key: _selKey,
+                      focusNode: _selFocus,
+                      onSelectionChanged: (v) {
+                        // انتخاب پاک شد (لمسِ بیرون / کپی) → خروج از حالتِ انتخاب
+                        if (_selArming) return;
+                        if (v == null || v.plainText.isEmpty)
+                          _endInlineSelect();
+                      },
+                      child: _messageText(cc, text),
+                    )
+                  : _messageText(cc, text),
             ),
           if (((m['reactions'] as List?) ?? []).isNotEmpty)
             _reactionChips(c, cc, m, own),
@@ -2614,7 +2647,10 @@ class _DimWithHolePainter extends CustomPainter {
     final path = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect(Offset.zero & size);
-    if (hole != null) path.addRect(hole!);
+    // گوشه‌ها گرد، هم‌اندازه‌ی حبابِ پیام
+    if (hole != null) {
+      path.addRRect(RRect.fromRectAndRadius(hole!, const Radius.circular(16)));
+    }
     canvas.drawPath(path, Paint()..color = color);
   }
 
