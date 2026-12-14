@@ -155,49 +155,12 @@ class AppUpdater {
     final r = await showDialog<bool>(
       context: context,
       barrierDismissible: !forced,
+      barrierColor: Colors.black.withValues(alpha: 0.6),
       builder: (ctx) => PopScope(
         canPop: !forced,
         child: Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            title: const Text(
-              'نسخهٔ جدید آماده است!',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'برای استفاده از امکانات تازه و بهبودهای برنامه، همین حالا اپلیکیشن را به‌روزرسانی کنید.',
-                    style: TextStyle(fontSize: 13.5, height: 1.7),
-                  ),
-                  if (notes.trim().isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    const Text(
-                      'تغییرات:',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(notes.trim()),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              if (!forced)
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('بعداً'),
-                ),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: _purple),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('به‌روزرسانی'),
-              ),
-            ],
-          ),
+          child: _UpdateDialog(notes: notes.trim(), forced: forced),
         ),
       ),
     );
@@ -298,5 +261,219 @@ class AppUpdater {
   // شناور است و چیزی را جابه‌جا نمی‌کند
   static void _toast(BuildContext context, String msg) {
     AppSnack.info('به‌روزرسانی', msg);
+  }
+}
+
+/// مودالِ «نسخهٔ جدید» — کارتِ تیره‌ی بنفش با موشکی که کمی از لبه‌ی بالا بیرون زده.
+/// در حالتِ روشن، کارت روشن است (حالتِ تیره/روشن اجباری).
+class _UpdateDialog extends StatelessWidget {
+  final String notes;
+  final bool forced;
+  const _UpdateDialog({required this.notes, required this.forced});
+
+  static const _purple = Color(0xFF8E57FE);
+  static const _purpleDeep = Color(0xFF6D3BF0);
+  // ارتفاعِ تصویرِ موشک و مقداری که از بالای کارت بیرون می‌زند
+  static const _imgH = 150.0;
+  static const _overflow = 52.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final text = dark ? Colors.white : const Color(0xFF1E1633);
+    final muted = dark ? const Color(0xFFCFC6E6) : const Color(0xFF5B5370);
+
+    final card = Container(
+      margin: const EdgeInsets.only(top: _overflow),
+      padding: const EdgeInsets.fromLTRB(20, _imgH - _overflow + 6, 20, 20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF2A1F4A), Color(0xFF17122A)]
+              : const [Color(0xFFF3EDFF), Colors.white],
+        ),
+        border: Border.all(
+          color: _purple.withValues(alpha: dark ? 0.35 : 0.25),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _purple.withValues(alpha: dark ? 0.25 : 0.18),
+            blurRadius: 30,
+            spreadRadius: -4,
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'نسخه '),
+                const TextSpan(
+                  text: 'جدید',
+                  style: TextStyle(color: Color(0xFFA57BFF)),
+                ),
+                const TextSpan(text: ' آماده است!'),
+              ],
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: text,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'برای استفاده از امکانات تازه و بهبودهای برنامه، همین حالا اپلیکیشن را به‌روزرسانی کنید.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13.5, height: 1.8, color: muted),
+          ),
+          if (notes.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(Icons.auto_awesome, size: 15, color: Color(0xFFA57BFF)),
+                SizedBox(width: 5),
+                Text(
+                  'تغییرات:',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFA57BFF),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 160),
+              child: SingleChildScrollView(
+                child: Text(
+                  notes,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13.5, height: 1.7, color: text),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              // در RTL اولین فرزند سمتِ راست است
+              Expanded(child: _updateButton(context)),
+              if (!forced) ...[
+                const SizedBox(width: 12),
+                Expanded(child: _laterButton(context, dark, text)),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            card,
+            Positioned(
+              top: 0,
+              child: IgnorePointer(
+                child: Image.asset(
+                  'assets/images/update_rocket.png',
+                  height: _imgH,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _updateButton(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(colors: [_purple, _purpleDeep]),
+        boxShadow: [
+          BoxShadow(
+            color: _purple.withValues(alpha: 0.45),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.pop(context, true),
+          child: const SizedBox(
+            height: 50,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.download_rounded, color: Colors.white, size: 20),
+                SizedBox(width: 6),
+                Text(
+                  'به‌روزرسانی',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _laterButton(BuildContext context, bool dark, Color text) {
+    return Material(
+      color: dark
+          ? Colors.white.withValues(alpha: 0.05)
+          : _purple.withValues(alpha: 0.06),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: dark
+              ? Colors.white.withValues(alpha: 0.12)
+              : _purple.withValues(alpha: 0.2),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.pop(context, false),
+        child: SizedBox(
+          height: 50,
+          child: Center(
+            child: Text(
+              'بعداً',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14.5,
+                color: text,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
