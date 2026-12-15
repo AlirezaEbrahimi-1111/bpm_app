@@ -81,6 +81,7 @@
                 <data android:mimeType="application/pdf"/>
                 <data android:mimeType="application/*"/>
                 <data android:mimeType="audio/*"/>
+                <data android:mimeType="video/*"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE"/>
@@ -88,6 +89,7 @@
                 <data android:mimeType="image/*"/>
                 <data android:mimeType="application/*"/>
                 <data android:mimeType="audio/*"/>
+                <data android:mimeType="video/*"/>
             </intent-filter>
             <!-- لینک را خودِ اپ (کانالِ malekbpm/deeplink) مدیریت می‌کند، نه
                  مسیریابیِ پیش‌فرضِ فلاتر -->
