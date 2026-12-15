@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import '../network/api_client.dart';
 import '../widgets/app_snack.dart';
 import 'app_build.dart';
+import '../widgets/glass.dart';
 
 /// به‌روزرسانیِ درون‌برنامه، بدونِ فروشگاه (۱۴۰۵/۰۸/۱۹).
 ///
@@ -183,33 +184,35 @@ class AppUpdater {
         canPop: false,
         child: Directionality(
           textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            title: const Text('در حال دانلود نسخهٔ جدید'),
-            content: ValueListenableBuilder<double>(
-              valueListenable: progress,
-              builder: (_, v, _) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LinearProgressIndicator(
-                    value: v > 0 ? v : null,
-                    color: _purple,
-                  ),
-                  const SizedBox(height: 10),
-                  Text('${(v * 100).round()}٪'),
-                ],
-              ),
-            ),
-            actions: [
-              if (!forced)
-                TextButton(
-                  onPressed: () {
-                    cancel.cancel();
-                    dialogOpen = false;
-                    Navigator.pop(ctx);
-                  },
-                  child: const Text('انصراف'),
+          child: GlassDialog(
+            child: AlertDialog(
+              title: const Text('در حال دانلود نسخهٔ جدید'),
+              content: ValueListenableBuilder<double>(
+                valueListenable: progress,
+                builder: (_, v, _) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LinearProgressIndicator(
+                      value: v > 0 ? v : null,
+                      color: _purple,
+                    ),
+                    const SizedBox(height: 10),
+                    Text('${(v * 100).round()}٪'),
+                  ],
                 ),
-            ],
+              ),
+              actions: [
+                if (!forced)
+                  TextButton(
+                    onPressed: () {
+                      cancel.cancel();
+                      dialogOpen = false;
+                      Navigator.pop(ctx);
+                    },
+                    child: const Text('انصراف'),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -291,9 +294,10 @@ class UpdateDialog extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
+          // 🔧 طبق درخواست: کارتِ شیشه‌ای (نیمه‌شفاف؛ پشتش را GlassDialog تار می‌کند)
           colors: dark
-              ? const [Color(0xFF2A1F4A), Color(0xFF17122A)]
-              : const [Color(0xFFF3EDFF), Colors.white],
+              ? const [Color(0xD92A1F4A), Color(0xCC17122A)]
+              : const [Color(0xE0F3EDFF), Color(0xD1FFFFFF)],
         ),
         border: Border.all(
           color: _purple.withValues(alpha: dark ? 0.35 : 0.25),
@@ -376,28 +380,31 @@ class UpdateDialog extends StatelessWidget {
       ),
     );
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.topCenter,
-          children: [
-            card,
-            Positioned(
-              top: 0,
-              child: IgnorePointer(
-                child: Image.asset(
-                  'assets/images/update_rocket.png',
-                  height: _imgH,
-                  fit: BoxFit.contain,
+    return GlassDialog(
+      child: Dialog(
+        // راکت بالای کارت بیرون می‌زند — خودِ Dialog شفاف، کارت شیشه‌ای است
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.topCenter,
+            children: [
+              card,
+              Positioned(
+                top: 0,
+                child: IgnorePointer(
+                  child: Image.asset(
+                    'assets/images/update_rocket.png',
+                    height: _imgH,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

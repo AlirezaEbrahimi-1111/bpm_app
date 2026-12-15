@@ -440,37 +440,34 @@ class ProfilePage extends StatelessWidget {
 
   void _confirmLogout() {
     Get.dialog(
-      AlertDialog(
-        backgroundColor: ThemeController.isDark
-            ? const Color(0xFF1E1B2E).withValues(alpha: 0.92)
-            : const Color(0xFFFBF9FF).withValues(alpha: 0.94),
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('خروج از حساب', style: TextStyle(fontSize: 16)),
-        content: const Text('آیا می‌خواهید از حساب خود خارج شوید؟'),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text(
-              'انصراف',
-              style: TextStyle(
-                color: ThemeController.isDark
-                    ? Colors.white
-                    : Colors.grey.shade600,
+      GlassDialog(
+        child: AlertDialog(
+          title: const Text('خروج از حساب', style: TextStyle(fontSize: 16)),
+          content: const Text('آیا می‌خواهید از حساب خود خارج شوید؟'),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text(
+                'انصراف',
+                style: TextStyle(
+                  color: ThemeController.isDark
+                      ? Colors.white
+                      : Colors.grey.shade600,
+                ),
               ),
             ),
-          ),
-          TextButton(
-            onPressed: () async {
-              AppNav.back();
-              await _logout();
-            },
-            child: const Text(
-              'خروج',
-              style: TextStyle(color: Color(0xFFEF4444)),
+            TextButton(
+              onPressed: () async {
+                AppNav.back();
+                await _logout();
+              },
+              child: const Text(
+                'خروج',
+                style: TextStyle(color: Color(0xFFEF4444)),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

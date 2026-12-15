@@ -8,6 +8,7 @@ import '../../../core/utils/persian_number.dart';
 import '../../tasks/task_detail_page.dart';
 import '../../tasks/widgets/task_quick_actions_sheet.dart';
 import '../../tasks/widgets/task_badges.dart';
+import '../../../core/widgets/glass.dart';
 
 /// سه مودالِ «برنامه‌ی فردا/هفته/ماه» که با ضربه روی کارت‌های آماریِ
 /// داشبورد باز می‌شوند — منطقِ فیلتر/تراکم دقیقاً هم‌راستا با نسخه‌ی
@@ -123,86 +124,88 @@ void _showPlanModal(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(ctx).size.height * 0.85,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surfaceContainerLow,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadius.sheet),
+      child: GlassSheet(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.sheet),
+            ),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: c.borderSoft,
-                  borderRadius: BorderRadius.circular(2),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: c.borderSoft,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 18, color: c.primary),
-                    const SizedBox(width: 8),
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: c.textStrong,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 18, color: c.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: c.textStrong,
+                        ),
                       ),
-                    ),
-                    const Spacer(),
-                    if (navPill != null) ...[
-                      navPill,
-                      const SizedBox(width: 10),
+                      const Spacer(),
+                      if (navPill != null) ...[
+                        navPill,
+                        const SizedBox(width: 10),
+                      ],
+                      GestureDetector(
+                        onTap: () => Navigator.of(ctx).pop(),
+                        child: Icon(Icons.close_rounded, color: c.textMuted),
+                      ),
                     ],
-                    GestureDetector(
-                      onTap: () => Navigator.of(ctx).pop(),
-                      child: Icon(Icons.close_rounded, color: c.textMuted),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              Flexible(child: bodyBuilder(ctx)),
-              // 🔧 طبق درخواست: این مودال («برنامه فردا» و لیستِ کارهایِ یک
-              // روزِ خاص از مودالِ هفته/ماه) فقط لیستِ ساده‌ی کار نشان
-              // می‌دهد (نه چگالیِ رنگی)، پس راهنما اینجا لازم نیست
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      onSeeAll();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: c.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                Flexible(child: bodyBuilder(ctx)),
+                // 🔧 طبق درخواست: این مودال («برنامه فردا» و لیستِ کارهایِ یک
+                // روزِ خاص از مودالِ هفته/ماه) فقط لیستِ ساده‌ی کار نشان
+                // می‌دهد (نه چگالیِ رنگی)، پس راهنما اینجا لازم نیست
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        onSeeAll();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: c.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      'مشاهده همه کارها',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13.5,
+                      child: const Text(
+                        'مشاهده همه کارها',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -426,248 +429,256 @@ class _WeekPlanSheetState extends State<_WeekPlanSheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surfaceContainerLow,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadius.sheet),
+      child: GlassSheet(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.sheet),
+            ),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: c.borderSoft,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Row(
-                  children: [
-                    // 🔧 طبق درخواست: آیکنِ مناسب‌تر — این مودال یک ردیفِ
-                    // ۷ستونیِ روزها را نشان می‌دهد، نه یک برگه‌ی تقویم
-                    Icon(Icons.view_week_rounded, size: 18, color: c.primary),
-                    const SizedBox(width: 8),
-                    Text(
-                      'برنامه هفتگی',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: c.textStrong,
-                      ),
-                    ),
-                    const Spacer(),
-                    _weekNav(c),
-                    const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Icon(Icons.close_rounded, color: c.textMuted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: c.borderSoft,
+                    borderRadius: BorderRadius.circular(2),
                   ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: List.generate(6, (i) {
-                      final day = start.add(Duration(days: i));
-                      final j = Jalali.fromDateTime(day);
-                      final monthName = _monthsFa[j.month - 1];
-                      final shortMonth = monthName.length > 4
-                          ? monthName.substring(0, 4)
-                          : monthName;
-                      final dayTasks = widget.tasks
-                          .where(
-                            (t) =>
-                                !_isDoneTask(t) &&
-                                _sameDay(_effectiveDue(t), day),
-                          )
-                          .toList();
-                      final tier = _densityTier(dayTasks.length);
-                      final isToday =
-                          day.year == todayDate.year &&
-                          day.month == todayDate.month &&
-                          day.day == todayDate.day;
-                      return Expanded(
-                        // 🔧 طبق درخواست: ضربه روی خودِ ستونِ روز هم (نه
-                        // فقط تک‌تکِ کارها) همان روز را روی داشبورد انتخاب
-                        // می‌کند و مودال را می‌بندد — چیپ‌های کار خودشان
-                        // GestureDetectorِ جدا دارند و اولویت می‌گیرند
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            Navigator.of(context).pop();
-                            widget.onDaySelected(day);
-                          },
-                          // 🔧 طبق درخواست: مثلِ مودالِ ماه، لمسِ طولانیِ یک
-                          // روز، لیستِ کارهایِ همان روز را به‌صورتِ شیت باز می‌کند
-                          onLongPress: () => _showDayTasksModal(
-                            context,
-                            day: day,
-                            tasks: widget.tasks,
-                            onSeeAll: () {
+                    children: [
+                      // 🔧 طبق درخواست: آیکنِ مناسب‌تر — این مودال یک ردیفِ
+                      // ۷ستونیِ روزها را نشان می‌دهد، نه یک برگه‌ی تقویم
+                      Icon(Icons.view_week_rounded, size: 18, color: c.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'برنامه هفتگی',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: c.textStrong,
+                        ),
+                      ),
+                      const Spacer(),
+                      _weekNav(c),
+                      const SizedBox(width: 10),
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Icon(Icons.close_rounded, color: c.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: List.generate(6, (i) {
+                        final day = start.add(Duration(days: i));
+                        final j = Jalali.fromDateTime(day);
+                        final monthName = _monthsFa[j.month - 1];
+                        final shortMonth = monthName.length > 4
+                            ? monthName.substring(0, 4)
+                            : monthName;
+                        final dayTasks = widget.tasks
+                            .where(
+                              (t) =>
+                                  !_isDoneTask(t) &&
+                                  _sameDay(_effectiveDue(t), day),
+                            )
+                            .toList();
+                        final tier = _densityTier(dayTasks.length);
+                        final isToday =
+                            day.year == todayDate.year &&
+                            day.month == todayDate.month &&
+                            day.day == todayDate.day;
+                        return Expanded(
+                          // 🔧 طبق درخواست: ضربه روی خودِ ستونِ روز هم (نه
+                          // فقط تک‌تکِ کارها) همان روز را روی داشبورد انتخاب
+                          // می‌کند و مودال را می‌بندد — چیپ‌های کار خودشان
+                          // GestureDetectorِ جدا دارند و اولویت می‌گیرند
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
                               Navigator.of(context).pop();
-                              widget.onSeeAll();
+                              widget.onDaySelected(day);
                             },
-                          ),
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 2),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 8,
+                            // 🔧 طبق درخواست: مثلِ مودالِ ماه، لمسِ طولانیِ یک
+                            // روز، لیستِ کارهایِ همان روز را به‌صورتِ شیت باز می‌کند
+                            onLongPress: () => _showDayTasksModal(
+                              context,
+                              day: day,
+                              tasks: widget.tasks,
+                              onSeeAll: () {
+                                Navigator.of(context).pop();
+                                widget.onSeeAll();
+                              },
                             ),
-                            constraints: const BoxConstraints(minHeight: 140),
-                            decoration: BoxDecoration(
-                              color: _densityBgFor(c, tier),
-                              borderRadius: BorderRadius.circular(12),
-                              border: isToday
-                                  ? Border.all(color: c.primary, width: 1.5)
-                                  : null,
-                            ),
-                            child: Column(
-                              // 🔧 رفعِ باگِ «مودالِ هفته چیزی نمایش نمی‌دهد»:
-                              // این ستون داخلِ یک SingleChildScrollViewِ عمودی
-                              // (ارتفاعِ نامحدود) است — با mainAxisSize
-                              // پیش‌فرض (max) روی محدودیتِ نامحدود کرش
-                              // می‌کرد؛ min یعنی فقط به‌اندازه‌ی محتوا بلند شود
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  _weekdaysFa[i],
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: _densityTextFor(c, tier),
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 8,
+                              ),
+                              constraints: const BoxConstraints(minHeight: 140),
+                              decoration: BoxDecoration(
+                                color: _densityBgFor(c, tier),
+                                borderRadius: BorderRadius.circular(12),
+                                border: isToday
+                                    ? Border.all(color: c.primary, width: 1.5)
+                                    : null,
+                              ),
+                              child: Column(
+                                // 🔧 رفعِ باگِ «مودالِ هفته چیزی نمایش نمی‌دهد»:
+                                // این ستون داخلِ یک SingleChildScrollViewِ عمودی
+                                // (ارتفاعِ نامحدود) است — با mainAxisSize
+                                // پیش‌فرض (max) روی محدودیتِ نامحدود کرش
+                                // می‌کرد؛ min یعنی فقط به‌اندازه‌ی محتوا بلند شود
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    _weekdaysFa[i],
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: _densityTextFor(c, tier),
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  toPersianDigits('${j.day} $shortMonth'),
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    color: tier == 0
-                                        ? _densityTextFor(c, tier)
-                                        : _densityTextFor(
-                                            c,
-                                            tier,
-                                          ).withValues(alpha: 0.8),
+                                  Text(
+                                    toPersianDigits('${j.day} $shortMonth'),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      color: tier == 0
+                                          ? _densityTextFor(c, tier)
+                                          : _densityTextFor(
+                                              c,
+                                              tier,
+                                            ).withValues(alpha: 0.8),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 6),
-                                ...dayTasks
-                                    .take(6)
-                                    .map(
-                                      (t) => Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 4,
-                                        ),
-                                        child: GestureDetector(
-                                          onTap: () => _openTask(context, t),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
-                                              vertical: 5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: c.primary.withValues(
-                                                alpha: tier == 3 ? 0.35 : 0.16,
+                                  const SizedBox(height: 6),
+                                  ...dayTasks
+                                      .take(6)
+                                      .map(
+                                        (t) => Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 4,
+                                          ),
+                                          child: GestureDetector(
+                                            onTap: () => _openTask(context, t),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                    vertical: 5,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: c.primary.withValues(
+                                                  alpha: tier == 3
+                                                      ? 0.35
+                                                      : 0.16,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
                                               ),
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                            ),
-                                            child: Text(
-                                              t['title'] ?? '',
-                                              textAlign: TextAlign.center,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.w600,
-                                                color: tier == 3
-                                                    ? Colors.white
-                                                    : _densityTextFor(c, tier),
+                                              child: Text(
+                                                t['title'] ?? '',
+                                                textAlign: TextAlign.center,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: tier == 3
+                                                      ? Colors.white
+                                                      : _densityTextFor(
+                                                          c,
+                                                          tier,
+                                                        ),
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                if (dayTasks.isEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: Text(
-                                      '—',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: tier == 0
-                                            ? _densityTextFor(c, tier)
-                                            : _densityTextFor(
-                                                c,
-                                                tier,
-                                              ).withValues(alpha: 0.5),
-                                        fontSize: 12,
+                                  if (dayTasks.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: Text(
+                                        '—',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: tier == 0
+                                              ? _densityTextFor(c, tier)
+                                              : _densityTextFor(
+                                                  c,
+                                                  tier,
+                                                ).withValues(alpha: 0.5),
+                                          fontSize: 12,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: Column(
+                    children: [
+                      _legendRow(c),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            widget.onSeeAll();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: c.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: const Text(
+                            'مشاهده همه کارها',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
                             ),
                           ),
                         ),
-                      );
-                    }),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                child: Column(
-                  children: [
-                    _legendRow(c),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          widget.onSeeAll();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: c.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: const Text(
-                          'مشاهده همه کارها',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -681,9 +692,9 @@ class _WeekPlanSheetState extends State<_WeekPlanSheet> {
       // گردیِ گوشه طبقِ ثابتِ سراسریِ چیپ‌ها (AppRadius.chip)
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: c.surface,
+        color: glassFieldFill(context),
         borderRadius: BorderRadius.circular(AppRadius.chip),
-        border: Border.all(color: c.borderSoft),
+        border: Border.all(color: glassFieldBorder(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -807,213 +818,219 @@ class _MonthPlanSheetState extends State<_MonthPlanSheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surfaceContainerLow,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadius.sheet),
+      child: GlassSheet(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.sheet),
+            ),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: c.borderSoft,
-                  borderRadius: BorderRadius.circular(2),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: c.borderSoft,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_month_outlined,
-                      size: 18,
-                      color: c.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'برنامه این ماه',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: c.textStrong,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_month_outlined,
+                        size: 18,
+                        color: c.primary,
                       ),
-                    ),
-                    const Spacer(),
-                    _monthNav(c, monthStart),
-                    const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Icon(Icons.close_rounded, color: c.textMuted),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Text(
+                        'برنامه این ماه',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: c.textStrong,
+                        ),
+                      ),
+                      const Spacer(),
+                      _monthNav(c, monthStart),
+                      const SizedBox(width: 10),
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Icon(Icons.close_rounded, color: c.textMuted),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: _weekdaysFa
-                      .map(
-                        (d) => Expanded(
-                          child: Center(
-                            child: Text(
-                              d,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: c.textMuted,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: _weekdaysFa
+                        .map(
+                          (d) => Expanded(
+                            child: Center(
+                              child: Text(
+                                d,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textMuted,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
+                        )
+                        .toList(),
                   ),
-                  child: GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 7,
-                          mainAxisSpacing: 5,
-                          crossAxisSpacing: 5,
-                          childAspectRatio: 0.78,
-                        ),
-                    itemCount: firstWeekday + daysCount,
-                    itemBuilder: (ctx, index) {
-                      if (index < firstWeekday) return const SizedBox();
-                      final dayNum = index - firstWeekday + 1;
-                      final jDate = Jalali(
-                        monthStart.year,
-                        monthStart.month,
-                        dayNum,
-                      );
-                      final gDate = jDate.toDateTime();
-                      final gDay = DateTime(gDate.year, gDate.month, gDate.day);
-                      final dayTasks = widget.tasks
-                          .where(
-                            (t) =>
-                                !_isDoneTask(t) &&
-                                _sameDay(_effectiveDue(t), gDay),
-                          )
-                          .toList();
-                      final tier = _densityTier(dayTasks.length);
-                      final isToday =
-                          jDate.year == today.year &&
-                          jDate.month == today.month &&
-                          jDate.day == today.day;
-                      return GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          widget.onDaySelected(gDay);
-                        },
-                        onLongPress: () => _showDayTasksModal(
-                          context,
-                          day: gDay,
-                          tasks: widget.tasks,
-                          onSeeAll: () {
+                ),
+                const SizedBox(height: 6),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 7,
+                            mainAxisSpacing: 5,
+                            crossAxisSpacing: 5,
+                            childAspectRatio: 0.78,
+                          ),
+                      itemCount: firstWeekday + daysCount,
+                      itemBuilder: (ctx, index) {
+                        if (index < firstWeekday) return const SizedBox();
+                        final dayNum = index - firstWeekday + 1;
+                        final jDate = Jalali(
+                          monthStart.year,
+                          monthStart.month,
+                          dayNum,
+                        );
+                        final gDate = jDate.toDateTime();
+                        final gDay = DateTime(
+                          gDate.year,
+                          gDate.month,
+                          gDate.day,
+                        );
+                        final dayTasks = widget.tasks
+                            .where(
+                              (t) =>
+                                  !_isDoneTask(t) &&
+                                  _sameDay(_effectiveDue(t), gDay),
+                            )
+                            .toList();
+                        final tier = _densityTier(dayTasks.length);
+                        final isToday =
+                            jDate.year == today.year &&
+                            jDate.month == today.month &&
+                            jDate.day == today.day;
+                        return GestureDetector(
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            widget.onDaySelected(gDay);
+                          },
+                          onLongPress: () => _showDayTasksModal(
+                            context,
+                            day: gDay,
+                            tasks: widget.tasks,
+                            onSeeAll: () {
+                              Navigator.of(context).pop();
+                              widget.onSeeAll();
+                            },
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _densityBgFor(c, tier),
+                              borderRadius: BorderRadius.circular(10),
+                              border: isToday
+                                  ? Border.all(color: c.primary, width: 1.5)
+                                  : Border.all(
+                                      color: c.borderSoft,
+                                      width: tier == 0 ? 1 : 0,
+                                    ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  toPersianDigits(dayNum),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: _densityTextFor(c, tier),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  _densityLabels[tier],
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 8,
+                                    color: tier == 0
+                                        ? _densityTextFor(c, tier)
+                                        : _densityTextFor(
+                                            c,
+                                            tier,
+                                          ).withValues(alpha: 0.85),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: Column(
+                    children: [
+                      _legendRow(c),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
                             Navigator.of(context).pop();
                             widget.onSeeAll();
                           },
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 2,
-                            vertical: 6,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: c.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: _densityBgFor(c, tier),
-                            borderRadius: BorderRadius.circular(10),
-                            border: isToday
-                                ? Border.all(color: c.primary, width: 1.5)
-                                : Border.all(
-                                    color: c.borderSoft,
-                                    width: tier == 0 ? 1 : 0,
-                                  ),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                toPersianDigits(dayNum),
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: _densityTextFor(c, tier),
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                _densityLabels[tier],
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 8,
-                                  color: tier == 0
-                                      ? _densityTextFor(c, tier)
-                                      : _densityTextFor(
-                                          c,
-                                          tier,
-                                        ).withValues(alpha: 0.85),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                child: Column(
-                  children: [
-                    _legendRow(c),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          widget.onSeeAll();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: c.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: const Text(
-                          'مشاهده همه کارها',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.5,
+                          child: const Text(
+                            'مشاهده همه کارها',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1027,9 +1044,9 @@ class _MonthPlanSheetState extends State<_MonthPlanSheet> {
       // گردیِ گوشه طبقِ ثابتِ سراسریِ چیپ‌ها (AppRadius.chip)
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: c.surface,
+        color: glassFieldFill(context),
         borderRadius: BorderRadius.circular(AppRadius.chip),
-        border: Border.all(color: c.borderSoft),
+        border: Border.all(color: glassFieldBorder(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

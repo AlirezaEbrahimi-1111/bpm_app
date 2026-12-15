@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../core/network/api_client.dart';
@@ -25,6 +26,7 @@ import '../../core/theme/theme_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_switch.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 /// منوی کشویی کناری (Drawer)
 /// - هدر گرادیان با اطلاعات کاربر (نام، نقش، واحد، موبایل)
@@ -72,483 +74,492 @@ class _AppDrawerState extends State<AppDrawer> {
     return Drawer(
       // 🔧 طبق استانداردِ M3، دراور باید یک سطحِ «مرتفع‌تر» از پس‌زمینه‌ی
       // صفحه باشد (نه دقیقاً هم‌رنگ) تا به‌عنوان لایه‌ی جدا حس شود
-      backgroundColor: c.surfaceContainerLow,
-      child: Column(
-        children: [
-          // ── کارتِ اطلاعاتِ کاربر — طبقِ طرحِ ارسالی ──
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: c.borderSoft),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 24,
-                          backgroundColor: c.primary.withValues(alpha: 0.15),
-                          // 🔧 عکسِ پروفایل؛ اگر نبود یا بارگذاری نشد، حرفِ اولِ نام
-                          foregroundImage: avatarPath.isNotEmpty
-                              ? NetworkImage('${ApiClient.baseUrl}/$avatarPath')
-                              : null,
-                          child: Text(
-                            firstName.isNotEmpty ? firstName[0] : 'U',
-                            style: TextStyle(
-                              color: c.primary,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
+      // 🔧 طبق درخواست: منوی کناری شیشه‌ای (نیمه‌شفاف + تاری)
+      backgroundColor: glassPanelColor(context, alpha: 0.72),
+      surfaceTintColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: Column(
+          children: [
+            // ── کارتِ اطلاعاتِ کاربر — طبقِ طرحِ ارسالی ──
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: dashGlassDecoration(context, radius: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundColor: c.primary.withValues(alpha: 0.15),
+                            // 🔧 عکسِ پروفایل؛ اگر نبود یا بارگذاری نشد، حرفِ اولِ نام
+                            foregroundImage: avatarPath.isNotEmpty
+                                ? NetworkImage(
+                                    '${ApiClient.baseUrl}/$avatarPath',
+                                  )
+                                : null,
+                            child: Text(
+                              firstName.isNotEmpty ? firstName[0] : 'U',
+                              style: TextStyle(
+                                color: c.primary,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                fullName.isEmpty ? 'کاربر' : fullName,
-                                style: TextStyle(
-                                  color: c.textStrong,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 3),
-                              if (organizationName.isNotEmpty)
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Text(
-                                  organizationName,
+                                  fullName.isEmpty ? 'کاربر' : fullName,
                                   style: TextStyle(
-                                    color: c.textMuted,
-                                    fontSize: 12,
+                                    color: c.textStrong,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
+                                const SizedBox(height: 3),
+                                if (organizationName.isNotEmpty)
+                                  Text(
+                                    organizationName,
+                                    style: TextStyle(
+                                      color: c.textMuted,
+                                      fontSize: 12,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      // 🔧 وضعیتِ آنلاین/آفلاینِ واقعی — از همون سرویسِ اتصال
+                      // که برای نوارِ «بدون اینترنت» استفاده می‌شود
+                      ValueListenableBuilder<bool>(
+                        valueListenable: ConnectivityService.instance.isOnline,
+                        builder: (context, online, _) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (online ? c.success : c.textMuted)
+                                .withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: online ? c.success : c.textMuted,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                online ? 'آنلاین' : 'آفلاین',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: online ? c.success : c.textMuted,
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    // 🔧 وضعیتِ آنلاین/آفلاینِ واقعی — از همون سرویسِ اتصال
-                    // که برای نوارِ «بدون اینترنت» استفاده می‌شود
-                    ValueListenableBuilder<bool>(
-                      valueListenable: ConnectivityService.instance.isOnline,
-                      builder: (context, online, _) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: (online ? c.success : c.textMuted).withValues(
-                            alpha: 0.12,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: online ? c.success : c.textMuted,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              online ? 'آنلاین' : 'آفلاین',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: online ? c.success : c.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
 
-          // ── لینک‌ها ──
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              children: [
-                // 🔧 اصلاح طبق درخواست: فهرستِ اصلیِ منو دقیقاً این ۹ گزینه
-                // است، به همین ترتیب. آن‌هایی که هنوز قابلیتِ واقعی در اپ
-                // ندارند (مدیریتِ کارها/ورود و خروج/نظارت/مدیریت/گفتگو/
-                // پشتیبانی) به‌جای مخفی‌کردن یا جعلی‌بودن، غیرفعال و
-                // کم‌رنگ با برچسبِ «به‌زودی» نمایش داده می‌شوند.
-                _drawerItem(
-                  c: c,
-                  icon: Icons.grid_view_rounded,
-                  label: 'داشبورد',
-                  selected: currentIndex == 0,
-                  onTap: () {
-                    AppNav.back();
-                    onTabSelected(0);
-                  },
-                ),
-                // 🔧 «خرید و ارتقای اشتراک» — طبقِ طرحِ ارسالی
-                _drawerItem(
-                  c: c,
-                  icon: Icons.workspace_premium_rounded,
-                  label: 'خرید و ارتقای اشتراک',
-                  color: const Color(0xFFF5B94D),
-                  onTap: () {
-                    AppNav.back();
-                    Get.to(() => const SubscriptionPage());
-                  },
-                ),
-                _drawerItem(
-                  c: c,
-                  icon: Icons.fact_check_outlined,
-                  label: 'مدیریت کارها',
-                  onTap: () {
-                    AppNav.back();
-                    Get.to(() => ManageTasksPage(user: user));
-                  },
-                ),
-                // 🔧 ایندکسِ واقعیِ PageView (بعد از تغییرِ ترتیبِ نوارِ
-                // پایین): ۰=داشبورد، ۱=تنظیمات، ۲=اعلان‌ها، ۳=کارها
-                _drawerItem(
-                  c: c,
-                  icon: Icons.task_alt_rounded,
-                  label: 'کارهای من',
-                  selected: currentIndex == 3,
-                  onTap: () {
-                    AppNav.back();
-                    onTabSelected(3);
-                  },
-                ),
-                _drawerItem(
-                  c: c,
-                  icon: Icons.send_rounded,
-                  label: 'کارهای واگذار شده',
-                  feature: PlanFeature.delegatedTasks,
-                  onTap: () {
-                    AppNav.back();
-                    Get.to(() => DelegatedTasksPage(user: user));
-                  },
-                ),
-                // 🔧 طبق درخواست: «ورود و خروج» هنوز راه نیفتاده — فعلاً از
-                // منو حذف شد (نه حتی به‌شکلِ «به‌زودی»)
-                // 🔧 طبق درخواست: گزینه‌هایِ این دو منو دو محورِ کاملاً جدا
-                // دارند — (الف) دسترسیِ نقشِ سازمانی (`org_permissions.dart`؛
-                // اگر نقش اجازه ندهد، گزینه کاملاً مخفی می‌شود، نه کم‌رنگ)
-                // و (ب) قفلِ پلن (`PlanAccess`؛ اگر پلن قفل کند، گزینه
-                // کم‌رنگ+قفل‌دار می‌ماند و با ضربه پیامِ ارتقا می‌دهد —
-                // مستقلِ از نقش). اگر همه‌ی زیرگزینه‌هایِ یک منو به‌خاطرِ
-                // نقش مخفی شوند، خودِ منو هم مخفی می‌شود.
-                Builder(
-                  builder: (context) {
-                    final role =
-                        (ApiClient.currentUser?['role'] ?? user['role'] ?? '')
-                            .toString();
-                    final canViewTasks =
-                        hasOrgPermission(role, OrgPermission.viewAllOrgTasks) ||
-                        hasOrgPermission(role, OrgPermission.viewSectionTasks);
-                    final canMonitorRoutines = hasOrgPermission(
-                      role,
-                      OrgPermission.monitorAllWorkflows,
-                    );
-                    final canViewPayroll = hasOrgPermission(
-                      role,
-                      OrgPermission.viewPayroll,
-                    );
-                    final anyVisible =
-                        _itemVisible(
-                          feature: PlanFeature.monitoringTasks,
-                          roleAllowed: canViewTasks,
-                        ) ||
-                        _itemVisible(
-                          feature: PlanFeature.monitoringRoutines,
-                          roleAllowed: canMonitorRoutines,
-                        ) ||
-                        _itemVisible(
-                          feature: PlanFeature.monitoringPayroll,
-                          roleAllowed: canViewPayroll,
-                        );
-                    if (!anyVisible) return const SizedBox.shrink();
-                    return _ExpandableDrawerItem(
-                      c: c,
-                      icon: Icons.visibility_outlined,
-                      label: 'نظارت',
-                      expanded: _expandedKey == 'نظارت',
-                      onToggle: () => _toggleExpanded('نظارت'),
-                      children: [
-                        _drawerItem(
-                          c: c,
-                          icon: Icons.list_alt_rounded,
-                          label: 'نظارت بر کارها',
-                          feature: PlanFeature.monitoringTasks,
-                          planLabel: 'نظارت بر کارها',
-                          roleAllowed: canViewTasks,
-                          onTap: () {
-                            AppNav.back();
-                            Get.to(() => const TasksOverviewPage());
-                          },
-                        ),
-                        _drawerItem(
-                          c: c,
-                          icon: Icons.account_tree_outlined,
-                          label: 'نظارت بر روتین‌های فعال',
-                          feature: PlanFeature.monitoringRoutines,
-                          planLabel: 'نظارت بر روتین‌های فعال',
-                          roleAllowed: canMonitorRoutines,
-                          onTap: () {
-                            AppNav.back();
-                            Get.to(() => const WorkflowMonitorPage());
-                          },
-                        ),
-                        _drawerItem(
-                          c: c,
-                          icon: Icons.payments_outlined,
-                          label: 'گزارش حقوق پرسنل',
-                          feature: PlanFeature.monitoringPayroll,
-                          planLabel: 'گزارش حقوق پرسنل',
-                          roleAllowed: canViewPayroll,
-                          onTap: () {
-                            AppNav.back();
-                            Get.to(() => const PayrollReportPage());
-                          },
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                // 🔧 طبق درخواست: زیرمنویِ «مدیریت» — همان توضیحِ بالا؛
-                // دسترسیِ نقش از `org_permissions.dart`، مستقل از قفلِ پلن
-                Builder(
-                  builder: (context) {
-                    final role =
-                        (ApiClient.currentUser?['role'] ?? user['role'] ?? '')
-                            .toString();
-                    final canManageUsers = hasOrgPermission(
-                      role,
-                      OrgPermission.manageUsers,
-                    );
-                    final canManageSections = hasOrgPermission(
-                      role,
-                      OrgPermission.manageActivitySections,
-                    );
-                    final canManageGroups = hasOrgPermission(
-                      role,
-                      OrgPermission.manageTaskGroups,
-                    );
-                    // 🔧 سه گزینه‌یِ آخر («دستگاه‌های حضور و غیاب»، «روزهای
-                    // تعطیل»، «تنظیمات سیستم») هر سه دقیقاً همین یک مجوز
-                    // را لازم دارند، عیناً مطابقِ سرورِ وب
-                    final canViewOrgSettings = hasOrgPermission(
-                      role,
-                      OrgPermission.viewOrgSettings,
-                    );
-                    final anyVisible =
-                        _itemVisible(
-                          feature: PlanFeature.managementUsers,
-                          roleAllowed: canManageUsers,
-                        ) ||
-                        _itemVisible(
-                          feature: PlanFeature.managementActivitySections,
-                          roleAllowed: canManageSections,
-                        ) ||
-                        _itemVisible(
-                          feature: PlanFeature.managementGroups,
-                          roleAllowed: canManageGroups,
-                        ) ||
-                        _itemVisible(
-                          feature: PlanFeature.managementAttendanceDevices,
-                          roleAllowed: canViewOrgSettings,
-                        ) ||
-                        _itemVisible(
-                          feature: PlanFeature.managementHolidays,
-                          roleAllowed: canViewOrgSettings,
-                        ) ||
-                        _itemVisible(
-                          feature: PlanFeature.managementSystemSettings,
-                          roleAllowed: canViewOrgSettings,
-                        );
-                    if (!anyVisible) return const SizedBox.shrink();
-                    return _ExpandableDrawerItem(
-                      c: c,
-                      icon: Icons.admin_panel_settings_outlined,
-                      label: 'مدیریت',
-                      expanded: _expandedKey == 'مدیریت',
-                      onToggle: () => _toggleExpanded('مدیریت'),
-                      children: [
-                        _drawerItem(
-                          c: c,
-                          icon: Icons.people_alt_outlined,
-                          label: 'مدیریت کاربران',
-                          feature: PlanFeature.managementUsers,
-                          planLabel: 'مدیریت کاربران',
-                          roleAllowed: canManageUsers,
-                          onTap: () {
-                            AppNav.back();
-                            Get.to(
-                              () => ManageUsersPage(currentUserRole: role),
-                            );
-                          },
-                        ),
-                        // 🔧 طبق درخواست: «مدیریت واحدهای فعالیت» و «مدیریت
-                        // گروه‌ها» هم به همین زیرمنو اضافه شدند — هر دو در
-                        // نسخه‌ی وب هم دقیقاً همین‌جا (زیرِ «مدیریت») هستند
-                        _drawerItem(
-                          c: c,
-                          icon: Icons.account_tree_outlined,
-                          label: 'مدیریت واحدهای فعالیت',
-                          feature: PlanFeature.managementActivitySections,
-                          planLabel: 'مدیریت واحدهای فعالیت',
-                          roleAllowed: canManageSections,
-                          onTap: () {
-                            AppNav.back();
-                            showManageActivitySectionsSheet(context);
-                          },
-                        ),
-                        _drawerItem(
-                          c: c,
-                          icon: Icons.folder_copy_outlined,
-                          label: 'مدیریت گروه‌ها',
-                          feature: PlanFeature.managementGroups,
-                          planLabel: 'مدیریت گروه‌ها',
-                          roleAllowed: canManageGroups,
-                          onTap: () {
-                            AppNav.back();
-                            showTaskGroupManagementSheet(
-                              context,
-                              onChanged: () {},
-                            );
-                          },
-                        ),
-                        // 🔧 طبق درخواست: «دستگاه‌های حضور و غیاب» هم اضافه
-                        // شد — معادلِ pages/attendance-devices.php در وب
-                        _drawerItem(
-                          c: c,
-                          icon: Icons.devices_other_outlined,
-                          label: 'دستگاه‌های حضور و غیاب',
-                          feature: PlanFeature.managementAttendanceDevices,
-                          planLabel: 'دستگاه‌های حضور و غیاب',
-                          roleAllowed: canViewOrgSettings,
-                          onTap: () {
-                            AppNav.back();
-                            Get.to(() => const AttendanceDevicesPage());
-                          },
-                        ),
-                        // 🔧 طبق درخواست: «روزهای تعطیل» — معادلِ
-                        // pages/holidays.php در وب
-                        _drawerItem(
-                          c: c,
-                          icon: Icons.event_busy_outlined,
-                          label: 'روزهای تعطیل',
-                          feature: PlanFeature.managementHolidays,
-                          planLabel: 'روزهای تعطیل',
-                          roleAllowed: canViewOrgSettings,
-                          onTap: () {
-                            AppNav.back();
-                            Get.to(() => const HolidaysPage());
-                          },
-                        ),
-                        // 🔧 طبق درخواست: «تنظیمات سیستم» — معادلِ
-                        // attendance_system/pages/settings.php در وب؛ حالا
-                        // که API جدایِ آن به وب اضافه شد، از همان استفاده می‌شود
-                        _drawerItem(
-                          c: c,
-                          icon: Icons.tune_rounded,
-                          label: 'تنظیمات سیستم',
-                          feature: PlanFeature.managementSystemSettings,
-                          planLabel: 'تنظیمات سیستم',
-                          roleAllowed: canViewOrgSettings,
-                          onTap: () {
-                            AppNav.back();
-                            Get.to(() => const SystemSettingsPage());
-                          },
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                _drawerItem(
-                  c: c,
-                  icon: Icons.chat_bubble_outline_rounded,
-                  label: 'گفتگو',
-                  feature: PlanFeature.chat,
-                  selected: currentIndex == MainShell.chatTab,
-                  onTap: () {
-                    AppNav.back();
-                    onTabSelected(MainShell.chatTab);
-                  },
-                ),
-                // «پشتیبانی» (تیکت) موقتاً برداشته شد
+            // ── لینک‌ها ──
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  // 🔧 اصلاح طبق درخواست: فهرستِ اصلیِ منو دقیقاً این ۹ گزینه
+                  // است، به همین ترتیب. آن‌هایی که هنوز قابلیتِ واقعی در اپ
+                  // ندارند (مدیریتِ کارها/ورود و خروج/نظارت/مدیریت/گفتگو/
+                  // پشتیبانی) به‌جای مخفی‌کردن یا جعلی‌بودن، غیرفعال و
+                  // کم‌رنگ با برچسبِ «به‌زودی» نمایش داده می‌شوند.
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.grid_view_rounded,
+                    label: 'داشبورد',
+                    selected: currentIndex == 0,
+                    onTap: () {
+                      AppNav.back();
+                      onTabSelected(0);
+                    },
+                  ),
+                  // 🔧 «خرید و ارتقای اشتراک» — طبقِ طرحِ ارسالی
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.workspace_premium_rounded,
+                    label: 'خرید و ارتقای اشتراک',
+                    color: const Color(0xFFF5B94D),
+                    onTap: () {
+                      AppNav.back();
+                      Get.to(() => const SubscriptionPage());
+                    },
+                  ),
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.fact_check_outlined,
+                    label: 'مدیریت کارها',
+                    onTap: () {
+                      AppNav.back();
+                      Get.to(() => ManageTasksPage(user: user));
+                    },
+                  ),
+                  // 🔧 ایندکسِ واقعیِ PageView (بعد از تغییرِ ترتیبِ نوارِ
+                  // پایین): ۰=داشبورد، ۱=تنظیمات، ۲=اعلان‌ها، ۳=کارها
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.task_alt_rounded,
+                    label: 'کارهای من',
+                    selected: currentIndex == 3,
+                    onTap: () {
+                      AppNav.back();
+                      onTabSelected(3);
+                    },
+                  ),
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.send_rounded,
+                    label: 'کارهای واگذار شده',
+                    feature: PlanFeature.delegatedTasks,
+                    onTap: () {
+                      AppNav.back();
+                      Get.to(() => DelegatedTasksPage(user: user));
+                    },
+                  ),
+                  // 🔧 طبق درخواست: «ورود و خروج» هنوز راه نیفتاده — فعلاً از
+                  // منو حذف شد (نه حتی به‌شکلِ «به‌زودی»)
+                  // 🔧 طبق درخواست: گزینه‌هایِ این دو منو دو محورِ کاملاً جدا
+                  // دارند — (الف) دسترسیِ نقشِ سازمانی (`org_permissions.dart`؛
+                  // اگر نقش اجازه ندهد، گزینه کاملاً مخفی می‌شود، نه کم‌رنگ)
+                  // و (ب) قفلِ پلن (`PlanAccess`؛ اگر پلن قفل کند، گزینه
+                  // کم‌رنگ+قفل‌دار می‌ماند و با ضربه پیامِ ارتقا می‌دهد —
+                  // مستقلِ از نقش). اگر همه‌ی زیرگزینه‌هایِ یک منو به‌خاطرِ
+                  // نقش مخفی شوند، خودِ منو هم مخفی می‌شود.
+                  Builder(
+                    builder: (context) {
+                      final role =
+                          (ApiClient.currentUser?['role'] ?? user['role'] ?? '')
+                              .toString();
+                      final canViewTasks =
+                          hasOrgPermission(
+                            role,
+                            OrgPermission.viewAllOrgTasks,
+                          ) ||
+                          hasOrgPermission(
+                            role,
+                            OrgPermission.viewSectionTasks,
+                          );
+                      final canMonitorRoutines = hasOrgPermission(
+                        role,
+                        OrgPermission.monitorAllWorkflows,
+                      );
+                      final canViewPayroll = hasOrgPermission(
+                        role,
+                        OrgPermission.viewPayroll,
+                      );
+                      final anyVisible =
+                          _itemVisible(
+                            feature: PlanFeature.monitoringTasks,
+                            roleAllowed: canViewTasks,
+                          ) ||
+                          _itemVisible(
+                            feature: PlanFeature.monitoringRoutines,
+                            roleAllowed: canMonitorRoutines,
+                          ) ||
+                          _itemVisible(
+                            feature: PlanFeature.monitoringPayroll,
+                            roleAllowed: canViewPayroll,
+                          );
+                      if (!anyVisible) return const SizedBox.shrink();
+                      return _ExpandableDrawerItem(
+                        c: c,
+                        icon: Icons.visibility_outlined,
+                        label: 'نظارت',
+                        expanded: _expandedKey == 'نظارت',
+                        onToggle: () => _toggleExpanded('نظارت'),
+                        children: [
+                          _drawerItem(
+                            c: c,
+                            icon: Icons.list_alt_rounded,
+                            label: 'نظارت بر کارها',
+                            feature: PlanFeature.monitoringTasks,
+                            planLabel: 'نظارت بر کارها',
+                            roleAllowed: canViewTasks,
+                            onTap: () {
+                              AppNav.back();
+                              Get.to(() => const TasksOverviewPage());
+                            },
+                          ),
+                          _drawerItem(
+                            c: c,
+                            icon: Icons.account_tree_outlined,
+                            label: 'نظارت بر روتین‌های فعال',
+                            feature: PlanFeature.monitoringRoutines,
+                            planLabel: 'نظارت بر روتین‌های فعال',
+                            roleAllowed: canMonitorRoutines,
+                            onTap: () {
+                              AppNav.back();
+                              Get.to(() => const WorkflowMonitorPage());
+                            },
+                          ),
+                          _drawerItem(
+                            c: c,
+                            icon: Icons.payments_outlined,
+                            label: 'گزارش حقوق پرسنل',
+                            feature: PlanFeature.monitoringPayroll,
+                            planLabel: 'گزارش حقوق پرسنل',
+                            roleAllowed: canViewPayroll,
+                            onTap: () {
+                              AppNav.back();
+                              Get.to(() => const PayrollReportPage());
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  // 🔧 طبق درخواست: زیرمنویِ «مدیریت» — همان توضیحِ بالا؛
+                  // دسترسیِ نقش از `org_permissions.dart`، مستقل از قفلِ پلن
+                  Builder(
+                    builder: (context) {
+                      final role =
+                          (ApiClient.currentUser?['role'] ?? user['role'] ?? '')
+                              .toString();
+                      final canManageUsers = hasOrgPermission(
+                        role,
+                        OrgPermission.manageUsers,
+                      );
+                      final canManageSections = hasOrgPermission(
+                        role,
+                        OrgPermission.manageActivitySections,
+                      );
+                      final canManageGroups = hasOrgPermission(
+                        role,
+                        OrgPermission.manageTaskGroups,
+                      );
+                      // 🔧 سه گزینه‌یِ آخر («دستگاه‌های حضور و غیاب»، «روزهای
+                      // تعطیل»، «تنظیمات سیستم») هر سه دقیقاً همین یک مجوز
+                      // را لازم دارند، عیناً مطابقِ سرورِ وب
+                      final canViewOrgSettings = hasOrgPermission(
+                        role,
+                        OrgPermission.viewOrgSettings,
+                      );
+                      final anyVisible =
+                          _itemVisible(
+                            feature: PlanFeature.managementUsers,
+                            roleAllowed: canManageUsers,
+                          ) ||
+                          _itemVisible(
+                            feature: PlanFeature.managementActivitySections,
+                            roleAllowed: canManageSections,
+                          ) ||
+                          _itemVisible(
+                            feature: PlanFeature.managementGroups,
+                            roleAllowed: canManageGroups,
+                          ) ||
+                          _itemVisible(
+                            feature: PlanFeature.managementAttendanceDevices,
+                            roleAllowed: canViewOrgSettings,
+                          ) ||
+                          _itemVisible(
+                            feature: PlanFeature.managementHolidays,
+                            roleAllowed: canViewOrgSettings,
+                          ) ||
+                          _itemVisible(
+                            feature: PlanFeature.managementSystemSettings,
+                            roleAllowed: canViewOrgSettings,
+                          );
+                      if (!anyVisible) return const SizedBox.shrink();
+                      return _ExpandableDrawerItem(
+                        c: c,
+                        icon: Icons.admin_panel_settings_outlined,
+                        label: 'مدیریت',
+                        expanded: _expandedKey == 'مدیریت',
+                        onToggle: () => _toggleExpanded('مدیریت'),
+                        children: [
+                          _drawerItem(
+                            c: c,
+                            icon: Icons.people_alt_outlined,
+                            label: 'مدیریت کاربران',
+                            feature: PlanFeature.managementUsers,
+                            planLabel: 'مدیریت کاربران',
+                            roleAllowed: canManageUsers,
+                            onTap: () {
+                              AppNav.back();
+                              Get.to(
+                                () => ManageUsersPage(currentUserRole: role),
+                              );
+                            },
+                          ),
+                          // 🔧 طبق درخواست: «مدیریت واحدهای فعالیت» و «مدیریت
+                          // گروه‌ها» هم به همین زیرمنو اضافه شدند — هر دو در
+                          // نسخه‌ی وب هم دقیقاً همین‌جا (زیرِ «مدیریت») هستند
+                          _drawerItem(
+                            c: c,
+                            icon: Icons.account_tree_outlined,
+                            label: 'مدیریت واحدهای فعالیت',
+                            feature: PlanFeature.managementActivitySections,
+                            planLabel: 'مدیریت واحدهای فعالیت',
+                            roleAllowed: canManageSections,
+                            onTap: () {
+                              AppNav.back();
+                              showManageActivitySectionsSheet(context);
+                            },
+                          ),
+                          _drawerItem(
+                            c: c,
+                            icon: Icons.folder_copy_outlined,
+                            label: 'مدیریت گروه‌ها',
+                            feature: PlanFeature.managementGroups,
+                            planLabel: 'مدیریت گروه‌ها',
+                            roleAllowed: canManageGroups,
+                            onTap: () {
+                              AppNav.back();
+                              showTaskGroupManagementSheet(
+                                context,
+                                onChanged: () {},
+                              );
+                            },
+                          ),
+                          // 🔧 طبق درخواست: «دستگاه‌های حضور و غیاب» هم اضافه
+                          // شد — معادلِ pages/attendance-devices.php در وب
+                          _drawerItem(
+                            c: c,
+                            icon: Icons.devices_other_outlined,
+                            label: 'دستگاه‌های حضور و غیاب',
+                            feature: PlanFeature.managementAttendanceDevices,
+                            planLabel: 'دستگاه‌های حضور و غیاب',
+                            roleAllowed: canViewOrgSettings,
+                            onTap: () {
+                              AppNav.back();
+                              Get.to(() => const AttendanceDevicesPage());
+                            },
+                          ),
+                          // 🔧 طبق درخواست: «روزهای تعطیل» — معادلِ
+                          // pages/holidays.php در وب
+                          _drawerItem(
+                            c: c,
+                            icon: Icons.event_busy_outlined,
+                            label: 'روزهای تعطیل',
+                            feature: PlanFeature.managementHolidays,
+                            planLabel: 'روزهای تعطیل',
+                            roleAllowed: canViewOrgSettings,
+                            onTap: () {
+                              AppNav.back();
+                              Get.to(() => const HolidaysPage());
+                            },
+                          ),
+                          // 🔧 طبق درخواست: «تنظیمات سیستم» — معادلِ
+                          // attendance_system/pages/settings.php در وب؛ حالا
+                          // که API جدایِ آن به وب اضافه شد، از همان استفاده می‌شود
+                          _drawerItem(
+                            c: c,
+                            icon: Icons.tune_rounded,
+                            label: 'تنظیمات سیستم',
+                            feature: PlanFeature.managementSystemSettings,
+                            planLabel: 'تنظیمات سیستم',
+                            roleAllowed: canViewOrgSettings,
+                            onTap: () {
+                              AppNav.back();
+                              Get.to(() => const SystemSettingsPage());
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: 'گفتگو',
+                    feature: PlanFeature.chat,
+                    selected: currentIndex == MainShell.chatTab,
+                    onTap: () {
+                      AppNav.back();
+                      onTabSelected(MainShell.chatTab);
+                    },
+                  ),
 
-                Divider(
-                  height: 24,
-                  indent: 20,
-                  endIndent: 20,
-                  color: c.borderSoft,
-                ),
+                  // «پشتیبانی» (تیکت) موقتاً برداشته شد
+                  Divider(
+                    height: 24,
+                    indent: 20,
+                    endIndent: 20,
+                    color: c.borderSoft,
+                  ),
 
-                _drawerItem(
-                  c: c,
-                  icon: Icons.person_outline_rounded,
-                  label: 'پروفایل من',
-                  onTap: () {
-                    AppNav.back();
-                    Get.to(() => ProfilePage(user: user));
-                  },
-                ),
-                _drawerItem(
-                  c: c,
-                  icon: Icons.settings_outlined,
-                  label: 'تنظیمات',
-                  selected: currentIndex == 1,
-                  onTap: () {
-                    AppNav.back();
-                    onTabSelected(1);
-                  },
-                ),
-                const _ThemeToggleTile(),
-                _drawerItem(
-                  c: c,
-                  icon: Icons.info_outline_rounded,
-                  label: 'درباره ما',
-                  onTap: () {
-                    AppNav.back();
-                    showAboutSheet(context);
-                  },
-                ),
-              ],
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.person_outline_rounded,
+                    label: 'پروفایل من',
+                    onTap: () {
+                      AppNav.back();
+                      Get.to(() => ProfilePage(user: user));
+                    },
+                  ),
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.settings_outlined,
+                    label: 'تنظیمات',
+                    selected: currentIndex == 1,
+                    onTap: () {
+                      AppNav.back();
+                      onTabSelected(1);
+                    },
+                  ),
+                  const _ThemeToggleTile(),
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.info_outline_rounded,
+                    label: 'درباره ما',
+                    onTap: () {
+                      AppNav.back();
+                      showAboutSheet(context);
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
 
-          // ── دکمه خروج ──
-          Divider(height: 1, color: c.borderSoft),
-          SafeArea(
-            top: false,
-            child: _drawerItem(
-              c: c,
-              icon: Icons.logout_rounded,
-              label: 'خروج از حساب',
-              color: c.danger,
-              onTap: _confirmLogout,
+            // ── دکمه خروج ──
+            Divider(height: 1, color: glassDivider(context)),
+            SafeArea(
+              top: false,
+              child: _drawerItem(
+                c: c,
+                icon: Icons.logout_rounded,
+                label: 'خروج از حساب',
+                color: c.danger,
+                onTap: _confirmLogout,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -646,34 +657,35 @@ class _AppDrawerState extends State<AppDrawer> {
 
   void _confirmLogout() {
     Get.dialog(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('خروج از حساب', style: TextStyle(fontSize: 16)),
-        content: const Text('آیا مطمئن هستید که می‌خواهید خارج شوید؟'),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text(
-              'انصراف',
-              style: TextStyle(
-                color: ThemeController.isDark
-                    ? Colors.white
-                    : Colors.grey.shade600,
+      GlassDialog(
+        child: AlertDialog(
+          title: const Text('خروج از حساب', style: TextStyle(fontSize: 16)),
+          content: const Text('آیا مطمئن هستید که می‌خواهید خارج شوید؟'),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text(
+                'انصراف',
+                style: TextStyle(
+                  color: ThemeController.isDark
+                      ? Colors.white
+                      : Colors.grey.shade600,
+                ),
               ),
             ),
-          ),
-          TextButton(
-            onPressed: () async {
-              AppNav.back();
-              await ApiClient.clearToken();
-              Get.offAll(() => const LoginPage());
-            },
-            child: const Text(
-              'خروج',
-              style: TextStyle(color: Color(0xFFEF4444)),
+            TextButton(
+              onPressed: () async {
+                AppNav.back();
+                await ApiClient.clearToken();
+                Get.offAll(() => const LoginPage());
+              },
+              child: const Text(
+                'خروج',
+                style: TextStyle(color: Color(0xFFEF4444)),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -831,7 +843,7 @@ class _ExpandableDrawerItemState extends State<_ExpandableDrawerItem> {
             padding: const EdgeInsets.fromLTRB(22, 2, 12, 6),
             child: Container(
               decoration: BoxDecoration(
-                color: c.surface,
+                color: glassFieldFill(context),
                 borderRadius: BorderRadius.circular(12),
                 border: Border(
                   right: BorderSide(

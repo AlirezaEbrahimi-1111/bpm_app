@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/navigation/app_nav.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_snack.dart';
+import '../../core/widgets/glass.dart';
 
 /// مودالِ «تماس با پشتیبانی»: تماسِ تلفنی + پیام در بله / ایتا / تلگرام.
 /// اندازه‌اش مثلِ دیالوگِ اطلاع‌رسانیِ قبلیِ همین گزینه است.
@@ -36,96 +37,96 @@ class SupportContactDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      backgroundColor: c.surface,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const SizedBox(width: 40),
-                Expanded(
-                  child: Text(
-                    'تماس با پشتیبانی',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: c.textStrong,
+    return GlassDialog(
+      child: Dialog(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const SizedBox(width: 40),
+                  Expanded(
+                    child: Text(
+                      'تماس با پشتیبانی',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: c.textStrong,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => AppNav.back(),
+                    icon: Icon(Icons.close_rounded, color: c.textMuted),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: () => _open('tel:$phone', 'شماره‌گیر'),
+                  icon: const Icon(Icons.call_rounded, size: 20),
+                  label: const Text(
+                    'تماس تلفنی',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: c.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => AppNav.back(),
-                  icon: Icon(Icons.close_rounded, color: c.textMuted),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 50,
-              child: ElevatedButton.icon(
-                onPressed: () => _open('tel:$phone', 'شماره‌گیر'),
-                icon: const Icon(Icons.call_rounded, size: 20),
-                label: const Text(
-                  'تماس تلفنی',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: c.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
               ),
-            ),
-            const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(child: Divider(color: c.borderSoft)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    'پیام به پشتیبانی',
-                    style: TextStyle(fontSize: 12.5, color: c.textMuted),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(child: Divider(color: c.borderSoft)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      'پیام به پشتیبانی',
+                      style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                    ),
                   ),
-                ),
-                Expanded(child: Divider(color: c.borderSoft)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _AppIcon(
-                  asset: 'assets/images/support_bale.png',
-                  label: 'بله',
-                  // لوگوی بله خودش حباب است؛ گرد کردنش دُمِ حباب را می‌بُرد
-                  clip: false,
-                  onTap: () => _open(baleUrl, 'بله'),
-                ),
-                const SizedBox(width: 22),
-                _AppIcon(
-                  asset: 'assets/images/support_eitaa.png',
-                  label: 'ایتا',
-                  onTap: () => _open(eitaaUrl, 'ایتا'),
-                ),
-                const SizedBox(width: 22),
-                _AppIcon(
-                  asset: 'assets/images/support_telegram.png',
-                  label: 'تلگرام',
-                  onTap: () => _open(telegramUrl, 'تلگرام'),
-                ),
-              ],
-            ),
-          ],
+                  Expanded(child: Divider(color: c.borderSoft)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _AppIcon(
+                    asset: 'assets/images/support_bale.png',
+                    label: 'بله',
+                    // لوگوی بله خودش حباب است؛ گرد کردنش دُمِ حباب را می‌بُرد
+                    clip: false,
+                    onTap: () => _open(baleUrl, 'بله'),
+                  ),
+                  const SizedBox(width: 22),
+                  _AppIcon(
+                    asset: 'assets/images/support_eitaa.png',
+                    label: 'ایتا',
+                    onTap: () => _open(eitaaUrl, 'ایتا'),
+                  ),
+                  const SizedBox(width: 22),
+                  _AppIcon(
+                    asset: 'assets/images/support_telegram.png',
+                    label: 'تلگرام',
+                    onTap: () => _open(telegramUrl, 'تلگرام'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

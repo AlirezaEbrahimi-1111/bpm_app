@@ -954,11 +954,8 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // ردیفِ واکنشِ سریع
-                    Material(
-                      color: c.surface,
-                      elevation: 6,
-                      shadowColor: Colors.black26,
-                      borderRadius: BorderRadius.circular(26),
+                    GlassPopup(
+                      radius: 26,
                       child: SizedBox(
                         height: reactH,
                         child: Row(
@@ -997,12 +994,8 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                     ),
                     const SizedBox(height: gap),
                     // گزینه‌ها
-                    Material(
-                      color: c.surface,
-                      elevation: 6,
-                      shadowColor: Colors.black26,
-                      borderRadius: BorderRadius.circular(14),
-                      clipBehavior: Clip.antiAlias,
+                    GlassPopup(
+                      radius: 14,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Column(
@@ -1079,45 +1072,47 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
-          builder: (ctx, setS) => AlertDialog(
-            title: const Text('حذف پیام', style: TextStyle(fontSize: 16)),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'آیا از حذف این پیام مطمئن هستید؟',
-                  style: TextStyle(fontSize: 13.5, color: c.textStrong),
-                ),
-                if (canEveryone) ...[
-                  const SizedBox(height: 8),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: forEveryone,
-                    onChanged: (v) => setS(() => forEveryone = v ?? false),
-                    title: Text(
-                      _isGroup
-                          ? 'برای همه هم حذف شود'
-                          : 'برای $name هم حذف شود',
-                      style: TextStyle(fontSize: 13, color: c.textStrong),
-                    ),
+          builder: (ctx, setS) => GlassDialog(
+            child: AlertDialog(
+              title: const Text('حذف پیام', style: TextStyle(fontSize: 16)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'آیا از حذف این پیام مطمئن هستید؟',
+                    style: TextStyle(fontSize: 13.5, color: c.textStrong),
                   ),
+                  if (canEveryone) ...[
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: forEveryone,
+                      onChanged: (v) => setS(() => forEveryone = v ?? false),
+                      title: Text(
+                        _isGroup
+                            ? 'برای همه هم حذف شود'
+                            : 'برای $name هم حذف شود',
+                        style: TextStyle(fontSize: 13, color: c.textStrong),
+                      ),
+                    ),
+                  ],
                 ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('انصراف'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: TextButton.styleFrom(foregroundColor: Colors.red),
+                  child: const Text('حذف'),
+                ),
               ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('انصراف'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                style: TextButton.styleFrom(foregroundColor: Colors.red),
-                child: const Text('حذف'),
-              ),
-            ],
           ),
         ),
       ),
@@ -1202,24 +1197,26 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: const Text('ترک گروه'),
-          content: Text(
-            owner
-                ? 'شما سازندهٔ این گروه هستید. اگر خارج شوید، گروه بدون سازنده می‌ماند و دیگر کسی نمی‌تواند اختیارات اعضا را تغییر دهد. ادامه می‌دهید؟'
-                : 'از این گروه خارج می‌شوید و دیگر پیام‌های آن را نمی‌بینید. ادامه می‌دهید؟',
+        child: GlassDialog(
+          child: AlertDialog(
+            title: const Text('ترک گروه'),
+            content: Text(
+              owner
+                  ? 'شما سازندهٔ این گروه هستید. اگر خارج شوید، گروه بدون سازنده می‌ماند و دیگر کسی نمی‌تواند اختیارات اعضا را تغییر دهد. ادامه می‌دهید؟'
+                  : 'از این گروه خارج می‌شوید و دیگر پیام‌های آن را نمی‌بینید. ادامه می‌دهید؟',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('انصراف'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: const Text('ترک گروه'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('انصراف'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('ترک گروه'),
-            ),
-          ],
         ),
       ),
     );
@@ -1486,17 +1483,16 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                       );
                       final barBottom =
                           MediaQuery.paddingOf(context).top + kToolbarHeight;
-                      final mc = AppColors.of(context);
                       final v = await showMenu<String>(
-                        context: bctx,
-                        // 🔧 طبق درخواست: ظاهرِ منو مثلِ منویِ پیام‌ها در چت
-                        color: mc.surface,
+                        color: glassMenuColor(context),
                         surfaceTintColor: Colors.transparent,
+                        shape: glassMenuShape(context),
+                        context: bctx,
+
+                        // 🔧 طبق درخواست: ظاهرِ منو مثلِ منویِ پیام‌ها در چت
                         elevation: 6,
                         shadowColor: Colors.black26,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+
                         constraints: const BoxConstraints(
                           minWidth: 220,
                           maxWidth: 220,
@@ -1783,9 +1779,9 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
-                        color: c.surfaceContainerLow,
+                        color: glassFieldFill(context),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: c.borderSoft),
+                        border: Border.all(color: glassFieldBorder(context)),
                       ),
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(14),

@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/task_labels.dart';
 import '../../../core/utils/task_search.dart';
 import '../../tasks/task_detail_page.dart';
+import '../../../core/widgets/glass.dart';
 
 /// کادرِ جستجویِ سراسری — با دکمه‌ی «فلش رو به بالا»ی شناور در همه‌ی
 /// صفحات باز می‌شود. بین «کارها» و «اعلامیه‌ها» جستجو می‌کند (داده‌ی
@@ -286,163 +287,175 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
           curve: Curves.easeOut,
           onEnd: () => _settling = false,
           child: Builder(
-            builder: (ctx) => Container(
-              decoration: BoxDecoration(
-                // 🔧 طبق M3، شیت پایین‌رونده باید سطحی مرتفع‌تر از bgPage باشد
-                color: c.surfaceContainerLow,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
+            builder: (ctx) => GlassSheet(
+              child: Container(
+                decoration: BoxDecoration(
+                  // 🔧 طبق M3، شیت پایین‌رونده باید سطحی مرتفع‌تر از bgPage باشد
+                  color: Colors.transparent,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
                 ),
-              ),
-              child: Column(
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onVerticalDragUpdate: (d) => _onHandleDragUpdate(
-                      d,
-                      half: halfHeight,
-                      full: fullHeight,
-                      keyboardOpen: keyboardOpen,
-                    ),
-                    onVerticalDragEnd: (d) => _onHandleDragEnd(
-                      d,
-                      half: halfHeight,
-                      full: fullHeight,
-                      keyboardOpen: keyboardOpen,
-                    ),
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 10),
-                        Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: c.borderSoft,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                          child: Row(
-                            children: [
-                              GestureDetector(
-                                onTap: () => Navigator.of(context).pop(),
-                                child: Icon(
-                                  Icons.close_rounded,
-                                  color: c.textMuted,
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  'جستجو',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: c.textStrong,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 24,
-                              ), // موازنه با دکمه‌ی بستن
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextField(
-                      cursorWidth: 3,
-                      controller: _controller,
-                      onChanged: _onQueryChanged,
-                      style: TextStyle(color: c.textStrong, fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: 'جستجوی وظیفه یا اطلاعیه',
-                        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: c.textMuted,
-                        ),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : _serverSearching && _filter == 'کارها'
-                            ? Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: c.primary,
-                                  ),
-                                ),
-                              )
-                            : IconButton(
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: c.textMuted,
-                                  size: 18,
-                                ),
-                                onPressed: () {
-                                  _controller.clear();
-                                  _searchDebounce?.cancel();
-                                  setState(() {
-                                    _query = '';
-                                    _serverTaskResults = null;
-                                  });
-                                },
-                              ),
-                        filled: true,
-                        fillColor: c.surface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onVerticalDragUpdate: (d) => _onHandleDragUpdate(
+                        d,
+                        half: halfHeight,
+                        full: fullHeight,
+                        keyboardOpen: keyboardOpen,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        _chip(c, 'کارها'),
-                        const SizedBox(width: 8),
-                        _chip(c, 'اطلاعیه‌ها'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_query.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      child: Row(
+                      onVerticalDragEnd: (d) => _onHandleDragEnd(
+                        d,
+                        half: halfHeight,
+                        full: fullHeight,
+                        keyboardOpen: keyboardOpen,
+                      ),
+                      child: Column(
                         children: [
-                          Icon(
-                            Icons.access_time_rounded,
-                            size: 15,
-                            color: c.textMuted,
+                          const SizedBox(height: 10),
+                          Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: c.borderSoft,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'پیشنهادات اخیر',
-                            style: TextStyle(fontSize: 12, color: c.textMuted),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                            child: Row(
+                              children: [
+                                GestureDetector(
+                                  onTap: () => Navigator.of(context).pop(),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    color: c.textMuted,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    'جستجو',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: c.textStrong,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(
+                                  width: 24,
+                                ), // موازنه با دکمه‌ی بستن
+                              ],
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  Expanded(
-                    child: _isLoading
-                        ? Center(
-                            child: CircularProgressIndicator(color: c.primary),
-                          )
-                        : _buildResults(c, _scrollController),
-                  ),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextField(
+                        cursorWidth: 3,
+                        controller: _controller,
+                        onChanged: _onQueryChanged,
+                        style: TextStyle(color: c.textStrong, fontSize: 15),
+                        decoration: InputDecoration(
+                          hintText: 'جستجوی وظیفه یا اطلاعیه',
+                          hintStyle: TextStyle(
+                            color: c.textMuted,
+                            fontSize: 13,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: c.textMuted,
+                          ),
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : _serverSearching && _filter == 'کارها'
+                              ? Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: c.primary,
+                                    ),
+                                  ),
+                                )
+                              : IconButton(
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    color: c.textMuted,
+                                    size: 18,
+                                  ),
+                                  onPressed: () {
+                                    _controller.clear();
+                                    _searchDebounce?.cancel();
+                                    setState(() {
+                                      _query = '';
+                                      _serverTaskResults = null;
+                                    });
+                                  },
+                                ),
+                          filled: true,
+                          fillColor: c.surface,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          _chip(c, 'کارها'),
+                          const SizedBox(width: 8),
+                          _chip(c, 'اطلاعیه‌ها'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (_query.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.access_time_rounded,
+                              size: 15,
+                              color: c.textMuted,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'پیشنهادات اخیر',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: c.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Expanded(
+                      child: _isLoading
+                          ? Center(
+                              child: CircularProgressIndicator(
+                                color: c.primary,
+                              ),
+                            )
+                          : _buildResults(c, _scrollController),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -560,8 +573,9 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: c.surface,
+          color: glassFieldFill(context),
           borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: glassFieldBorder(context)),
         ),
         child: Row(
           children: [
