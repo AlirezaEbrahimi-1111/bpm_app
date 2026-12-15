@@ -216,12 +216,12 @@ class GlassSheet extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: dark
                   ? [
-                      c.surfaceContainerLow.withValues(alpha: 0.82),
-                      c.surfaceContainerLow.withValues(alpha: 0.72),
+                      c.surfaceContainerLow.withValues(alpha: 0.74),
+                      c.surfaceContainerLow.withValues(alpha: 0.62),
                     ]
                   : [
-                      const Color(0xFFFBF9FF).withValues(alpha: 0.90),
-                      const Color(0xFFF3EEFF).withValues(alpha: 0.80),
+                      const Color(0xFFFBF9FF).withValues(alpha: 0.78),
+                      const Color(0xFFF1EBFF).withValues(alpha: 0.66),
                     ],
             ),
             border: Border(
