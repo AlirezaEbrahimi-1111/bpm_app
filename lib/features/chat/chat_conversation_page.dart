@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/glass.dart';
 import '../../core/utils/persian_number.dart';
 import '../../core/widgets/app_snack.dart';
 import 'chat_api.dart';
@@ -509,161 +510,169 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     final send = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: c.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: StatefulBuilder(
-          builder: (ctx, setS) => Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewInsetsOf(ctx).bottom,
-            ),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      toPersianDigits(
-                        list.length == 1
-                            ? (list.first.isImage ? 'ارسال عکس' : 'ارسال فایل')
-                            : 'ارسال ${list.length} پیوست',
+      builder: (ctx) => GlassSheet(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: StatefulBuilder(
+            builder: (ctx, setS) => Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        toPersianDigits(
+                          list.length == 1
+                              ? (list.first.isImage
+                                    ? 'ارسال عکس'
+                                    : 'ارسال فایل')
+                              : 'ارسال ${list.length} پیوست',
+                        ),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: c.textStrong,
+                        ),
                       ),
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: c.textStrong,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.sizeOf(ctx).height * 0.4,
-                      ),
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: list.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (_, i) {
-                          final f = list[i];
-                          return Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: f.isImage
-                                    ? Image.memory(
-                                        f.bytes,
-                                        width: 56,
-                                        height: 56,
-                                        fit: BoxFit.cover,
-                                      )
-                                    : Container(
-                                        width: 56,
-                                        height: 56,
-                                        color: c.primary.withValues(
-                                          alpha: 0.12,
+                      const SizedBox(height: 12),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(ctx).height * 0.4,
+                        ),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: list.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (_, i) {
+                            final f = list[i];
+                            return Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: f.isImage
+                                      ? Image.memory(
+                                          f.bytes,
+                                          width: 56,
+                                          height: 56,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : Container(
+                                          width: 56,
+                                          height: 56,
+                                          color: c.primary.withValues(
+                                            alpha: 0.12,
+                                          ),
+                                          child: Icon(
+                                            Icons.insert_drive_file_outlined,
+                                            color: c.primary,
+                                          ),
                                         ),
-                                        child: Icon(
-                                          Icons.insert_drive_file_outlined,
-                                          color: c.primary,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        f.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: c.textStrong,
                                         ),
                                       ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      f.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: c.textStrong,
+                                      Text(
+                                        chatFileSize(f.bytes.length),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: c.textMuted,
+                                        ),
                                       ),
-                                    ),
-                                    Text(
-                                      chatFileSize(f.bytes.length),
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: c.textMuted,
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              IconButton(
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  size: 18,
-                                  color: c.textMuted,
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                    color: c.textMuted,
+                                  ),
+                                  tooltip: 'حذف',
+                                  onPressed: () {
+                                    setS(() => list.removeAt(i));
+                                    if (list.isEmpty) Navigator.pop(ctx, false);
+                                  },
                                 ),
-                                tooltip: 'حذف',
-                                onPressed: () {
-                                  setS(() => list.removeAt(i));
-                                  if (list.isEmpty) Navigator.pop(ctx, false);
-                                },
-                              ),
-                            ],
-                          );
-                        },
+                              ],
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            cursorWidth: 3,
-                            controller: caption,
-                            autofocus: true,
-                            minLines: 1,
-                            maxLines: 4,
-                            textInputAction: TextInputAction.newline,
-                            style: TextStyle(fontSize: 15, color: c.textStrong),
-                            decoration: InputDecoration(
-                              hintText: 'توضیحات (اختیاری)',
-                              isDense: true,
-                              filled: true,
-                              fillColor: c.bgPage,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              cursorWidth: 3,
+                              controller: caption,
+                              autofocus: true,
+                              minLines: 1,
+                              maxLines: 4,
+                              textInputAction: TextInputAction.newline,
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: c.textStrong,
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(22),
-                                borderSide: BorderSide.none,
+                              decoration: InputDecoration(
+                                hintText: 'توضیحات (اختیاری)',
+                                isDense: true,
+                                filled: true,
+                                fillColor: c.bgPage,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                  borderSide: BorderSide.none,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Material(
-                          color: c.primary,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () => Navigator.pop(ctx, true),
-                            child: const Padding(
-                              padding: EdgeInsets.all(11),
-                              child: Icon(
-                                Icons.send_rounded,
-                                color: Colors.white,
-                                size: 20,
-                                textDirection: TextDirection.rtl,
+                          const SizedBox(width: 8),
+                          Material(
+                            color: c.primary,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => Navigator.pop(ctx, true),
+                              child: const Padding(
+                                padding: EdgeInsets.all(11),
+                                child: Icon(
+                                  Icons.send_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                  textDirection: TextDirection.rtl,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1256,53 +1265,55 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   }
 
   Widget _searchResultsView(AppColors c) {
-    return Container(
-      color: c.surface,
-      child: _searchLoading && _searchResults.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : _searchResults.isEmpty
-          ? Center(
-              child: Text(
-                _searchCtrl.text.trim().length < 2
-                    ? 'دست‌کم دو حرف بنویسید'
-                    : 'پیامی پیدا نشد',
-                style: TextStyle(color: c.textMuted),
-              ),
-            )
-          : ListView.separated(
-              itemCount: _searchResults.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 1, indent: 16, color: c.borderSoft),
-              itemBuilder: (_, i) {
-                final r = _searchResults[i];
-                return ListTile(
-                  title: Text(
-                    r['is_own'] == true
-                        ? 'شما'
-                        : (r['sender_name'] ?? '').toString(),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: c.textStrong,
+    return GlassBar(
+      child: Container(
+        color: Colors.transparent,
+        child: _searchLoading && _searchResults.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : _searchResults.isEmpty
+            ? Center(
+                child: Text(
+                  _searchCtrl.text.trim().length < 2
+                      ? 'دست‌کم دو حرف بنویسید'
+                      : 'پیامی پیدا نشد',
+                  style: TextStyle(color: c.textMuted),
+                ),
+              )
+            : ListView.separated(
+                itemCount: _searchResults.length,
+                separatorBuilder: (_, _) =>
+                    Divider(height: 1, indent: 16, color: c.borderSoft),
+                itemBuilder: (_, i) {
+                  final r = _searchResults[i];
+                  return ListTile(
+                    title: Text(
+                      r['is_own'] == true
+                          ? 'شما'
+                          : (r['sender_name'] ?? '').toString(),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: c.textStrong,
+                      ),
                     ),
-                  ),
-                  subtitle: Text(
-                    (r['snippet'] ?? '').toString(),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Text(
-                    '${r['date_jalali'] ?? ''}\n${r['time_jalali'] ?? ''}',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: c.textMuted),
-                  ),
-                  onTap: () {
-                    final id = (r['message_id'] as num).toInt();
-                    _closeSearch();
-                    _jumpTo(id);
-                  },
-                );
-              },
-            ),
+                    subtitle: Text(
+                      (r['snippet'] ?? '').toString(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: Text(
+                      '${r['date_jalali'] ?? ''}\n${r['time_jalali'] ?? ''}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, color: c.textMuted),
+                    ),
+                    onTap: () {
+                      final id = (r['message_id'] as num).toInt();
+                      _closeSearch();
+                      _jumpTo(id);
+                    },
+                  );
+                },
+              ),
+      ),
     );
   }
 
@@ -1368,168 +1379,186 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     final live = sub == 'آنلاین' || sub.contains('در حال نوشتن');
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: cc.background,
-        // در RTL، endDrawer از سمتِ چپ باز می‌شود — مثلِ دراورِ وب (inset-inline-end)
-        endDrawer: ChatInfoDrawer(
-          conversationId: _cid,
-          conv: _conv,
-          onChanged: () {
-            _loadInfo();
-            _poll();
-          },
-          onClosedConversation: () {
-            if (mounted) Navigator.of(context).pop();
-          },
-        ),
-        // دراور فقط با لمسِ نوارِ بالا باز شود، نه کشیدنِ لبه
-        endDrawerEnableOpenDragGesture: false,
-        appBar: AppBar(
-          backgroundColor: c.surface,
-          elevation: 0.5,
-          titleSpacing: 0,
-          leading: _searching
-              ? IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: _closeSearch,
-                )
-              : null,
-          title: _searching
-              ? TextField(
-                  cursorWidth: 3,
-                  controller: _searchCtrl,
-                  autofocus: true,
-                  onChanged: _onSearchChanged,
-                  decoration: const InputDecoration(
-                    hintText: 'جستجو در این گفتگو…',
-                    border: InputBorder.none,
-                  ),
-                )
-              : GestureDetector(
-                  onTap: _openInfo,
-                  behavior: HitTestBehavior.opaque,
-                  child: Row(
-                    children: [
-                      ChatAvatar(
-                        name: title,
-                        imageUrl: _conv['avatar_url']?.toString(),
-                        colorSeed: _conv['other_user_id'] ?? _cid,
-                        isGroup: _isGroup,
-                        size: 40,
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: سبکِ گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            key: _scaffoldKey,
+            backgroundColor: Colors.transparent,
+            // در RTL، endDrawer از سمتِ چپ باز می‌شود — مثلِ دراورِ وب (inset-inline-end)
+            endDrawer: ChatInfoDrawer(
+              conversationId: _cid,
+              conv: _conv,
+              onChanged: () {
+                _loadInfo();
+                _poll();
+              },
+              onClosedConversation: () {
+                if (mounted) Navigator.of(context).pop();
+              },
+            ),
+            // دراور فقط با لمسِ نوارِ بالا باز شود، نه کشیدنِ لبه
+            endDrawerEnableOpenDragGesture: false,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              flexibleSpace: const GlassBar(
+                bottomEdge: true,
+                child: SizedBox.expand(),
+              ),
+              titleSpacing: 0,
+              leading: _searching
+                  ? IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: _closeSearch,
+                    )
+                  : null,
+              title: _searching
+                  ? TextField(
+                      cursorWidth: 3,
+                      controller: _searchCtrl,
+                      autofocus: true,
+                      onChanged: _onSearchChanged,
+                      decoration: const InputDecoration(
+                        hintText: 'جستجو در این گفتگو…',
+                        border: InputBorder.none,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: c.textStrong,
-                              ),
+                    )
+                  : GestureDetector(
+                      onTap: _openInfo,
+                      behavior: HitTestBehavior.opaque,
+                      child: Row(
+                        children: [
+                          ChatAvatar(
+                            name: title,
+                            imageUrl: _conv['avatar_url']?.toString(),
+                            colorSeed: _conv['other_user_id'] ?? _cid,
+                            isGroup: _isGroup,
+                            size: 40,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: c.textStrong,
+                                  ),
+                                ),
+                                Text(
+                                  sub,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: live ? c.primary : c.textMuted,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              sub,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: live ? c.primary : c.textMuted,
-                              ),
-                            ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+              actions: [
+                // منوی سه‌نقطه: جستجو، بی‌صدا/باصدا، ترک گروه (فقط گروه — هر عضوی، مثلِ وب)
+                // 🔧 طبق درخواست: لبه‌ی بالای منو دقیقاً از زیرِ نوارِ بالا — با
+                // PopupMenuButton (حتی با offset) کمی رویِ نوار می‌افتاد؛ حالا جای
+                // منو مستقیم حساب می‌شود: بالا = پایینِ نوار، راست/چپ = خودِ دکمه
+                Builder(
+                  builder: (bctx) => IconButton(
+                    icon: const Icon(Icons.more_vert_rounded),
+                    tooltip: 'گزینه‌های بیشتر',
+                    onPressed: () async {
+                      final box = bctx.findRenderObject() as RenderBox;
+                      final overlay =
+                          Overlay.of(bctx).context.findRenderObject()
+                              as RenderBox;
+                      final btn = box.localToGlobal(
+                        Offset.zero,
+                        ancestor: overlay,
+                      );
+                      final barBottom =
+                          MediaQuery.paddingOf(context).top + kToolbarHeight;
+                      final mc = AppColors.of(context);
+                      final v = await showMenu<String>(
+                        context: bctx,
+                        // 🔧 طبق درخواست: ظاهرِ منو مثلِ منویِ پیام‌ها در چت
+                        color: mc.surface,
+                        surfaceTintColor: Colors.transparent,
+                        elevation: 6,
+                        shadowColor: Colors.black26,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                      ),
-                    ],
+                        constraints: const BoxConstraints(
+                          minWidth: 220,
+                          maxWidth: 220,
+                        ),
+                        menuPadding: const EdgeInsets.symmetric(vertical: 6),
+                        position: RelativeRect.fromLTRB(
+                          btn.dx,
+                          barBottom,
+                          overlay.size.width - btn.dx - box.size.width,
+                          0,
+                        ),
+                        items: [
+                          _menuItem('search', Icons.search_rounded, 'جستجو'),
+                          _conv['is_muted'] == true
+                              ? _menuItem(
+                                  'mute',
+                                  Icons.volume_up_rounded,
+                                  'باصدا کردن',
+                                )
+                              : _menuItem(
+                                  'mute',
+                                  Icons.volume_off_rounded,
+                                  'بی‌صدا کردن',
+                                ),
+                          if (_isGroup)
+                            _menuItem(
+                              'leave',
+                              Icons.logout_rounded,
+                              'ترک گروه',
+                              danger: true,
+                            ),
+                        ],
+                      );
+                      if (v != null) _onMenu(v);
+                    },
                   ),
                 ),
-          actions: [
-            // منوی سه‌نقطه: جستجو، بی‌صدا/باصدا، ترک گروه (فقط گروه — هر عضوی، مثلِ وب)
-            // 🔧 طبق درخواست: لبه‌ی بالای منو دقیقاً از زیرِ نوارِ بالا — با
-            // PopupMenuButton (حتی با offset) کمی رویِ نوار می‌افتاد؛ حالا جای
-            // منو مستقیم حساب می‌شود: بالا = پایینِ نوار، راست/چپ = خودِ دکمه
-            Builder(
-              builder: (bctx) => IconButton(
-                icon: const Icon(Icons.more_vert_rounded),
-                tooltip: 'گزینه‌های بیشتر',
-                onPressed: () async {
-                  final box = bctx.findRenderObject() as RenderBox;
-                  final overlay =
-                      Overlay.of(bctx).context.findRenderObject() as RenderBox;
-                  final btn = box.localToGlobal(Offset.zero, ancestor: overlay);
-                  final barBottom =
-                      MediaQuery.paddingOf(context).top + kToolbarHeight;
-                  final mc = AppColors.of(context);
-                  final v = await showMenu<String>(
-                    context: bctx,
-                    // 🔧 طبق درخواست: ظاهرِ منو مثلِ منویِ پیام‌ها در چت
-                    color: mc.surface,
-                    surfaceTintColor: Colors.transparent,
-                    elevation: 6,
-                    shadowColor: Colors.black26,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    constraints: const BoxConstraints(
-                      minWidth: 220,
-                      maxWidth: 220,
-                    ),
-                    menuPadding: const EdgeInsets.symmetric(vertical: 6),
-                    position: RelativeRect.fromLTRB(
-                      btn.dx,
-                      barBottom,
-                      overlay.size.width - btn.dx - box.size.width,
-                      0,
-                    ),
-                    items: [
-                      _menuItem('search', Icons.search_rounded, 'جستجو'),
-                      _conv['is_muted'] == true
-                          ? _menuItem(
-                              'mute',
-                              Icons.volume_up_rounded,
-                              'باصدا کردن',
-                            )
-                          : _menuItem(
-                              'mute',
-                              Icons.volume_off_rounded,
-                              'بی‌صدا کردن',
-                            ),
-                      if (_isGroup)
-                        _menuItem(
-                          'leave',
-                          Icons.logout_rounded,
-                          'ترک گروه',
-                          danger: true,
-                        ),
-                    ],
-                  );
-                  if (v != null) _onMenu(v);
-                },
-              ),
+              ],
             ),
-          ],
-        ),
-        body: Column(
-          key: _bodyKey,
-          children: [
-            if (_pinned != null && !_searching) _pinnedBar(c),
-            Expanded(
-              child: Stack(
-                key: _msgAreaKey,
+            body: BackdropGroup(
+              child: Column(
+                key: _bodyKey,
                 children: [
-                  _messagesView(c, cc),
-                  if (_searching && _searchCtrl.text.trim().isNotEmpty)
-                    _searchResultsView(c),
+                  if (_pinned != null && !_searching) _pinnedBar(c),
+                  Expanded(
+                    child: Stack(
+                      key: _msgAreaKey,
+                      children: [
+                        _messagesView(c, cc),
+                        if (_searching && _searchCtrl.text.trim().isNotEmpty)
+                          _searchResultsView(c),
+                      ],
+                    ),
+                  ),
+                  if (!_searching && _mentionOptions.isNotEmpty)
+                    _mentionList(c),
+                  if (!_searching) _composer(c, cc),
                 ],
               ),
             ),
-            if (!_searching && _mentionOptions.isNotEmpty) _mentionList(c),
-            if (!_searching) _composer(c, cc),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1687,121 +1716,123 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: c.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(ctx).height * 0.75,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 10),
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.borderSoft,
-                      borderRadius: BorderRadius.circular(2),
+      builder: (ctx) => GlassSheet(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.75,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 10),
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: c.borderSoft,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 8, 4),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.text_fields_rounded,
-                        color: c.primary,
-                        size: 20,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 8, 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.text_fields_rounded,
+                          color: c.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            'انتخاب متن',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: c.textStrong,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: Icon(Icons.close_rounded, color: c.textMuted),
+                          tooltip: 'بستن',
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                    child: Text(
+                      'برای انتخابِ بخشی از متن، روی آن انگشت را نگه دارید و بکشید.',
+                      style: TextStyle(fontSize: 12, color: c.textMuted),
+                    ),
+                  ),
+                  Flexible(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: c.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: c.borderSoft),
                       ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          'انتخاب متن',
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(14),
+                        child: SelectableText(
+                          text,
+                          cursorWidth: 3,
+                          selectionColor: c.primary.withValues(alpha: 0.3),
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            height: 1.8,
                             color: c.textStrong,
                           ),
                         ),
                       ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: Icon(Icons.close_rounded, color: c.textMuted),
-                        tooltip: 'بستن',
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-                  child: Text(
-                    'برای انتخابِ بخشی از متن، روی آن انگشت را نگه دارید و بکشید.',
-                    style: TextStyle(fontSize: 12, color: c.textMuted),
-                  ),
-                ),
-                Flexible(
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: c.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: c.borderSoft),
                     ),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(14),
-                      child: SelectableText(
-                        text,
-                        cursorWidth: 3,
-                        selectionColor: c.primary.withValues(alpha: 0.3),
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.8,
-                          color: c.textStrong,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: SizedBox(
+                      height: 44,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: text));
+                          Navigator.pop(ctx);
+                          AppSnack.success('کپی شد', 'کلِ متنِ پیام کپی شد');
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        label: const Text(
+                          'کپی همه',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: c.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: SizedBox(
-                    height: 44,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: text));
-                        Navigator.pop(ctx);
-                        AppSnack.success('کپی شد', 'کلِ متنِ پیام کپی شد');
-                      },
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      label: const Text(
-                        'کپی همه',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: c.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -2064,56 +2095,63 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   Widget _pinnedBar(AppColors c) {
     final p = _pinned!;
     final snippet = (p['snippet'] ?? '').toString();
-    return Material(
-      color: c.surface,
-      child: InkWell(
-        onTap: () => _jumpTo((p['id'] as num).toInt()),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: c.borderSoft)),
-          ),
-          child: Row(
-            children: [
-              Container(width: 3, height: 34, color: c.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'پیام سنجاق‌شده',
-                      style: TextStyle(
-                        color: c.primary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.5,
+    return GlassBar(
+      bottomEdge: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _jumpTo((p['id'] as num).toInt()),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: c.borderSoft)),
+            ),
+            child: Row(
+              children: [
+                Container(width: 3, height: 34, color: c.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'پیام سنجاق‌شده',
+                        style: TextStyle(
+                          color: c.primary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12.5,
+                        ),
                       ),
-                    ),
-                    Text(
-                      snippet.isEmpty ? '📎 فایل' : snippet,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: c.textStrong),
-                    ),
-                  ],
-                ),
-              ),
-              if (_canPin)
-                IconButton(
-                  icon: Icon(Icons.close_rounded, size: 20, color: c.textMuted),
-                  tooltip: 'برداشتن سنجاق',
-                  onPressed: _unpin,
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Icon(
-                    Icons.push_pin_rounded,
-                    size: 18,
-                    color: c.textMuted,
+                      Text(
+                        snippet.isEmpty ? '📎 فایل' : snippet,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: c.textStrong),
+                      ),
+                    ],
                   ),
                 ),
-            ],
+                if (_canPin)
+                  IconButton(
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: c.textMuted,
+                    ),
+                    tooltip: 'برداشتن سنجاق',
+                    onPressed: _unpin,
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Icon(
+                      Icons.push_pin_rounded,
+                      size: 18,
+                      color: c.textMuted,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -2122,30 +2160,29 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
   /// پیشنهادِ منشن بالای کادرِ نوشتن
   Widget _mentionList(AppColors c) {
-    return Container(
-      constraints: const BoxConstraints(maxHeight: 220),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(top: BorderSide(color: c.borderSoft)),
-      ),
-      child: ListView(
-        shrinkWrap: true,
-        padding: EdgeInsets.zero,
-        children: _mentionOptions
-            .map(
-              (m) => ListTile(
-                dense: true,
-                leading: ChatAvatar(
-                  name: (m['full_name'] ?? '').toString(),
-                  imageUrl: m['avatar_url']?.toString(),
-                  colorSeed: m['id'],
-                  size: 32,
+    return GlassBar(
+      topEdge: true,
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 220),
+        child: ListView(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          children: _mentionOptions
+              .map(
+                (m) => ListTile(
+                  dense: true,
+                  leading: ChatAvatar(
+                    name: (m['full_name'] ?? '').toString(),
+                    imageUrl: m['avatar_url']?.toString(),
+                    colorSeed: m['id'],
+                    size: 32,
+                  ),
+                  title: Text((m['full_name'] ?? '').toString()),
+                  onTap: () => _applyMention(m),
                 ),
-                title: Text((m['full_name'] ?? '').toString()),
-                onTap: () => _applyMention(m),
-              ),
-            )
-            .toList(),
+              )
+              .toList(),
+        ),
       ),
     );
   }
@@ -2355,187 +2392,193 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   Widget _composer(AppColors c, ChatColors cc) {
     final ref = _editing ?? _replyTo;
     final hasContent = _input.text.trim().isNotEmpty || _files.isNotEmpty;
-    return Material(
-      color: c.surface,
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (ref != null)
-              Container(
-                padding: const EdgeInsets.fromLTRB(8, 6, 12, 0),
-                child: Row(
-                  children: [
-                    Icon(
-                      _editing != null
-                          ? Icons.edit_rounded
-                          : Icons.reply_rounded,
-                      color: c.primary,
+    return GlassBar(
+      topEdge: true,
+      child: Material(
+        color: Colors.transparent,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (ref != null)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 12, 0),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _editing != null
+                            ? Icons.edit_rounded
+                            : Icons.reply_rounded,
+                        color: c.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _editing != null
+                                  ? 'ویرایش پیام'
+                                  : 'پاسخ به ${ref['user_name'] ?? ''}',
+                              style: TextStyle(
+                                color: c.primary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                            Text(
+                              (ref['message'] ?? '').toString().isEmpty
+                                  ? '📎 فایل'
+                                  : ref['message'].toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: c.textMuted,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.close_rounded, color: c.textMuted),
+                        onPressed: () => setState(() {
+                          if (_editing != null) _input.clear();
+                          _editing = null;
+                          _replyTo = null;
+                        }),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_files.isNotEmpty)
+                SizedBox(
+                  height: 44,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _editing != null
-                                ? 'ویرایش پیام'
-                                : 'پاسخ به ${ref['user_name'] ?? ''}',
-                            style: TextStyle(
-                              color: c.primary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                    children: _files
+                        .map(
+                          (f) => Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 6),
+                            child: InputChip(
+                              avatar: Icon(
+                                f.isImage
+                                    ? Icons.image_outlined
+                                    : Icons.insert_drive_file_outlined,
+                                size: 16,
+                              ),
+                              // 🔧 اصلاح: نامِ طولانی از کادر بیرون می‌زد — در
+                              // ListViewِ افقی عرض محدود نیست، پس ellipsis کار
+                              // نمی‌کرد؛ حالا حداکثر ۶۰٪ عرضِ صفحه، یک خط، با «…»
+                              label: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth:
+                                      MediaQuery.sizeOf(context).width * 0.6,
+                                ),
+                                child: Text(
+                                  f.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                              onDeleted: () => setState(() => _files.remove(f)),
+                              visualDensity: VisualDensity.compact,
                             ),
                           ),
-                          Text(
-                            (ref['message'] ?? '').toString().isEmpty
-                                ? '📎 فایل'
-                                : ref['message'].toString(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: c.textMuted,
-                              fontSize: 12.5,
-                            ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 6, 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  // 🔧 طبق درخواست: جای «ارسال» و «پیوست» جابه‌جا شد — ارسال
+                  // سمتِ راست (اولِ ردیف در RTL)، پیوست سمتِ چپ
+                  children: [
+                    const SizedBox(width: 2),
+                    AnimatedScale(
+                      scale: hasContent ? 1 : 0.85,
+                      duration: const Duration(milliseconds: 150),
+                      child: Material(
+                        // 🔧 طبق درخواست: همیشه بنفش (قبلاً تا متنی نبود خاکستری بود)
+                        color: c.primary,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: hasContent && !_sending ? _send : null,
+                          child: Padding(
+                            padding: const EdgeInsets.all(11),
+                            child: _sending
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Icon(
+                                    _editing != null
+                                        ? Icons.check_rounded
+                                        : Icons.send_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                    // در RTL هم فلش رو به جلو (سمت چپ)
+                                    textDirection: TextDirection.rtl,
+                                  ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(Icons.close_rounded, color: c.textMuted),
-                      onPressed: () => setState(() {
-                        if (_editing != null) _input.clear();
-                        _editing = null;
-                        _replyTo = null;
-                      }),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: TextField(
+                        cursorWidth: 3,
+                        controller: _input,
+                        focusNode: _focus,
+                        minLines: 1,
+                        maxLines: 5,
+                        textInputAction: TextInputAction.newline,
+                        style: TextStyle(fontSize: 15, color: c.textStrong),
+                        decoration: InputDecoration(
+                          hintText: 'پیام',
+                          isDense: true,
+                          filled: true,
+                          fillColor: glassFieldFill(context),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
                     ),
+                    if (_editing == null)
+                      IconButton(
+                        icon: Icon(
+                          Icons.attach_file_rounded,
+                          color: c.textMuted,
+                        ),
+                        onPressed: _pickFiles,
+                        tooltip: 'پیوست فایل',
+                      )
+                    else
+                      const SizedBox(width: 6),
                   ],
                 ),
               ),
-            if (_files.isNotEmpty)
-              SizedBox(
-                height: 44,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  children: _files
-                      .map(
-                        (f) => Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 6),
-                          child: InputChip(
-                            avatar: Icon(
-                              f.isImage
-                                  ? Icons.image_outlined
-                                  : Icons.insert_drive_file_outlined,
-                              size: 16,
-                            ),
-                            // 🔧 اصلاح: نامِ طولانی از کادر بیرون می‌زد — در
-                            // ListViewِ افقی عرض محدود نیست، پس ellipsis کار
-                            // نمی‌کرد؛ حالا حداکثر ۶۰٪ عرضِ صفحه، یک خط، با «…»
-                            label: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.sizeOf(context).width * 0.6,
-                              ),
-                              child: Text(
-                                f.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12.5),
-                              ),
-                            ),
-                            onDeleted: () => setState(() => _files.remove(f)),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 6, 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                // 🔧 طبق درخواست: جای «ارسال» و «پیوست» جابه‌جا شد — ارسال
-                // سمتِ راست (اولِ ردیف در RTL)، پیوست سمتِ چپ
-                children: [
-                  const SizedBox(width: 2),
-                  AnimatedScale(
-                    scale: hasContent ? 1 : 0.85,
-                    duration: const Duration(milliseconds: 150),
-                    child: Material(
-                      // 🔧 طبق درخواست: همیشه بنفش (قبلاً تا متنی نبود خاکستری بود)
-                      color: c.primary,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: hasContent && !_sending ? _send : null,
-                        child: Padding(
-                          padding: const EdgeInsets.all(11),
-                          child: _sending
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Icon(
-                                  _editing != null
-                                      ? Icons.check_rounded
-                                      : Icons.send_rounded,
-                                  color: Colors.white,
-                                  size: 20,
-                                  // در RTL هم فلش رو به جلو (سمت چپ)
-                                  textDirection: TextDirection.rtl,
-                                ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: TextField(
-                      cursorWidth: 3,
-                      controller: _input,
-                      focusNode: _focus,
-                      minLines: 1,
-                      maxLines: 5,
-                      textInputAction: TextInputAction.newline,
-                      style: TextStyle(fontSize: 15, color: c.textStrong),
-                      decoration: InputDecoration(
-                        hintText: 'پیام',
-                        isDense: true,
-                        filled: true,
-                        fillColor: c.bgPage,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_editing == null)
-                    IconButton(
-                      icon: Icon(Icons.attach_file_rounded, color: c.textMuted),
-                      onPressed: _pickFiles,
-                      tooltip: 'پیوست فایل',
-                    )
-                  else
-                    const SizedBox(width: 6),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

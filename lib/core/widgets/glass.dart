@@ -250,3 +250,46 @@ class GlassSheet extends StatelessWidget {
 Color glassDivider(BuildContext context) => glassIsDark(context)
     ? Colors.white.withValues(alpha: 0.08)
     : const Color(0xFF8E57FE).withValues(alpha: 0.10);
+
+/// نوارِ تمام‌عرضِ شیشه‌ای (بدونِ گوشه‌ی گرد) — برای نوارِ بالای گفتگو،
+/// کادرِ نوشتن و نوارِ پیامِ سنجاق‌شده؛ کمی مات‌تر از کارت‌ها تا متن خوانا بماند
+class GlassBar extends StatelessWidget {
+  const GlassBar({
+    super.key,
+    required this.child,
+    this.topEdge = false,
+    this.bottomEdge = false,
+  });
+
+  final Widget child;
+  final bool topEdge;
+  final bool bottomEdge;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = glassIsDark(context);
+    final c = Theme.of(context).colorScheme;
+    final edge = BorderSide(
+      color: dark
+          ? Colors.white.withValues(alpha: 0.10)
+          : const Color(0xFF8E57FE).withValues(alpha: 0.12),
+    );
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: dark
+                ? c.surfaceContainerLow.withValues(alpha: 0.72)
+                : const Color(0xFFFBF9FF).withValues(alpha: 0.74),
+            border: Border(
+              top: topEdge ? edge : BorderSide.none,
+              bottom: bottomEdge ? edge : BorderSide.none,
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
