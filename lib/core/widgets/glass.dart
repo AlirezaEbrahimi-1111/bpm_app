@@ -194,16 +194,27 @@ Color glassFieldBorder(BuildContext context) =>
 /// باتم‌شیت باید backgroundColor: Colors.transparent داشته باشد و محتوایش
 /// پس‌زمینه‌ی تو‌پُر نداشته باشد.
 class GlassSheet extends StatelessWidget {
-  const GlassSheet({super.key, required this.child, this.radius = 24});
+  const GlassSheet({
+    super.key,
+    required this.child,
+    this.radius = 24,
+    this.allCorners = false,
+  });
 
   final Widget child;
   final double radius;
+
+  /// کارتِ شناور (همه‌ی گوشه‌ها گرد، لبه‌ی روشن دورتادور) — مثلِ «درباره ما»
+  final bool allCorners;
 
   @override
   Widget build(BuildContext context) {
     final dark = glassIsDark(context);
     final c = AppColors.of(context);
-    final r = BorderRadius.vertical(top: Radius.circular(radius));
+    final r = allCorners
+        ? BorderRadius.circular(radius)
+        : BorderRadius.vertical(top: Radius.circular(radius));
+    final edge = Colors.white.withValues(alpha: dark ? 0.18 : 0.9);
     return ClipRRect(
       borderRadius: r,
       child: BackdropFilter(
@@ -224,11 +235,9 @@ class GlassSheet extends StatelessWidget {
                       const Color(0xFFF1EBFF).withValues(alpha: 0.66),
                     ],
             ),
-            border: Border(
-              top: BorderSide(
-                color: Colors.white.withValues(alpha: dark ? 0.18 : 0.9),
-              ),
-            ),
+            border: allCorners
+                ? Border.all(color: edge)
+                : Border(top: BorderSide(color: edge)),
           ),
           child: child,
         ),

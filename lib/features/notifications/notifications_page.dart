@@ -9,6 +9,7 @@ import '../../core/plan/org_permissions.dart';
 import '../../core/utils/persian_number.dart';
 import '../../core/utils/task_search.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/glass.dart';
 import '../admin/attendance_devices_page.dart';
 import '../admin/holidays_page.dart';
 import '../admin/workflow_monitor_page.dart';
@@ -302,133 +303,143 @@ class _NotificationsPageState extends State<NotificationsPage>
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Container(
-      color: c.bgPage,
-      child: SafeArea(
-        bottom: false,
-        child: _isLoading
-            ? Center(child: CircularProgressIndicator(color: c.primary))
-            : Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        'اعلان‌ها',
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          color: c.textStrong,
+    // 🔧 طبق درخواست: سبکِ گلس‌مورفیسم مثلِ داشبورد — پس‌زمینه‌ی ثابت را
+    // پوسته (main_shell) پشتِ کلِ صفحه می‌کشد
+    return BackdropGroup(
+      child: Container(
+        color: Colors.transparent,
+        child: SafeArea(
+          bottom: false,
+          child: _isLoading
+              ? Center(child: CircularProgressIndicator(color: c.primary))
+              : Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          'اعلان‌ها',
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                            color: c.textStrong,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  // جستجو
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                    child: TextField(
-                      cursorWidth: 3,
-                      controller: _searchController,
-                      onChanged: (v) => setState(() => _searchQuery = v),
-                      style: TextStyle(color: c.textStrong, fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: 'جستجو در اعلان‌ها...',
-                        hintStyle: TextStyle(color: c.textMuted, fontSize: 14),
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: c.textMuted,
-                          size: 22,
-                        ),
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: c.textMuted,
-                                  size: 20,
-                                ),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              )
-                            : null,
-                        filled: true,
-                        fillColor: c.surface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: c.primary, width: 1.5),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // فیلتر خوانده‌نشده/همه
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Row(
-                      children: ['همه', 'خوانده‌نشده'].map((f) {
-                        final selected = _readFilter == f;
-                        return Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: GestureDetector(
-                              onTap: () => setState(() => _readFilter = f),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: c.surface,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: selected
-                                        ? c.primary
-                                        : Colors.transparent,
-                                    width: 1.3,
+                    // جستجو
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                      child: TextField(
+                        cursorWidth: 3,
+                        controller: _searchController,
+                        onChanged: (v) => setState(() => _searchQuery = v),
+                        style: TextStyle(color: c.textStrong, fontSize: 15),
+                        decoration: InputDecoration(
+                          hintText: 'جستجو در اعلان‌ها...',
+                          hintStyle: TextStyle(
+                            color: c.textMuted,
+                            fontSize: 14,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: c.textMuted,
+                            size: 22,
+                          ),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    color: c.textMuted,
+                                    size: 20,
                                   ),
-                                ),
-                                child: Text(
-                                  f,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: selected ? c.primary : c.textMuted,
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: glassFieldFill(context),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: glassFieldBorder(context),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: glassFieldBorder(context),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: c.primary,
+                              width: 1.5,
+                            ),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // فیلتر خوانده‌نشده/همه
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: ['همه', 'خوانده‌نشده'].map((f) {
+                          final selected = _readFilter == f;
+                          return Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: GestureDetector(
+                                onTap: () => setState(() => _readFilter = f),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
+                                  decoration: dashGlassDecoration(
+                                    context,
+                                    radius: 12,
+                                    small: true,
+                                    borderColor: selected ? c.primary : null,
+                                  ),
+                                  child: Text(
+                                    f,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: selected ? c.primary : c.textMuted,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  // لیست گروه‌بندی‌شده بر اساس روز
-                  Expanded(
-                    child: RefreshIndicator(
-                      color: c.primary,
-                      onRefresh: _loadNotifications,
-                      child: _filteredNotifications.isEmpty
-                          ? _buildEmpty(c)
-                          : _buildGroupedList(c),
+                    const SizedBox(height: 8),
+                    // لیست گروه‌بندی‌شده بر اساس روز
+                    Expanded(
+                      child: RefreshIndicator(
+                        color: c.primary,
+                        onRefresh: _loadNotifications,
+                        child: _filteredNotifications.isEmpty
+                            ? _buildEmpty(c)
+                            : _buildGroupedList(c),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -546,14 +557,11 @@ class _NotificationsPageState extends State<NotificationsPage>
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isRead
-                ? Colors.transparent
-                : c.primary.withValues(alpha: 0.35),
-          ),
+        // 🔧 طبق درخواست: کارتِ شیشه‌ای؛ خوانده‌نشده با لبه‌ی بنفش
+        decoration: dashGlassDecoration(
+          context,
+          radius: 16,
+          borderColor: isRead ? null : c.primary.withValues(alpha: 0.45),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
