@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/glass.dart';
 import '../../core/utils/persian_number.dart';
 import '../../core/utils/task_search.dart';
 import '../../core/widgets/app_snack.dart';
@@ -179,63 +180,62 @@ class _ChatListPageState extends State<ChatListPage>
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: c.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                child: Text(
-                  (conv['title'] ?? '').toString(),
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: c.textStrong,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => GlassSheet(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text(
+                    (conv['title'] ?? '').toString(),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: c.textStrong,
+                    ),
                   ),
                 ),
-              ),
-              if (!widget.archived)
+                if (!widget.archived)
+                  item(
+                    pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
+                    pinned ? 'برداشتن سنجاق' : 'سنجاق کردن',
+                    () async => ChatApi.togglePinConversation(id),
+                  ),
                 item(
-                  pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
-                  pinned ? 'برداشتن سنجاق' : 'سنجاق کردن',
-                  () async => ChatApi.togglePinConversation(id),
+                  muted ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                  muted ? 'باصدا کردن' : 'بی‌صدا کردن',
+                  () async => ChatApi.toggleMute(id),
                 ),
-              item(
-                muted ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-                muted ? 'باصدا کردن' : 'بی‌صدا کردن',
-                () async => ChatApi.toggleMute(id),
-              ),
-              item(
-                widget.archived
-                    ? Icons.unarchive_outlined
-                    : Icons.archive_outlined,
-                widget.archived ? 'خروج از بایگانی' : 'بایگانی',
-                () => ChatApi.archive(id, !widget.archived),
-              ),
-              isGroup
-                  ? item(Icons.logout_rounded, 'ترک گروه', () async {
-                      if (await _confirm(
-                        'ترک گروه',
-                        'از گروه «${conv['title']}» خارج می‌شوید. ادامه می‌دهید؟',
-                      )) {
-                        await ChatApi.leaveGroup(id);
-                      }
-                    }, danger: true)
-                  : item(Icons.delete_outline_rounded, 'حذف گفتگو', () async {
-                      if (await _confirm(
-                        'حذف گفتگو',
-                        'این گفتگو فقط از فهرست شما حذف می‌شود؛ طرف مقابل همچنان پیام‌ها را می‌بیند. اگر پیام تازه‌ای بیاید، دوباره نمایش داده می‌شود.',
-                      )) {
-                        await ChatApi.deleteConversation(id);
-                      }
-                    }, danger: true),
-            ],
+                item(
+                  widget.archived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                  widget.archived ? 'خروج از بایگانی' : 'بایگانی',
+                  () => ChatApi.archive(id, !widget.archived),
+                ),
+                isGroup
+                    ? item(Icons.logout_rounded, 'ترک گروه', () async {
+                        if (await _confirm(
+                          'ترک گروه',
+                          'از گروه «${conv['title']}» خارج می‌شوید. ادامه می‌دهید؟',
+                        )) {
+                          await ChatApi.leaveGroup(id);
+                        }
+                      }, danger: true)
+                    : item(Icons.delete_outline_rounded, 'حذف گفتگو', () async {
+                        if (await _confirm(
+                          'حذف گفتگو',
+                          'این گفتگو فقط از فهرست شما حذف می‌شود؛ طرف مقابل همچنان پیام‌ها را می‌بیند. اگر پیام تازه‌ای بیاید، دوباره نمایش داده می‌شود.',
+                        )) {
+                          await ChatApi.deleteConversation(id);
+                        }
+                      }, danger: true),
+              ],
+            ),
           ),
         ),
       ),
@@ -272,59 +272,67 @@ class _ChatListPageState extends State<ChatListPage>
     super.build(context);
     final c = AppColors.of(context);
     final items = _visibleItems;
-    return Stack(
-      children: [
-        Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: TextField(
-                cursorWidth: 3,
-                onChanged: (v) => setState(() => _query = v),
-                decoration: InputDecoration(
-                  hintText: 'جستجو در گفتگوها',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  isDense: true,
-                  filled: true,
-                  fillColor: c.surface,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    borderSide: BorderSide.none,
+    // 🔧 طبق درخواست: سبکِ گلس‌مورفیسم مثلِ داشبورد — پس‌زمینه‌ی ثابت را
+    // پوسته (main_shell) می‌کشد؛ در «بایگانی‌شده» خودِ ArchivedChatsPage
+    return BackdropGroup(
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: TextField(
+                  cursorWidth: 3,
+                  onChanged: (v) => setState(() => _query = v),
+                  decoration: InputDecoration(
+                    hintText: 'جستجو در گفتگوها',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    isDense: true,
+                    filled: true,
+                    fillColor: glassFieldFill(context),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide(color: glassFieldBorder(context)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide(color: glassFieldBorder(context)),
+                    ),
                   ),
                 ),
               ),
-            ),
-            _filterTabs(c),
-            Expanded(child: _body(c, items)),
-          ],
-        ),
-        // ✏️ گفتگو / گروهِ جدید — پایین سمتِ چپ، بالای نوارِ پایین (مثلِ تلگرام)
-        if (!widget.archived)
-          Positioned(
-            left: 16,
-            // 🔧 طبق درخواست: درست بالایِ نوارِ پایین با فاصله‌ی کم. لبه‌ی
-            // بالایِ خودِ نوار = ۷۰ (ارتفاع) + ۴ (فاصله‌ی پایین) + نوارِ سیستم؛
-            // navBarFootprint ناحیه‌ی محوشدنِ بالایِ نوار (navFadeAbove) را هم
-            // دارد و دکمه را زیادی بالا می‌برد
-            bottom: 70 + 4 + MediaQuery.viewPaddingOf(context).bottom + 8,
-            // 🔧 طبق درخواست: کوچک‌تر (۵۶ → ۴۶)
-            child: SizedBox(
-              width: 46,
-              height: 46,
-              child: FloatingActionButton(
-                heroTag: 'chat_new',
-                shape:
-                    const CircleBorder(), // دایره، مثلِ تلگرام (پیش‌فرضِ Material 3 مربعِ گوشه‌گرد است)
-                onPressed: _newChat,
-                backgroundColor: c.primary,
-                foregroundColor: Colors.white,
-                tooltip: 'گفتگوی جدید',
-                child: const Icon(Icons.edit_rounded, size: 20),
+              _filterTabs(c),
+              Expanded(child: _body(c, items)),
+            ],
+          ),
+          // ✏️ گفتگو / گروهِ جدید — پایین سمتِ چپ، بالای نوارِ پایین (مثلِ تلگرام)
+          if (!widget.archived)
+            Positioned(
+              left: 16,
+              // 🔧 طبق درخواست: درست بالایِ نوارِ پایین با فاصله‌ی کم. لبه‌ی
+              // بالایِ خودِ نوار = ۷۰ (ارتفاع) + ۴ (فاصله‌ی پایین) + نوارِ سیستم؛
+              // navBarFootprint ناحیه‌ی محوشدنِ بالایِ نوار (navFadeAbove) را هم
+              // دارد و دکمه را زیادی بالا می‌برد
+              bottom: 70 + 4 + MediaQuery.viewPaddingOf(context).bottom + 8,
+              // 🔧 طبق درخواست: کوچک‌تر (۵۶ → ۴۶)
+              child: SizedBox(
+                width: 46,
+                height: 46,
+                child: FloatingActionButton(
+                  heroTag: 'chat_new',
+                  shape:
+                      const CircleBorder(), // دایره، مثلِ تلگرام (پیش‌فرضِ Material 3 مربعِ گوشه‌گرد است)
+                  onPressed: _newChat,
+                  backgroundColor: c.primary,
+                  foregroundColor: Colors.white,
+                  tooltip: 'گفتگوی جدید',
+                  child: const Icon(Icons.edit_rounded, size: 20),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -347,16 +355,14 @@ class _ChatListPageState extends State<ChatListPage>
                 selectedColor: c.primary,
                 // 🔧 طبق درخواست: در نسخه‌ی لایت، تبِ انتخاب‌نشده از پس‌زمینه
                 // متمایز باشد — رنگِ کمی تیره‌تر + سایه‌ی نرم
-                backgroundColor: Theme.of(context).brightness == Brightness.dark
-                    ? c.surface
-                    : c.surfaceContainerHigh,
-                elevation: Theme.of(context).brightness == Brightness.dark
-                    ? 0
-                    : 1.5,
+                // گلس: انتخاب‌نشده نیمه‌شفاف با لبه‌ی روشن
+                backgroundColor: glassFieldFill(context),
+                elevation: 0,
                 pressElevation: 0,
-                shadowColor: Colors.black.withValues(alpha: 0.18),
                 selectedShadowColor: c.primary.withValues(alpha: 0.35),
-                side: BorderSide.none,
+                side: _filter == key
+                    ? BorderSide.none
+                    : BorderSide(color: glassFieldBorder(context)),
                 shape: const StadiumBorder(),
                 labelStyle: TextStyle(
                   fontSize: 12.5,
@@ -423,23 +429,33 @@ class _ChatListPageState extends State<ChatListPage>
         ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.separated(
-        // جای دکمه‌ی شناورِ ✏️ هم بماند تا آخرین گفتگو زیرش نرود
-        padding: EdgeInsets.only(
-          bottom: widget.archived ? 24 : navBarFootprint(context) + 72,
+    // فهرست داخلِ یک پنلِ شیشه‌ای (ردیف‌ها و خط‌هایِ جداکننده مثلِ قبل)
+    return GlassBox(
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      radius: 22,
+      child: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView.separated(
+          // جای دکمه‌ی شناورِ ✏️ هم بماند تا آخرین گفتگو زیرش نرود
+          padding: EdgeInsets.only(
+            bottom: widget.archived ? 24 : navBarFootprint(context) + 72,
+          ),
+          itemCount: items.length + (showArchivedRow ? 1 : 0),
+          separatorBuilder: (_, _) => Divider(
+            height: 1,
+            indent: 82,
+            color: glassIsDark(context)
+                ? Colors.white.withValues(alpha: 0.08)
+                : c.primary.withValues(alpha: 0.08),
+          ),
+          itemBuilder: (_, i) {
+            if (showArchivedRow) {
+              if (i == 0) return _archivedRow(c);
+              return _tile(c, items[i - 1]);
+            }
+            return _tile(c, items[i]);
+          },
         ),
-        itemCount: items.length + (showArchivedRow ? 1 : 0),
-        separatorBuilder: (_, _) =>
-            Divider(height: 1, indent: 82, color: c.borderSoft),
-        itemBuilder: (_, i) {
-          if (showArchivedRow) {
-            if (i == 0) return _archivedRow(c);
-            return _tile(c, items[i - 1]);
-          }
-          return _tile(c, items[i]);
-        },
       ),
     );
   }
@@ -629,18 +645,24 @@ class ArchivedChatsPage extends StatelessWidget {
     final c = AppColors.of(context);
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          title: const Text('بایگانی‌شده'),
-        ),
-        body: ChatListPage(
-          currentTab: _alwaysVisible,
-          tabIndex: 0,
-          archived: true,
-        ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              title: Text('بایگانی‌شده', style: TextStyle(color: c.textStrong)),
+            ),
+            body: ChatListPage(
+              currentTab: _alwaysVisible,
+              tabIndex: 0,
+              archived: true,
+            ),
+          ),
+        ],
       ),
     );
   }

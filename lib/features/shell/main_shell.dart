@@ -50,7 +50,7 @@ class MainShell extends StatefulWidget {
 
   /// 🔧 طبق درخواست: تب‌هایی که سبکِ گلس‌مورفیسم (پس‌زمینه‌ی ثابت + کارت‌هایِ
   /// شیشه‌ای) دارند — صفحه‌به‌صفحه اضافه می‌شوند
-  static const Set<int> glassTabs = {0, 3};
+  static const Set<int> glassTabs = {0, chatTab, 3};
   static const int notificationsTab = 4;
 
   @override
