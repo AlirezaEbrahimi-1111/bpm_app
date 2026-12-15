@@ -386,3 +386,8 @@ class GlassDialog extends StatelessWidget {
     );
   }
 }
+
+/// رنگِ زمینه‌ی صفحه‌های شیشه‌ای (برای محوشدگی‌ها و پرده‌هایی که باید
+/// هم‌رنگِ پس‌زمینه‌ی ثابت باشند)
+Color glassPageColor(BuildContext context) =>
+    glassIsDark(context) ? AppColors.of(context).bgPage : dashBgTop;

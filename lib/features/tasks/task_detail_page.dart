@@ -30,6 +30,7 @@ import '../shell/main_shell.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/refresh/app_refresh.dart';
 import 'widgets/approve_sheet.dart';
+import '../../core/widgets/glass.dart';
 
 class TaskDetailPage extends StatefulWidget {
   final int taskId;
@@ -309,105 +310,104 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     final c = AppColors.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: c.surfaceContainerLow,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 12),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: c.borderSoft,
-              borderRadius: BorderRadius.circular(2),
+      backgroundColor: Colors.transparent,
+      builder: (_) => GlassSheet(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: c.borderSoft,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'انتخاب گروه',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-              color: c.textStrong,
+            const SizedBox(height: 16),
+            Text(
+              'انتخاب گروه',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: c.textStrong,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                ListTile(
-                  leading: Icon(Icons.block, color: c.textMuted, size: 20),
-                  title: Text(
-                    'بدون گروه',
-                    style: TextStyle(color: c.textStrong),
-                  ),
-                  onTap: () {
-                    AppNav.back();
-                    _changeGroup(null);
-                  },
-                ),
-                ..._groups.map((g) {
-                  final color = _parseColor(g['color']);
-                  return ListTile(
-                    leading: Container(
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.block, color: c.textMuted, size: 20),
                     title: Text(
-                      g['name'] ?? '',
+                      'بدون گروه',
                       style: TextStyle(color: c.textStrong),
                     ),
                     onTap: () {
                       AppNav.back();
-                      _changeGroup(g['id']);
+                      _changeGroup(null);
                     },
-                  );
-                }),
-                // 🔧 این میانبر دقیقاً همان شیتِ مدیریتیِ کاملِ گروه‌هاست
-                // (مثلِ منوی کناری) — پس همان دو محورِ نقش+پلن را دارد:
-                // اگر نقش اجازه ندهد، میانبر کاملاً مخفی می‌شود؛ اگر پلن
-                // قفل کند، کم‌رنگ+قفل‌دار می‌ماند
-                if (hasOrgPermission(
-                  ApiClient.currentUser?['role']?.toString(),
-                  OrgPermission.manageTaskGroups,
-                )) ...[
-                  Divider(height: 12, color: c.borderSoft),
-                  PlanGate(
-                    feature: PlanFeature.managementGroups,
-                    label: 'مدیریت گروه‌ها',
-                    child: ListTile(
-                      leading: Icon(
-                        Icons.settings_outlined,
-                        color: c.primary,
-                        size: 20,
+                  ),
+                  ..._groups.map((g) {
+                    final color = _parseColor(g['color']);
+                    return ListTile(
+                      leading: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                       title: Text(
-                        'مدیریت گروه‌ها',
-                        style: TextStyle(color: c.primary),
+                        g['name'] ?? '',
+                        style: TextStyle(color: c.textStrong),
                       ),
                       onTap: () {
                         AppNav.back();
-                        showTaskGroupManagementSheet(
-                          context,
-                          onChanged: _loadGroups,
-                        );
+                        _changeGroup(g['id']);
                       },
+                    );
+                  }),
+                  // 🔧 این میانبر دقیقاً همان شیتِ مدیریتیِ کاملِ گروه‌هاست
+                  // (مثلِ منوی کناری) — پس همان دو محورِ نقش+پلن را دارد:
+                  // اگر نقش اجازه ندهد، میانبر کاملاً مخفی می‌شود؛ اگر پلن
+                  // قفل کند، کم‌رنگ+قفل‌دار می‌ماند
+                  if (hasOrgPermission(
+                    ApiClient.currentUser?['role']?.toString(),
+                    OrgPermission.manageTaskGroups,
+                  )) ...[
+                    Divider(height: 12, color: glassDivider(context)),
+                    PlanGate(
+                      feature: PlanFeature.managementGroups,
+                      label: 'مدیریت گروه‌ها',
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.settings_outlined,
+                          color: c.primary,
+                          size: 20,
+                        ),
+                        title: Text(
+                          'مدیریت گروه‌ها',
+                          style: TextStyle(color: c.primary),
+                        ),
+                        onTap: () {
+                          AppNav.back();
+                          showTaskGroupManagementSheet(
+                            context,
+                            onChanged: _loadGroups,
+                          );
+                        },
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-        ],
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
@@ -695,30 +695,30 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   void _confirmClearDueDate() {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'حذف موعد',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: Text(
-          'موعد این کار حذف شود؟ این کار دیگر موعدی نخواهد داشت.',
-          style: TextStyle(fontSize: 13, color: c.textMuted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'حذف موعد',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
           ),
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _clearDueDate();
-            },
-            child: Text('حذف موعد', style: TextStyle(color: c.danger)),
+          content: Text(
+            'موعد این کار حذف شود؟ این کار دیگر موعدی نخواهد داشت.',
+            style: TextStyle(fontSize: 13, color: c.textMuted),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+            ),
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _clearDueDate();
+              },
+              child: Text('حذف موعد', style: TextStyle(color: c.danger)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1294,39 +1294,39 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     final controller = TextEditingController();
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'افزودن آیتم چک‌لیست',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'افزودن آیتم چک‌لیست',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
+          ),
+          content: TextField(
+            cursorWidth: 3,
+            controller: controller,
+            autofocus: true,
+            textAlign: TextAlign.right,
+            style: TextStyle(color: c.textStrong),
+            decoration: InputDecoration(
+              hintText: 'عنوان آیتم را وارد کنید',
+              hintStyle: TextStyle(color: c.textMuted),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+            ),
+            TextButton(
+              onPressed: () {
+                final title = controller.text.trim();
+                if (title.isEmpty) return;
+                AppNav.back();
+                _addChecklistItem(title);
+              },
+              child: Text('افزودن', style: TextStyle(color: c.primary)),
+            ),
+          ],
         ),
-        content: TextField(
-          cursorWidth: 3,
-          controller: controller,
-          autofocus: true,
-          textAlign: TextAlign.right,
-          style: TextStyle(color: c.textStrong),
-          decoration: InputDecoration(
-            hintText: 'عنوان آیتم را وارد کنید',
-            hintStyle: TextStyle(color: c.textMuted),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-          ),
-          TextButton(
-            onPressed: () {
-              final title = controller.text.trim();
-              if (title.isEmpty) return;
-              AppNav.back();
-              _addChecklistItem(title);
-            },
-            child: Text('افزودن', style: TextStyle(color: c.primary)),
-          ),
-        ],
       ),
     );
   }
@@ -1339,50 +1339,48 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     );
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.dialog),
-        ),
-        title: Text(
-          'توضیحات',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: TextField(
-          cursorWidth: 3,
-          controller: controller,
-          autofocus: true,
-          minLines: 2,
-          maxLines: 5,
-          style: TextStyle(color: c.textStrong),
-          decoration: InputDecoration(
-            hintText: 'توضیحات...',
-            hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-            filled: true,
-            fillColor: c.surfaceContainerLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'توضیحات',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
+          ),
+          content: TextField(
+            cursorWidth: 3,
+            controller: controller,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 5,
+            style: TextStyle(color: c.textStrong),
+            decoration: InputDecoration(
+              hintText: 'توضیحات...',
+              hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+              filled: true,
+              fillColor: glassFieldFill(context),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+            ),
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _editChecklistItem(
+                  item['id'],
+                  (item['title'] ?? '').toString(),
+                  description: controller.text.trim(),
+                );
+              },
+              child: Text('ثبت', style: TextStyle(color: c.primary)),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-          ),
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _editChecklistItem(
-                item['id'],
-                (item['title'] ?? '').toString(),
-                description: controller.text.trim(),
-              );
-            },
-            child: Text('ثبت', style: TextStyle(color: c.primary)),
-          ),
-        ],
       ),
     );
   }
@@ -1409,125 +1407,123 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     Get.dialog(
       StatefulBuilder(
         builder: (dialogCtx, setDialogState) {
-          return AlertDialog(
-            backgroundColor: c.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            title: Text(
-              'ویرایش آیتم چک‌لیست',
-              style: TextStyle(fontSize: 16, color: c.textStrong),
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    cursorWidth: 3,
-                    controller: controller,
-                    autofocus: true,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(color: c.textStrong),
-                    decoration: InputDecoration(
-                      hintText: 'عنوان آیتم را وارد کنید',
-                      hintStyle: TextStyle(color: c.textMuted),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    cursorWidth: 3,
-                    controller: descController,
-                    maxLines: 3,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(color: c.textStrong, fontSize: 14.5),
-                    decoration: InputDecoration(
-                      hintText: 'توضیحات (اختیاری)...',
-                      hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                      filled: true,
-                      fillColor: c.surfaceContainerLow,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
+          return GlassDialog(
+            child: AlertDialog(
+              title: Text(
+                'ویرایش آیتم چک‌لیست',
+                style: TextStyle(fontSize: 16, color: c.textStrong),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      cursorWidth: 3,
+                      controller: controller,
+                      autofocus: true,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(color: c.textStrong),
+                      decoration: InputDecoration(
+                        hintText: 'عنوان آیتم را وارد کنید',
+                        hintStyle: TextStyle(color: c.textMuted),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: () =>
-                        _showChecklistAssigneeSheet(c, (type, value, label) {
-                          setDialogState(() {
-                            assigneeType = type;
-                            assigneeValue = value;
-                            assigneeLabel = label;
-                          });
-                        }),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
+                    const SizedBox(height: 12),
+                    TextField(
+                      cursorWidth: 3,
+                      controller: descController,
+                      maxLines: 3,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(color: c.textStrong, fontSize: 14.5),
+                      decoration: InputDecoration(
+                        hintText: 'توضیحات (اختیاری)...',
+                        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                        filled: true,
+                        fillColor: glassFieldFill(context),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
-                      decoration: BoxDecoration(
-                        color: c.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            assigneeType == 'section'
-                                ? Icons.groups_outlined
-                                : Icons.person_outline_rounded,
-                            size: 18,
-                            color: assigneeLabel != null
-                                ? c.primary
-                                : c.textMuted,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              assigneeLabel ?? 'ارجاع به (اختیاری)',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: assigneeLabel != null
-                                    ? c.primary
-                                    : c.textMuted,
+                    ),
+                    const SizedBox(height: 12),
+                    GestureDetector(
+                      onTap: () =>
+                          _showChecklistAssigneeSheet(c, (type, value, label) {
+                            setDialogState(() {
+                              assigneeType = type;
+                              assigneeValue = value;
+                              assigneeLabel = label;
+                            });
+                          }),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: glassFieldFill(context),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              assigneeType == 'section'
+                                  ? Icons.groups_outlined
+                                  : Icons.person_outline_rounded,
+                              size: 18,
+                              color: assigneeLabel != null
+                                  ? c.primary
+                                  : c.textMuted,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                assigneeLabel ?? 'ارجاع به (اختیاری)',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: assigneeLabel != null
+                                      ? c.primary
+                                      : c.textMuted,
+                                ),
                               ),
                             ),
-                          ),
-                          Icon(
-                            Icons.expand_more_rounded,
-                            size: 16,
-                            color: c.textMuted,
-                          ),
-                        ],
+                            Icon(
+                              Icons.expand_more_rounded,
+                              size: 16,
+                              color: c.textMuted,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              actions: [
+                TextButton(
+                  onPressed: () => AppNav.back(),
+                  child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+                ),
+                TextButton(
+                  onPressed: () {
+                    final title = controller.text.trim();
+                    if (title.isEmpty) return;
+                    AppNav.back();
+                    _editChecklistItem(
+                      item['id'],
+                      title,
+                      description: descController.text.trim(),
+                      assigneeType: assigneeType,
+                      assigneeValue: assigneeValue,
+                    );
+                  },
+                  child: Text('ذخیره', style: TextStyle(color: c.primary)),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => AppNav.back(),
-                child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-              ),
-              TextButton(
-                onPressed: () {
-                  final title = controller.text.trim();
-                  if (title.isEmpty) return;
-                  AppNav.back();
-                  _editChecklistItem(
-                    item['id'],
-                    title,
-                    description: descController.text.trim(),
-                    assigneeType: assigneeType,
-                    assigneeValue: assigneeValue,
-                  );
-                },
-                child: Text('ذخیره', style: TextStyle(color: c.primary)),
-              ),
-            ],
           );
         },
       ),
@@ -1544,14 +1540,13 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: c.surfaceContainerLow,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _ChecklistAssigneeSheet(
-        users: _users,
-        sections: _sections,
-        onSelected: onSelected,
+      backgroundColor: Colors.transparent,
+      builder: (_) => GlassSheet(
+        child: _ChecklistAssigneeSheet(
+          users: _users,
+          sections: _sections,
+          onSelected: onSelected,
+        ),
       ),
     );
   }
@@ -1559,30 +1554,30 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   void _confirmDeleteChecklistItem(Map<String, dynamic> item) {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'حذف آیتم چک‌لیست',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: Text(
-          'آیا از حذف این آیتم مطمئن هستید؟',
-          style: TextStyle(color: c.textMuted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'حذف آیتم چک‌لیست',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
           ),
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _deleteChecklistItem(item['id']);
-            },
-            child: Text('حذف', style: TextStyle(color: c.danger)),
+          content: Text(
+            'آیا از حذف این آیتم مطمئن هستید؟',
+            style: TextStyle(color: c.textMuted),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+            ),
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _deleteChecklistItem(item['id']);
+              },
+              child: Text('حذف', style: TextStyle(color: c.danger)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1814,86 +1809,99 @@ class _TaskDetailPageState extends State<TaskDetailPage>
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) AppNav.back(result: _hasChanges);
       },
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          title: Text(
-            'جزئیات کار',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi,
-              child: Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: c.textStrong,
-                size: 20,
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              title: Text(
+                'جزئیات کار',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi,
+                  child: Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: c.textStrong,
+                    size: 20,
+                  ),
+                ),
+                onPressed: () => AppNav.back(result: _hasChanges),
               ),
             ),
-            onPressed: () => AppNav.back(result: _hasChanges),
-          ),
-        ),
-        body: _isLoading
-            ? Center(child: CircularProgressIndicator(color: c.primary))
-            : _error != null
-            ? _buildError(c)
-            : Column(
-                children: [
-                  if (_isOfflineData) const OfflineBanner(),
-                  // 🔧 رفعِ باگ: نوارِ عملیات زیرِ محتوا بود، پس محتوا لبِ آن قطع
-                  // می‌شد. حالا محتوا زیرِ نوار هم ادامه دارد و همان محوشدنِ
-                  // نوارِ پایینِ بقیه‌ی صفحه‌ها (همان دو عددِ تنظیم) را می‌گیرد
-                  Expanded(
-                    child: Stack(
+            body: BackdropGroup(
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: c.primary))
+                  : _error != null
+                  ? _buildError(c)
+                  : Column(
                       children: [
-                        Positioned.fill(child: _buildContent()),
-                        if (actionBar != null)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            c.bgPage.withValues(alpha: 0),
-                                            c.bgPage.withValues(
-                                              alpha: navFadeStrength,
+                        if (_isOfflineData) const OfflineBanner(),
+                        // 🔧 رفعِ باگ: نوارِ عملیات زیرِ محتوا بود، پس محتوا لبِ آن قطع
+                        // می‌شد. حالا محتوا زیرِ نوار هم ادامه دارد و همان محوشدنِ
+                        // نوارِ پایینِ بقیه‌ی صفحه‌ها (همان دو عددِ تنظیم) را می‌گیرد
+                        Expanded(
+                          child: Stack(
+                            children: [
+                              Positioned.fill(child: _buildContent()),
+                              if (actionBar != null)
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Stack(
+                                    children: [
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: [
+                                                  glassPageColor(
+                                                    context,
+                                                  ).withValues(alpha: 0),
+                                                  glassPageColor(
+                                                    context,
+                                                  ).withValues(
+                                                    alpha: navFadeStrength,
+                                                  ),
+                                                ],
+                                                stops: const [0, 0.6],
+                                              ),
                                             ),
-                                          ],
-                                          stops: const [0, 0.6],
+                                          ),
                                         ),
                                       ),
-                                    ),
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          top: navFadeAbove,
+                                        ),
+                                        child: actionBar,
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    top: navFadeAbove,
-                                  ),
-                                  child: actionBar,
-                                ),
-                              ],
-                            ),
+                            ],
                           ),
+                        ),
                       ],
                     ),
-                  ),
-                ],
-              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2317,7 +2325,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
       context: context,
       barrierDismissible: true,
       barrierLabel: 'بستن',
-      barrierColor: c.bgPage.withValues(alpha: 0.88),
+      barrierColor: glassPageColor(context).withValues(alpha: 0.88),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (ctx, anim, _) {
         Widget item(int i) {
@@ -2452,128 +2460,131 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     final c = AppColors.of(context);
     Get.dialog(
       StatefulBuilder(
-        builder: (ctx, setDialogState) => Dialog(
-          backgroundColor: c.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0E7490).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        color: Color(0xFF0E7490),
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'درج توضیح',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: c.textStrong,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'توضیحات تکمیلی',
-                  style: TextStyle(fontSize: 13, color: c.textMuted),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  cursorWidth: 3,
-                  controller: notesController,
-                  maxLines: 3,
-                  style: TextStyle(color: c.textStrong),
-                  decoration: InputDecoration(
-                    hintText: 'توضیحات خود را وارد کنید...',
-                    hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                    filled: true,
-                    fillColor: c.surfaceContainerLow,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                // 🔧 پیوستِ فایل (اختیاری) — از همان آپلودرِ موجودِ کار
-                // استفاده می‌شود (مستقل از ذخیره‌ی خودِ یادداشت)
-                TextButton.icon(
-                  onPressed: _isUploading
-                      ? null
-                      : () async {
-                          await _pickAndUploadFile();
-                          setDialogState(() {});
-                        },
-                  icon: Icon(
-                    Icons.attach_file_rounded,
-                    size: 18,
-                    color: c.primary,
-                  ),
-                  label: Text(
-                    _isUploading ? 'در حال آپلود...' : 'پیوست فایل (اختیاری)',
-                    style: TextStyle(color: c.primary, fontSize: 12.5),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        onPressed: () => AppNav.back(),
-                        child: Text(
-                          'انصراف',
-                          style: TextStyle(color: c.textMuted),
+        builder: (ctx, setDialogState) => GlassDialog(
+          child: Dialog(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(
+                            0xFF0E7490,
+                          ).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          color: Color(0xFF0E7490),
+                          size: 22,
                         ),
                       ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'درج توضیح',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: c.textStrong,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'توضیحات تکمیلی',
+                    style: TextStyle(fontSize: 13, color: c.textMuted),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    cursorWidth: 3,
+                    controller: notesController,
+                    maxLines: 3,
+                    style: TextStyle(color: c.textStrong),
+                    decoration: InputDecoration(
+                      hintText: 'توضیحات خود را وارد کنید...',
+                      hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                      filled: true,
+                      fillColor: glassFieldFill(context),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          final notes = notesController.text.trim();
-                          if (notes.isEmpty) {
-                            AppSnack.error('خطا', 'لطفا توضیحات را وارد کنید');
-                            return;
-                          }
-                          AppNav.back();
-                          _updateStatus(status, notes: notes);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0E7490),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.button,
-                            ),
+                  ),
+                  const SizedBox(height: 10),
+                  // 🔧 پیوستِ فایل (اختیاری) — از همان آپلودرِ موجودِ کار
+                  // استفاده می‌شود (مستقل از ذخیره‌ی خودِ یادداشت)
+                  TextButton.icon(
+                    onPressed: _isUploading
+                        ? null
+                        : () async {
+                            await _pickAndUploadFile();
+                            setDialogState(() {});
+                          },
+                    icon: Icon(
+                      Icons.attach_file_rounded,
+                      size: 18,
+                      color: c.primary,
+                    ),
+                    label: Text(
+                      _isUploading ? 'در حال آپلود...' : 'پیوست فایل (اختیاری)',
+                      style: TextStyle(color: c.primary, fontSize: 12.5),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => AppNav.back(),
+                          child: Text(
+                            'انصراف',
+                            style: TextStyle(color: c.textMuted),
                           ),
                         ),
-                        child: const Text('درج توضیح'),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            final notes = notesController.text.trim();
+                            if (notes.isEmpty) {
+                              AppSnack.error(
+                                'خطا',
+                                'لطفا توضیحات را وارد کنید',
+                              );
+                              return;
+                            }
+                            AppNav.back();
+                            _updateStatus(status, notes: notes);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0E7490),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.button,
+                              ),
+                            ),
+                          ),
+                          child: const Text('درج توضیح'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -2597,7 +2608,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
-        color: c.surface,
+        color: glassFieldFill(context),
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
@@ -3236,7 +3247,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         withDividers.add(
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Divider(height: 1, color: c.borderSoft),
+            child: Divider(height: 1, color: glassDivider(context)),
           ),
         );
       }
@@ -3246,11 +3257,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.borderSoft),
-      ),
+      decoration: dashGlassDecoration(context, radius: 16),
       child: Column(children: withDividers),
     );
   }
@@ -3369,285 +3376,307 @@ class _TaskDetailPageState extends State<TaskDetailPage>
             constraints: BoxConstraints(
               maxHeight: MediaQuery.of(ctx).size.height * 0.85,
             ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: c.surfaceContainerLow,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
+            child: GlassSheet(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.transparent,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
                 ),
-              ),
-              // 🔧 رفعِ باگِ «تا بالای صفحه می‌رود»: Get.bottomSheet خودش
-              // (مستقل از isScrollControlled) همیشه دورِ کل محتوا یک
-              // Padding(bottom: viewInsets.bottom) می‌کشد؛ اضافه‌کردنِ
-              // دوباره‌اش اینجا فاصله را دوبرابر و شیت را تا نزدیکیِ
-              // بالای صفحه هل می‌داد
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 12),
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.borderSoft,
-                      borderRadius: BorderRadius.circular(2),
+                // 🔧 رفعِ باگِ «تا بالای صفحه می‌رود»: Get.bottomSheet خودش
+                // (مستقل از isScrollControlled) همیشه دورِ کل محتوا یک
+                // Padding(bottom: viewInsets.bottom) می‌کشد؛ اضافه‌کردنِ
+                // دوباره‌اش اینجا فاصله را دوبرابر و شیت را تا نزدیکیِ
+                // بالای صفحه هل می‌داد
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: c.borderSoft,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'ارجاع کار',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: c.textStrong,
+                    const SizedBox(height: 16),
+                    Text(
+                      'ارجاع کار',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: c.textStrong,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                  // فیلد جستجو — طبق درخواست پررنگ‌تر از قبل (نه خاکستریِ کم‌رنگ)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextField(
-                      cursorWidth: 3,
-                      controller: searchController,
-                      autofocus: false,
-                      onChanged: (v) => setSheetState(() => searchQuery = v),
-                      style: TextStyle(color: c.textStrong, fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: 'جستجوی نام یا شماره...',
-                        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: c.textMuted,
-                          size: 20,
-                        ),
-                        suffixIcon: searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: c.textMuted,
-                                  size: 18,
-                                ),
-                                onPressed: () => setSheetState(() {
-                                  searchController.clear();
-                                  searchQuery = '';
-                                }),
-                              )
-                            : null,
-                        filled: true,
-                        fillColor: c.surface,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: c.primary, width: 1.5),
+                    // فیلد جستجو — طبق درخواست پررنگ‌تر از قبل (نه خاکستریِ کم‌رنگ)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextField(
+                        cursorWidth: 3,
+                        controller: searchController,
+                        autofocus: false,
+                        onChanged: (v) => setSheetState(() => searchQuery = v),
+                        style: TextStyle(color: c.textStrong, fontSize: 15),
+                        decoration: InputDecoration(
+                          hintText: 'جستجوی نام یا شماره...',
+                          hintStyle: TextStyle(
+                            color: c.textMuted,
+                            fontSize: 13,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: c.textMuted,
+                            size: 20,
+                          ),
+                          suffixIcon: searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    color: c.textMuted,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => setSheetState(() {
+                                    searchController.clear();
+                                    searchQuery = '';
+                                  }),
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: glassFieldFill(context),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: glassFieldBorder(context),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: glassFieldBorder(context),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: c.primary,
+                              width: 1.5,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 8),
 
-                  // لیست کاربران — حالا داخلِ یک Expandedِ واقعاً
-                  // محدودشده اسکرول می‌شود (نه شیتِ کل)
-                  Expanded(
-                    child: filteredUsers.isEmpty
-                        ? Center(
-                            child: Text(
-                              'نتیجه‌ای یافت نشد',
-                              style: TextStyle(
-                                color: c.textMuted,
-                                fontSize: 13,
+                    // لیست کاربران — حالا داخلِ یک Expandedِ واقعاً
+                    // محدودشده اسکرول می‌شود (نه شیتِ کل)
+                    Expanded(
+                      child: filteredUsers.isEmpty
+                          ? Center(
+                              child: Text(
+                                'نتیجه‌ای یافت نشد',
+                                style: TextStyle(
+                                  color: c.textMuted,
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
-                          )
-                        : ListView(
-                            children: filteredUsers.map((u) {
-                              final display = userDisplay(u);
-                              final selected = selectedUserId == u['id'];
-                              return ListTile(
-                                leading: CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: selected
-                                      ? c.primary
-                                      : c.primary.withValues(alpha: 0.12),
-                                  child: Text(
-                                    display.toString().isNotEmpty
-                                        ? display.toString()[0]
-                                        : '?',
-                                    style: TextStyle(
-                                      color: selected
-                                          ? Colors.white
-                                          : c.primary,
-                                      fontSize: 13,
+                            )
+                          : ListView(
+                              children: filteredUsers.map((u) {
+                                final display = userDisplay(u);
+                                final selected = selectedUserId == u['id'];
+                                return ListTile(
+                                  leading: CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: selected
+                                        ? c.primary
+                                        : c.primary.withValues(alpha: 0.12),
+                                    child: Text(
+                                      display.toString().isNotEmpty
+                                          ? display.toString()[0]
+                                          : '?',
+                                      style: TextStyle(
+                                        color: selected
+                                            ? Colors.white
+                                            : c.primary,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                title: Text(
-                                  display,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: c.textStrong,
+                                  title: Text(
+                                    display,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: c.textStrong,
+                                    ),
                                   ),
-                                ),
-                                trailing: selected
-                                    ? Icon(Icons.check_circle, color: c.primary)
-                                    : null,
-                                onTap: () => setSheetState(() {
-                                  selectedUserId = u['id'];
-                                  selectedUserName = display;
-                                }),
-                              );
-                            }).toList(),
-                          ),
-                  ),
-
-                  // توضیح
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: TextField(
-                      cursorWidth: 3,
-                      controller: notesController,
-                      // 🔧 رفعِ باگ: توضیحِ ارجاع چندخطی — قبلاً تک‌خطی بود و Enter خطِ جدید نمی‌ساخت
-                      minLines: 1,
-                      maxLines: 4,
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      style: TextStyle(color: c.textStrong, fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: 'توضیح (اختیاری)...',
-                        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                        filled: true,
-                        fillColor: c.surface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                      ),
+                                  trailing: selected
+                                      ? Icon(
+                                          Icons.check_circle,
+                                          color: c.primary,
+                                        )
+                                      : null,
+                                  onTap: () => setSheetState(() {
+                                    selectedUserId = u['id'];
+                                    selectedUserName = display;
+                                  }),
+                                );
+                              }).toList(),
+                            ),
                     ),
-                  ),
 
-                  // 🔧 طبق درخواست: عیناً طبقِ نسخه‌ی وب — اگر کار هنوز
-                  // موعدی نداشته، چون دارد به کسِ دیگری ارجاع می‌شود،
-                  // تعیینِ موعد الزامی می‌شود
-                  if (needsDueDate)
+                    // توضیح
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () async {
-                          final picked = await showCustomPersianDatePicker(
-                            ctx,
-                            initialDate: delegateDueDate,
-                          );
-                          if (picked != null) {
-                            setSheetState(() => delegateDueDate = picked);
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: TextField(
+                        cursorWidth: 3,
+                        controller: notesController,
+                        // 🔧 رفعِ باگ: توضیحِ ارجاع چندخطی — قبلاً تک‌خطی بود و Enter خطِ جدید نمی‌ساخت
+                        minLines: 1,
+                        maxLines: 4,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        style: TextStyle(color: c.textStrong, fontSize: 15),
+                        decoration: InputDecoration(
+                          hintText: 'توضیح (اختیاری)...',
+                          hintStyle: TextStyle(
+                            color: c.textMuted,
+                            fontSize: 13,
+                          ),
+                          filled: true,
+                          fillColor: glassFieldFill(context),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: glassFieldBorder(context),
+                            ),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,
                           ),
-                          decoration: BoxDecoration(
-                            color: c.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: delegateDueDate == null
-                                  ? c.danger.withValues(alpha: 0.6)
-                                  : c.borderSoft,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.calendar_today_outlined,
-                                size: 18,
-                                color: delegateDueDate == null
-                                    ? c.danger
-                                    : c.textMuted,
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                delegateDueDate != null
-                                    ? _toShamsi(
-                                        delegateDueDate!.toIso8601String(),
-                                      )
-                                    : 'موعد انجام (الزامی)',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  color: delegateDueDate == null
-                                      ? c.danger
-                                      : c.textStrong,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                     ),
 
-                  // دکمه ارجاع — طبق درخواست، دیگر پشتِ دکمه‌های
-                  // ناوبریِ گوشی نمی‌رود
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      12,
-                      16,
-                      12 + MediaQuery.of(ctx).padding.bottom,
-                    ),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed:
-                            (selectedUserId == null ||
-                                (needsDueDate && delegateDueDate == null))
-                            ? null
-                            : () {
-                                AppNav.back();
-                                _delegateTask(
-                                  selectedUserId!,
-                                  notes: notesController.text.trim(),
-                                  dueDate: delegateDueDate,
-                                );
-                              },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: c.primary,
-                          disabledBackgroundColor: c.primary.withValues(
-                            alpha: 0.35,
-                          ),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.button,
+                    // 🔧 طبق درخواست: عیناً طبقِ نسخه‌ی وب — اگر کار هنوز
+                    // موعدی نداشته، چون دارد به کسِ دیگری ارجاع می‌شود،
+                    // تعیینِ موعد الزامی می‌شود
+                    if (needsDueDate)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () async {
+                            final picked = await showCustomPersianDatePicker(
+                              ctx,
+                              initialDate: delegateDueDate,
+                            );
+                            if (picked != null) {
+                              setSheetState(() => delegateDueDate = picked);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: glassFieldFill(context),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: delegateDueDate == null
+                                    ? c.danger.withValues(alpha: 0.6)
+                                    : c.borderSoft,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 18,
+                                  color: delegateDueDate == null
+                                      ? c.danger
+                                      : c.textMuted,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  delegateDueDate != null
+                                      ? _toShamsi(
+                                          delegateDueDate!.toIso8601String(),
+                                        )
+                                      : 'موعد انجام (الزامی)',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: delegateDueDate == null
+                                        ? c.danger
+                                        : c.textStrong,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        child: Text(
-                          selectedUserName == null
-                              ? 'یک نفر را انتخاب کنید'
-                              : 'ارجاع به $selectedUserName',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
+                      ),
+
+                    // دکمه ارجاع — طبق درخواست، دیگر پشتِ دکمه‌های
+                    // ناوبریِ گوشی نمی‌رود
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        12,
+                        16,
+                        12 + MediaQuery.of(ctx).padding.bottom,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton(
+                          onPressed:
+                              (selectedUserId == null ||
+                                  (needsDueDate && delegateDueDate == null))
+                              ? null
+                              : () {
+                                  AppNav.back();
+                                  _delegateTask(
+                                    selectedUserId!,
+                                    notes: notesController.text.trim(),
+                                    dueDate: delegateDueDate,
+                                  );
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: c.primary,
+                            disabledBackgroundColor: c.primary.withValues(
+                              alpha: 0.35,
+                            ),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.button,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            selectedUserName == null
+                                ? 'یک نفر را انتخاب کنید'
+                                : 'ارجاع به $selectedUserName',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -3682,104 +3711,106 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     final messageController = TextEditingController();
     final c = AppColors.of(context);
     Get.dialog(
-      Dialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: c.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
+      GlassDialog(
+        child: Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: c.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.notifications_active_outlined,
+                        color: c.primary,
+                        size: 22,
+                      ),
                     ),
-                    child: Icon(
-                      Icons.notifications_active_outlined,
-                      color: c.primary,
-                      size: 22,
+                    const SizedBox(width: 12),
+                    Text(
+                      'ارسال یادآوری',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: c.textStrong,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'ارسال یادآوری',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: c.textStrong,
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'متن یادآوری',
+                  style: TextStyle(fontSize: 13, color: c.textMuted),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  cursorWidth: 3,
+                  controller: messageController,
+                  maxLines: 3,
+                  style: TextStyle(color: c.textStrong),
+                  decoration: InputDecoration(
+                    hintText: 'مثلا: لطفا این کار را در اولویت قرار دهید...',
+                    hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                    filled: true,
+                    fillColor: glassFieldFill(context),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'متن یادآوری',
-                style: TextStyle(fontSize: 13, color: c.textMuted),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                cursorWidth: 3,
-                controller: messageController,
-                maxLines: 3,
-                style: TextStyle(color: c.textStrong),
-                decoration: InputDecoration(
-                  hintText: 'مثلا: لطفا این کار را در اولویت قرار دهید...',
-                  hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                  filled: true,
-                  fillColor: c.surfaceContainerLow,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => AppNav.back(),
-                      child: Text(
-                        'انصراف',
-                        style: TextStyle(color: c.textMuted),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        final msg = messageController.text.trim();
-                        if (msg.isEmpty) {
-                          AppSnack.error('خطا', 'متن یادآوری الزامی است');
-                          return;
-                        }
-                        AppNav.back();
-                        _sendReminder(msg);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: c.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.button),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => AppNav.back(),
+                        child: Text(
+                          'انصراف',
+                          style: TextStyle(color: c.textMuted),
                         ),
                       ),
-                      child: const Text('ارسال'),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          final msg = messageController.text.trim();
+                          if (msg.isEmpty) {
+                            AppSnack.error('خطا', 'متن یادآوری الزامی است');
+                            return;
+                          }
+                          AppNav.back();
+                          _sendReminder(msg);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: c.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.button,
+                            ),
+                          ),
+                        ),
+                        child: const Text('ارسال'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -3809,129 +3840,128 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     final c = AppColors.of(context);
     Get.dialog(
       StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: c.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          // 🔧 طبق درخواست: عنوانِ «درخواست تمدید موعد انجام» و زیرش موعدِ فعلی
-          title: Text(
-            setNew ? 'تعیین موعد' : 'درخواست تمدید موعد انجام',
-            style: TextStyle(fontSize: 16, color: c.textStrong),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!setNew) ...[
-                Row(
-                  children: [
-                    Text(
-                      'موعد فعلی: ',
-                      style: TextStyle(fontSize: 13, color: c.textMuted),
-                    ),
-                    Text(
-                      _toShamsi(
-                        (_task?['due_date'] ?? _task?['deadline'])?.toString(),
-                      ),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: c.textStrong,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-              ],
-              GestureDetector(
-                onTap: () async {
-                  final picked = await showCustomPersianDatePicker(
-                    ctx,
-                    initialDate: selectedDate ?? firstDay.toDateTime(),
-                    firstDate: firstDay,
-                    pickOnTap: true,
-                  );
-                  if (picked != null)
-                    setDialogState(() => selectedDate = picked);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
+        builder: (ctx, setDialogState) => GlassDialog(
+          child: AlertDialog(
+            // 🔧 طبق درخواست: عنوانِ «درخواست تمدید موعد انجام» و زیرش موعدِ فعلی
+            title: Text(
+              setNew ? 'تعیین موعد' : 'درخواست تمدید موعد انجام',
+              style: TextStyle(fontSize: 16, color: c.textStrong),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!setNew) ...[
+                  Row(
                     children: [
-                      Icon(
-                        Icons.calendar_month_outlined,
-                        size: 18,
-                        color: c.textMuted,
-                      ),
-                      const SizedBox(width: 8),
                       Text(
-                        selectedDate == null
-                            ? (setNew
-                                  ? 'موعد را انتخاب کنید'
-                                  : 'موعد جدید را انتخاب کنید')
-                            : _toShamsi(selectedDate!.toIso8601String()),
+                        'موعد فعلی: ',
+                        style: TextStyle(fontSize: 13, color: c.textMuted),
+                      ),
+                      Text(
+                        _toShamsi(
+                          (_task?['due_date'] ?? _task?['deadline'])
+                              ?.toString(),
+                        ),
                         style: TextStyle(
                           fontSize: 13,
-                          color: selectedDate == null
-                              ? c.textMuted
-                              : c.textStrong,
+                          fontWeight: FontWeight.w600,
+                          color: c.textStrong,
                         ),
                       ),
                     ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                cursorWidth: 3,
-                controller: reasonController,
-                maxLines: 3,
-                style: TextStyle(color: c.textStrong),
-                decoration: InputDecoration(
-                  hintText: setNew
-                      ? 'توضیح (الزامی)...'
-                      : 'دلیل درخواست تمدید (الزامی)...',
-                  hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                  filled: true,
-                  fillColor: c.surfaceContainerLow,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
+                  const SizedBox(height: 12),
+                ],
+                GestureDetector(
+                  onTap: () async {
+                    final picked = await showCustomPersianDatePicker(
+                      ctx,
+                      initialDate: selectedDate ?? firstDay.toDateTime(),
+                      firstDate: firstDay,
+                      pickOnTap: true,
+                    );
+                    if (picked != null)
+                      setDialogState(() => selectedDate = picked);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: glassFieldFill(context),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_month_outlined,
+                          size: 18,
+                          color: c.textMuted,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          selectedDate == null
+                              ? (setNew
+                                    ? 'موعد را انتخاب کنید'
+                                    : 'موعد جدید را انتخاب کنید')
+                              : _toShamsi(selectedDate!.toIso8601String()),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: selectedDate == null
+                                ? c.textMuted
+                                : c.textStrong,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                TextField(
+                  cursorWidth: 3,
+                  controller: reasonController,
+                  maxLines: 3,
+                  style: TextStyle(color: c.textStrong),
+                  decoration: InputDecoration(
+                    hintText: setNew
+                        ? 'توضیح (الزامی)...'
+                        : 'دلیل درخواست تمدید (الزامی)...',
+                    hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                    filled: true,
+                    fillColor: glassFieldFill(context),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => AppNav.back(),
+                child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+              ),
+              TextButton(
+                onPressed: () {
+                  if (selectedDate == null) {
+                    AppSnack.error('خطا', 'موعد جدید را انتخاب کنید');
+                    return;
+                  }
+                  final reason = reasonController.text.trim();
+                  if (reason.isEmpty) {
+                    AppSnack.error('خطا', 'دلیل درخواست الزامی است');
+                    return;
+                  }
+                  AppNav.back();
+                  _requestDeadlineExtension(selectedDate!, reason);
+                },
+                child: Text('تأیید', style: TextStyle(color: c.primary)),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => AppNav.back(),
-              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-            ),
-            TextButton(
-              onPressed: () {
-                if (selectedDate == null) {
-                  AppSnack.error('خطا', 'موعد جدید را انتخاب کنید');
-                  return;
-                }
-                final reason = reasonController.text.trim();
-                if (reason.isEmpty) {
-                  AppSnack.error('خطا', 'دلیل درخواست الزامی است');
-                  return;
-                }
-                AppNav.back();
-                _requestDeadlineExtension(selectedDate!, reason);
-              },
-              child: Text('تأیید', style: TextStyle(color: c.primary)),
-            ),
-          ],
         ),
       ),
     );
@@ -3940,53 +3970,53 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   void _showDeadlineReviewDialog(Map<String, dynamic> request) {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'بررسی درخواست تمدید موعد',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _reviewInfoRow(
-              'درخواست‌دهنده',
-              request['requester_name']?.toString() ?? '',
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'بررسی درخواست تمدید موعد',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _reviewInfoRow(
+                'درخواست‌دهنده',
+                request['requester_name']?.toString() ?? '',
+              ),
+              _reviewInfoRow(
+                'موعد فعلی',
+                request['current_deadline_jalali']?.toString() ?? '',
+              ),
+              _reviewInfoRow(
+                'موعد پیشنهادی',
+                request['requested_new_deadline_jalali']?.toString() ?? '',
+              ),
+              _reviewInfoRow('دلیل', request['reason']?.toString() ?? ''),
+            ],
+          ),
+          actions: [
+            // 🔧 طبق درخواست: جایِ «تأیید» و «رد» جابه‌جا شد
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _approveDeadlineRequest(request['id']);
+              },
+              child: Text('تأیید', style: TextStyle(color: c.success)),
             ),
-            _reviewInfoRow(
-              'موعد فعلی',
-              request['current_deadline_jalali']?.toString() ?? '',
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _showRejectionReasonDialog(
+                  title: 'رد درخواست تمدید موعد',
+                  onSubmit: (reason) =>
+                      _rejectDeadlineRequest(request['id'], reason),
+                );
+              },
+              child: Text('رد', style: TextStyle(color: c.danger)),
             ),
-            _reviewInfoRow(
-              'موعد پیشنهادی',
-              request['requested_new_deadline_jalali']?.toString() ?? '',
-            ),
-            _reviewInfoRow('دلیل', request['reason']?.toString() ?? ''),
           ],
         ),
-        actions: [
-          // 🔧 طبق درخواست: جایِ «تأیید» و «رد» جابه‌جا شد
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _approveDeadlineRequest(request['id']);
-            },
-            child: Text('تأیید', style: TextStyle(color: c.success)),
-          ),
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _showRejectionReasonDialog(
-                title: 'رد درخواست تمدید موعد',
-                onSubmit: (reason) =>
-                    _rejectDeadlineRequest(request['id'], reason),
-              );
-            },
-            child: Text('رد', style: TextStyle(color: c.danger)),
-          ),
-        ],
       ),
     );
   }
@@ -3995,42 +4025,42 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     final reasonController = TextEditingController();
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'درخواست رفع تأخیر دوره‌ای',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: TextField(
-          cursorWidth: 3,
-          controller: reasonController,
-          maxLines: 3,
-          style: TextStyle(color: c.textStrong),
-          decoration: InputDecoration(
-            hintText: 'دلیل درخواست (اختیاری)...',
-            hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-            filled: true,
-            fillColor: c.surfaceContainerLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'درخواست رفع تأخیر دوره‌ای',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
+          ),
+          content: TextField(
+            cursorWidth: 3,
+            controller: reasonController,
+            maxLines: 3,
+            style: TextStyle(color: c.textStrong),
+            decoration: InputDecoration(
+              hintText: 'دلیل درخواست (اختیاری)...',
+              hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+              filled: true,
+              fillColor: glassFieldFill(context),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+            ),
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _requestOverdueClear(reasonController.text.trim());
+              },
+              child: Text('ارسال درخواست', style: TextStyle(color: c.primary)),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-          ),
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _requestOverdueClear(reasonController.text.trim());
-            },
-            child: Text('ارسال درخواست', style: TextStyle(color: c.primary)),
-          ),
-        ],
       ),
     );
   }
@@ -4038,49 +4068,49 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   void _showOverdueClearReviewDialog(Map<String, dynamic> request) {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'بررسی درخواست رفع تأخیر',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _reviewInfoRow(
-              'درخواست‌دهنده',
-              request['requester_name']?.toString() ?? '',
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'بررسی درخواست رفع تأخیر',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _reviewInfoRow(
+                'درخواست‌دهنده',
+                request['requester_name']?.toString() ?? '',
+              ),
+              _reviewInfoRow(
+                'تعداد دوره‌های معوقه',
+                toPersianDigits(request['periods_count']?.toString() ?? '0'),
+              ),
+              if ((request['reason'] ?? '').toString().isNotEmpty)
+                _reviewInfoRow('دلیل', request['reason'].toString()),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _showRejectionReasonDialog(
+                  title: 'رد درخواست رفع تأخیر',
+                  onSubmit: (reason) =>
+                      _rejectOverdueClear(request['id'], reason),
+                );
+              },
+              child: Text('رد', style: TextStyle(color: c.danger)),
             ),
-            _reviewInfoRow(
-              'تعداد دوره‌های معوقه',
-              toPersianDigits(request['periods_count']?.toString() ?? '0'),
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _approveOverdueClear(request['id']);
+              },
+              child: Text('تأیید', style: TextStyle(color: c.success)),
             ),
-            if ((request['reason'] ?? '').toString().isNotEmpty)
-              _reviewInfoRow('دلیل', request['reason'].toString()),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _showRejectionReasonDialog(
-                title: 'رد درخواست رفع تأخیر',
-                onSubmit: (reason) =>
-                    _rejectOverdueClear(request['id'], reason),
-              );
-            },
-            child: Text('رد', style: TextStyle(color: c.danger)),
-          ),
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _approveOverdueClear(request['id']);
-            },
-            child: Text('تأیید', style: TextStyle(color: c.success)),
-          ),
-        ],
       ),
     );
   }
@@ -4092,148 +4122,152 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     final c = AppColors.of(context);
     Get.dialog(
       StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: c.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            directApply ? 'تمدید دوره' : 'درخواست تمدید دوره',
-            style: TextStyle(fontSize: 16, color: c.textStrong),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                onTap: () async {
-                  final picked = await showCustomPersianDatePicker(
-                    ctx,
-                    initialDate: newStart ?? DateTime.now(),
-                    firstDate: Jalali.now(),
-                  );
-                  if (picked != null) setDialogState(() => newStart = picked);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: c.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.event_outlined, size: 18, color: c.textMuted),
-                      const SizedBox(width: 8),
-                      Text(
-                        newStart == null
-                            ? 'تاریخ شروع دوره‌ی جدید'
-                            : _toShamsi(newStart!.toIso8601String()),
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: newStart == null ? c.textMuted : c.textStrong,
+        builder: (ctx, setDialogState) => GlassDialog(
+          child: AlertDialog(
+            title: Text(
+              directApply ? 'تمدید دوره' : 'درخواست تمدید دوره',
+              style: TextStyle(fontSize: 16, color: c.textStrong),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: () async {
+                    final picked = await showCustomPersianDatePicker(
+                      ctx,
+                      initialDate: newStart ?? DateTime.now(),
+                      firstDate: Jalali.now(),
+                    );
+                    if (picked != null) setDialogState(() => newStart = picked);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: glassFieldFill(context),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.event_outlined,
+                          size: 18,
+                          color: c.textMuted,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Text(
+                          newStart == null
+                              ? 'تاریخ شروع دوره‌ی جدید'
+                              : _toShamsi(newStart!.toIso8601String()),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: newStart == null
+                                ? c.textMuted
+                                : c.textStrong,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              GestureDetector(
-                onTap: () async {
-                  final picked = await showCustomPersianDatePicker(
-                    ctx,
-                    initialDate: newEnd ?? newStart ?? DateTime.now(),
-                    firstDate: Jalali.now(),
-                  );
-                  if (picked != null) setDialogState(() => newEnd = picked);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.event_busy_outlined,
-                        size: 18,
-                        color: c.textMuted,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        newEnd == null
-                            ? 'تاریخ پایان (اختیاری)'
-                            : _toShamsi(newEnd!.toIso8601String()),
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: newEnd == null ? c.textMuted : c.textStrong,
+                GestureDetector(
+                  onTap: () async {
+                    final picked = await showCustomPersianDatePicker(
+                      ctx,
+                      initialDate: newEnd ?? newStart ?? DateTime.now(),
+                      firstDate: Jalali.now(),
+                    );
+                    if (picked != null) setDialogState(() => newEnd = picked);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: glassFieldFill(context),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.event_busy_outlined,
+                          size: 18,
+                          color: c.textMuted,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Text(
+                          newEnd == null
+                              ? 'تاریخ پایان (اختیاری)'
+                              : _toShamsi(newEnd!.toIso8601String()),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: newEnd == null ? c.textMuted : c.textStrong,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                cursorWidth: 3,
-                controller: reasonController,
-                maxLines: 2,
-                style: TextStyle(color: c.textStrong),
-                decoration: InputDecoration(
-                  hintText: 'دلیل (اختیاری)...',
-                  hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                  filled: true,
-                  fillColor: c.surfaceContainerLow,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
+                const SizedBox(height: 10),
+                TextField(
+                  cursorWidth: 3,
+                  controller: reasonController,
+                  maxLines: 2,
+                  style: TextStyle(color: c.textStrong),
+                  decoration: InputDecoration(
+                    hintText: 'دلیل (اختیاری)...',
+                    hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                    filled: true,
+                    fillColor: glassFieldFill(context),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => AppNav.back(),
+                child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+              ),
+              TextButton(
+                onPressed: () {
+                  if (newStart == null) {
+                    AppSnack.error(
+                      'خطا',
+                      'تاریخ شروع دوره‌ی جدید را انتخاب کنید',
+                    );
+                    return;
+                  }
+                  AppNav.back();
+                  if (directApply) {
+                    _applyRenewalDirect(
+                      newStart!,
+                      newEnd,
+                      reasonController.text.trim(),
+                    );
+                  } else {
+                    _requestRenewal(
+                      newStart!,
+                      newEnd,
+                      reasonController.text.trim(),
+                    );
+                  }
+                },
+                child: Text(
+                  directApply ? 'تمدید' : 'ارسال درخواست',
+                  style: TextStyle(color: c.primary),
                 ),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => AppNav.back(),
-              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-            ),
-            TextButton(
-              onPressed: () {
-                if (newStart == null) {
-                  AppSnack.error(
-                    'خطا',
-                    'تاریخ شروع دوره‌ی جدید را انتخاب کنید',
-                  );
-                  return;
-                }
-                AppNav.back();
-                if (directApply) {
-                  _applyRenewalDirect(
-                    newStart!,
-                    newEnd,
-                    reasonController.text.trim(),
-                  );
-                } else {
-                  _requestRenewal(
-                    newStart!,
-                    newEnd,
-                    reasonController.text.trim(),
-                  );
-                }
-              },
-              child: Text(
-                directApply ? 'تمدید' : 'ارسال درخواست',
-                style: TextStyle(color: c.primary),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -4242,55 +4276,55 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   void _showRenewalReviewDialog(Map<String, dynamic> request) {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'بررسی درخواست تمدید دوره',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _reviewInfoRow(
-              'درخواست‌دهنده',
-              request['requester_name']?.toString() ?? '',
-            ),
-            _reviewInfoRow(
-              'شروع جدید',
-              toPersianDigits(request['new_start_date']?.toString() ?? ''),
-            ),
-            _reviewInfoRow(
-              'پایان جدید',
-              toPersianDigits(
-                (request['new_end_date'] ?? 'نامحدود').toString(),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'بررسی درخواست تمدید دوره',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _reviewInfoRow(
+                'درخواست‌دهنده',
+                request['requester_name']?.toString() ?? '',
               ),
+              _reviewInfoRow(
+                'شروع جدید',
+                toPersianDigits(request['new_start_date']?.toString() ?? ''),
+              ),
+              _reviewInfoRow(
+                'پایان جدید',
+                toPersianDigits(
+                  (request['new_end_date'] ?? 'نامحدود').toString(),
+                ),
+              ),
+              if ((request['reason'] ?? '').toString().isNotEmpty)
+                _reviewInfoRow('دلیل', request['reason'].toString()),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _showRejectionReasonDialog(
+                  title: 'رد درخواست تمدید دوره',
+                  reasonRequired: true,
+                  onSubmit: (reason) => _rejectRenewal(request['id'], reason),
+                );
+              },
+              child: Text('رد', style: TextStyle(color: c.danger)),
             ),
-            if ((request['reason'] ?? '').toString().isNotEmpty)
-              _reviewInfoRow('دلیل', request['reason'].toString()),
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _approveRenewal(request['id']);
+              },
+              child: Text('تأیید', style: TextStyle(color: c.success)),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _showRejectionReasonDialog(
-                title: 'رد درخواست تمدید دوره',
-                reasonRequired: true,
-                onSubmit: (reason) => _rejectRenewal(request['id'], reason),
-              );
-            },
-            child: Text('رد', style: TextStyle(color: c.danger)),
-          ),
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _approveRenewal(request['id']);
-            },
-            child: Text('تأیید', style: TextStyle(color: c.success)),
-          ),
-        ],
       ),
     );
   }
@@ -4298,48 +4332,48 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   void _showTerminationReviewDialog(Map<String, dynamic> request) {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'بررسی درخواست اتمام کار',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _reviewInfoRow(
-              'درخواست‌دهنده',
-              request['requester_name']?.toString() ?? '',
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'بررسی درخواست اتمام کار',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _reviewInfoRow(
+                'درخواست‌دهنده',
+                request['requester_name']?.toString() ?? '',
+              ),
+              _reviewInfoRow('دلیل', request['reason']?.toString() ?? ''),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _showRejectionReasonDialog(
+                  title: 'رد درخواست اتمام کار',
+                  reasonRequired: true,
+                  onSubmit: (reason) => _reviewTermination(
+                    request['id'],
+                    approve: false,
+                    rejectionReason: reason,
+                  ),
+                );
+              },
+              child: Text('رد', style: TextStyle(color: c.danger)),
             ),
-            _reviewInfoRow('دلیل', request['reason']?.toString() ?? ''),
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _reviewTermination(request['id'], approve: true);
+              },
+              child: Text('تأیید', style: TextStyle(color: c.success)),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _showRejectionReasonDialog(
-                title: 'رد درخواست اتمام کار',
-                reasonRequired: true,
-                onSubmit: (reason) => _reviewTermination(
-                  request['id'],
-                  approve: false,
-                  rejectionReason: reason,
-                ),
-              );
-            },
-            child: Text('رد', style: TextStyle(color: c.danger)),
-          ),
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _reviewTermination(request['id'], approve: true);
-            },
-            child: Text('تأیید', style: TextStyle(color: c.success)),
-          ),
-        ],
       ),
     );
   }
@@ -4347,30 +4381,30 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   void _confirmTerminatePeriodNow() {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'اتمام دوره',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: Text(
-          'آیا از پایان‌دادن فوری این کار دوره‌ای مطمئن هستید؟',
-          style: TextStyle(color: c.textMuted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'اتمام دوره',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
           ),
-          TextButton(
-            onPressed: () {
-              AppNav.back();
-              _terminatePeriodNow();
-            },
-            child: Text('اتمام', style: TextStyle(color: c.danger)),
+          content: Text(
+            'آیا از پایان‌دادن فوری این کار دوره‌ای مطمئن هستید؟',
+            style: TextStyle(color: c.textMuted),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+            ),
+            TextButton(
+              onPressed: () {
+                AppNav.back();
+                _terminatePeriodNow();
+              },
+              child: Text('اتمام', style: TextStyle(color: c.danger)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -4482,205 +4516,214 @@ class _TaskDetailPageState extends State<TaskDetailPage>
           // 🔧 رفعِ باگِ «تا بالای صفحه می‌رود»: دیگر اینجا padding برایِ
           // صفحه‌کلید اضافه نمی‌شود — Get.bottomSheet خودش (مستقل از
           // isScrollControlled) همیشه این فاصله را دورِ کل محتوا می‌کشد
-          return Container(
-            decoration: BoxDecoration(
-              color: c.surfaceContainerLow,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 12),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: c.borderSoft,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+          return GlassSheet(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.transparent,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
                 ),
-                // 🔧 طبق درخواست: بدونِ عنوان/توضیح — فقط جستجویِ کاربران
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
-                    cursorWidth: 3,
-                    controller: searchController,
-                    onChanged: (v) => setSheetState(() => searchQuery = v),
-                    style: TextStyle(color: c.textStrong),
-                    decoration: InputDecoration(
-                      hintText: 'جستجوی نام یا شماره...',
-                      hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                      prefixIcon: Icon(
-                        Icons.search_rounded,
-                        color: c.textMuted,
-                        size: 20,
-                      ),
-                      filled: true,
-                      fillColor: c.surface,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: c.borderSoft),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: c.borderSoft),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: c.primary, width: 1.5),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.borderSoft,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  // 🔧 طبق درخواست: بدونِ عنوان/توضیح — فقط جستجویِ کاربران
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      cursorWidth: 3,
+                      controller: searchController,
+                      onChanged: (v) => setSheetState(() => searchQuery = v),
+                      style: TextStyle(color: c.textStrong),
+                      decoration: InputDecoration(
+                        hintText: 'جستجوی نام یا شماره...',
+                        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          color: c.textMuted,
+                          size: 20,
+                        ),
+                        filled: true,
+                        fillColor: glassFieldFill(context),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: glassFieldBorder(context),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: glassFieldBorder(context),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: c.primary, width: 1.5),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                // سه سوییچِ دسترسی بالایِ فهرست — برایِ کاربری که انتخاب می‌شود
-                // 🔧 طبق درخواست: سوییچ‌ها در یک کادرِ مجزا، تمام‌عرض و هم‌اندازه‌ی
-                // کادرِ جستجو (پهنا با همان حاشیه‌ی ۱۶، ارتفاعِ ۴۸)، چیده‌شده از راست
-                Container(
-                  width: double.infinity,
-                  height: 48,
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: AlignmentDirectional.centerStart,
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: c.borderSoft),
-                  ),
-                  child: Wrap(
-                    spacing: 28,
-                    runSpacing: 6,
-                    alignment: WrapAlignment.start,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      for (final e in const [
-                        ('att', 'پیوست‌ها'),
-                        ('hist', 'تاریخچه'),
-                        ('chk', 'چک‌لیست'),
-                      ])
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 34,
-                              height: 24,
-                              child: OverflowBox(
-                                maxWidth: 64,
-                                maxHeight: 48,
-                                child: AppSwitch(
-                                  value: perms[e.$1] ?? true,
-                                  activeColor: c.primary,
-                                  onChanged: (v) =>
-                                      setSheetState(() => perms[e.$1] = v),
+                  const SizedBox(height: 10),
+                  // سه سوییچِ دسترسی بالایِ فهرست — برایِ کاربری که انتخاب می‌شود
+                  // 🔧 طبق درخواست: سوییچ‌ها در یک کادرِ مجزا، تمام‌عرض و هم‌اندازه‌ی
+                  // کادرِ جستجو (پهنا با همان حاشیه‌ی ۱۶، ارتفاعِ ۴۸)، چیده‌شده از راست
+                  Container(
+                    width: double.infinity,
+                    height: 48,
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: AlignmentDirectional.centerStart,
+                    decoration: dashGlassDecoration(context, radius: 12),
+                    child: Wrap(
+                      spacing: 28,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.start,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        for (final e in const [
+                          ('att', 'پیوست‌ها'),
+                          ('hist', 'تاریخچه'),
+                          ('chk', 'چک‌لیست'),
+                        ])
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 34,
+                                height: 24,
+                                child: OverflowBox(
+                                  maxWidth: 64,
+                                  maxHeight: 48,
+                                  child: AppSwitch(
+                                    value: perms[e.$1] ?? true,
+                                    activeColor: c.primary,
+                                    onChanged: (v) =>
+                                        setSheetState(() => perms[e.$1] = v),
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              e.$2,
+                              const SizedBox(width: 5),
+                              Text(
+                                e.$2,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: c.textStrong,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Flexible(
+                    child: candidates.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
+                            child: Text(
+                              'کاربری یافت نشد',
                               style: TextStyle(
-                                fontSize: 12.5,
-                                color: c.textStrong,
+                                color: c.textMuted,
+                                fontSize: 13,
                               ),
                             ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Flexible(
-                  child: candidates.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 24),
-                          child: Text(
-                            'کاربری یافت نشد',
-                            style: TextStyle(color: c.textMuted, fontSize: 13),
-                          ),
-                        )
-                      : Material(
-                          type: MaterialType.transparency,
-                          child: ListView(
-                            shrinkWrap: true,
-                            children: candidates.map((u) {
-                              final display = userDisplay(u);
-                              final uid = u['id'].toString();
-                              final isAdding = adding.contains(uid);
-                              // 🔧 طبق درخواست: کلِ ردیف (نام، آواتار، فضایِ خالی
-                              // و آیکنِ «+») قابلِ‌لمس است، نه فقط نام
-                              // 🔧 طبق درخواست: بعد از انتخابِ کاربر، فهرست بسته
-                              // می‌شود و هیچ فیلدی (جستجو) فوکوس نمی‌گیرد
-                              Future<void> add() async {
-                                if (adding.contains(uid)) return;
-                                setSheetState(() => adding.add(uid));
-                                final ok = await _addViewer(
-                                  u['id'],
-                                  perms: perms,
-                                );
-                                adding.remove(uid);
-                                if (ok) {
-                                  FocusManager.instance.primaryFocus?.unfocus();
-                                  AppNav.back();
-                                  WidgetsBinding.instance.addPostFrameCallback(
-                                    (_) => FocusManager.instance.primaryFocus
-                                        ?.unfocus(),
+                          )
+                        : Material(
+                            type: MaterialType.transparency,
+                            child: ListView(
+                              shrinkWrap: true,
+                              children: candidates.map((u) {
+                                final display = userDisplay(u);
+                                final uid = u['id'].toString();
+                                final isAdding = adding.contains(uid);
+                                // 🔧 طبق درخواست: کلِ ردیف (نام، آواتار، فضایِ خالی
+                                // و آیکنِ «+») قابلِ‌لمس است، نه فقط نام
+                                // 🔧 طبق درخواست: بعد از انتخابِ کاربر، فهرست بسته
+                                // می‌شود و هیچ فیلدی (جستجو) فوکوس نمی‌گیرد
+                                Future<void> add() async {
+                                  if (adding.contains(uid)) return;
+                                  setSheetState(() => adding.add(uid));
+                                  final ok = await _addViewer(
+                                    u['id'],
+                                    perms: perms,
                                   );
-                                } else {
-                                  setSheetState(() {});
+                                  adding.remove(uid);
+                                  if (ok) {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                    AppNav.back();
+                                    WidgetsBinding.instance
+                                        .addPostFrameCallback(
+                                          (_) => FocusManager
+                                              .instance
+                                              .primaryFocus
+                                              ?.unfocus(),
+                                        );
+                                  } else {
+                                    setSheetState(() {});
+                                  }
                                 }
-                              }
 
-                              return ListTile(
-                                onTap: add,
-                                leading: CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: c.primary.withValues(
-                                    alpha: 0.12,
-                                  ),
-                                  child: Text(
-                                    display.toString().isNotEmpty
-                                        ? display.toString()[0]
-                                        : '?',
-                                    style: TextStyle(
-                                      color: c.primary,
-                                      fontSize: 13,
+                                return ListTile(
+                                  onTap: add,
+                                  leading: CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: c.primary.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                    child: Text(
+                                      display.toString().isNotEmpty
+                                          ? display.toString()[0]
+                                          : '?',
+                                      style: TextStyle(
+                                        color: c.primary,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                title: Text(
-                                  display,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: c.textStrong,
+                                  title: Text(
+                                    display,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: c.textStrong,
+                                    ),
                                   ),
-                                ),
-                                trailing: isAdding
-                                    ? SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: c.primary,
+                                  trailing: isAdding
+                                      ? SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: c.primary,
+                                          ),
+                                        )
+                                      : IconButton(
+                                          onPressed: add,
+                                          icon: Icon(
+                                            Icons.add_circle_outline,
+                                            color: c.primary,
+                                          ),
                                         ),
-                                      )
-                                    : IconButton(
-                                        onPressed: add,
-                                        icon: Icon(
-                                          Icons.add_circle_outline,
-                                          color: c.primary,
-                                        ),
-                                      ),
-                              );
-                            }).toList(),
+                                );
+                              }).toList(),
+                            ),
                           ),
-                        ),
-                ),
-                const SizedBox(height: 12),
-              ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
             ),
           );
         },
@@ -4701,102 +4744,104 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     final notesController = TextEditingController();
     final c = AppColors.of(context);
     Get.dialog(
-      Dialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: c.success.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
+      GlassDialog(
+        child: Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: c.success.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.check_circle_outline,
+                        color: c.success,
+                        size: 22,
+                      ),
                     ),
-                    child: Icon(
-                      Icons.check_circle_outline,
-                      color: c.success,
-                      size: 22,
+                    const SizedBox(width: 12),
+                    Text(
+                      'تکمیل کار',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: c.textStrong,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'تکمیل کار',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: c.textStrong,
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'توضیحات (اختیاری)',
+                  style: TextStyle(fontSize: 13, color: c.textMuted),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  cursorWidth: 3,
+                  controller: notesController,
+                  maxLines: 3,
+                  style: TextStyle(color: c.textStrong),
+                  decoration: InputDecoration(
+                    hintText: 'توضیحی درباره انجام کار...',
+                    hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                    filled: true,
+                    fillColor: glassFieldFill(context),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'توضیحات (اختیاری)',
-                style: TextStyle(fontSize: 13, color: c.textMuted),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                cursorWidth: 3,
-                controller: notesController,
-                maxLines: 3,
-                style: TextStyle(color: c.textStrong),
-                decoration: InputDecoration(
-                  hintText: 'توضیحی درباره انجام کار...',
-                  hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                  filled: true,
-                  fillColor: c.surfaceContainerLow,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => AppNav.back(),
-                      child: Text(
-                        'انصراف',
-                        style: TextStyle(color: c.textMuted),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        AppNav.back();
-                        _updateStatus(
-                          'completed',
-                          notes: notesController.text.trim(),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: c.success,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.button),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => AppNav.back(),
+                        child: Text(
+                          'انصراف',
+                          style: TextStyle(color: c.textMuted),
                         ),
                       ),
-                      child: const Text('تکمیل'),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          AppNav.back();
+                          _updateStatus(
+                            'completed',
+                            notes: notesController.text.trim(),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: c.success,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.button,
+                            ),
+                          ),
+                        ),
+                        child: const Text('تکمیل'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -5021,194 +5066,216 @@ class _TaskDetailPageState extends State<TaskDetailPage>
             constraints: BoxConstraints(
               maxHeight: MediaQuery.of(ctx).size.height * 0.8,
             ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: c.surfaceContainerLow,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
+            child: GlassSheet(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.transparent,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
                 ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 12),
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.borderSoft,
-                      borderRadius: BorderRadius.circular(2),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: c.borderSoft,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'تأیید و ارجاع به',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: c.textStrong,
+                    const SizedBox(height: 16),
+                    Text(
+                      'تأیید و ارجاع به',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: c.textStrong,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextField(
-                      cursorWidth: 3,
-                      controller: searchController,
-                      onChanged: (v) => setSheetState(() => searchQuery = v),
-                      style: TextStyle(color: c.textStrong),
-                      decoration: InputDecoration(
-                        hintText: 'جستجوی نام یا شماره...',
-                        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: c.textMuted,
-                          size: 20,
-                        ),
-                        filled: true,
-                        fillColor: c.surface,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: c.primary, width: 1.5),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextField(
+                        cursorWidth: 3,
+                        controller: searchController,
+                        onChanged: (v) => setSheetState(() => searchQuery = v),
+                        style: TextStyle(color: c.textStrong),
+                        decoration: InputDecoration(
+                          hintText: 'جستجوی نام یا شماره...',
+                          hintStyle: TextStyle(
+                            color: c.textMuted,
+                            fontSize: 13,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: c.textMuted,
+                            size: 20,
+                          ),
+                          filled: true,
+                          fillColor: glassFieldFill(context),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: glassFieldBorder(context),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: glassFieldBorder(context),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: c.primary,
+                              width: 1.5,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Flexible(
-                    child: filteredUsers.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            child: Text(
-                              'نتیجه‌ای یافت نشد',
-                              style: TextStyle(
-                                color: c.textMuted,
-                                fontSize: 13,
+                    const SizedBox(height: 8),
+                    Flexible(
+                      child: filteredUsers.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 24),
+                              child: Text(
+                                'نتیجه‌ای یافت نشد',
+                                style: TextStyle(
+                                  color: c.textMuted,
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
-                          )
-                        : ListView(
-                            shrinkWrap: true,
-                            children: filteredUsers.map((u) {
-                              final display = userDisplay(u);
-                              final selected = selectedUserId == u['id'];
-                              return ListTile(
-                                leading: CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: c.primary.withValues(
-                                    alpha: 0.12,
-                                  ),
-                                  child: Text(
-                                    display.toString().isNotEmpty
-                                        ? display.toString()[0]
-                                        : '?',
-                                    style: TextStyle(
-                                      color: c.primary,
-                                      fontSize: 13,
+                            )
+                          : ListView(
+                              shrinkWrap: true,
+                              children: filteredUsers.map((u) {
+                                final display = userDisplay(u);
+                                final selected = selectedUserId == u['id'];
+                                return ListTile(
+                                  leading: CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: c.primary.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                    child: Text(
+                                      display.toString().isNotEmpty
+                                          ? display.toString()[0]
+                                          : '?',
+                                      style: TextStyle(
+                                        color: c.primary,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                title: Text(
-                                  display,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: c.textStrong,
+                                  title: Text(
+                                    display,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: c.textStrong,
+                                    ),
                                   ),
-                                ),
-                                trailing: selected
-                                    ? Icon(Icons.check_circle, color: c.primary)
-                                    : null,
-                                onTap: () => setSheetState(() {
-                                  selectedUserId = u['id'];
-                                  selectedUserName = display;
-                                }),
-                              );
-                            }).toList(),
-                          ),
-                  ),
-
-                  // توضیح
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: TextField(
-                      cursorWidth: 3,
-                      controller: notesController,
-                      // 🔧 رفعِ باگ: توضیحِ ارجاع چندخطی — قبلاً تک‌خطی بود و Enter خطِ جدید نمی‌ساخت
-                      minLines: 1,
-                      maxLines: 4,
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      style: TextStyle(color: c.textStrong, fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: 'توضیح (اختیاری)...',
-                        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                        filled: true,
-                        fillColor: c.surface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      12,
-                      16,
-                      12 + MediaQuery.of(ctx).padding.bottom,
-                    ),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: selectedUserId == null
-                            ? null
-                            : () {
-                                AppNav.back();
-                                _approveAndDelegate(
-                                  selectedUserId,
-                                  notes: notesController.text.trim(),
+                                  trailing: selected
+                                      ? Icon(
+                                          Icons.check_circle,
+                                          color: c.primary,
+                                        )
+                                      : null,
+                                  onTap: () => setSheetState(() {
+                                    selectedUserId = u['id'];
+                                    selectedUserName = display;
+                                  }),
                                 );
-                              },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: c.primary,
-                          disabledBackgroundColor: c.primary.withValues(
-                            alpha: 0.4,
+                              }).toList(),
+                            ),
+                    ),
+
+                    // توضیح
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: TextField(
+                        cursorWidth: 3,
+                        controller: notesController,
+                        // 🔧 رفعِ باگ: توضیحِ ارجاع چندخطی — قبلاً تک‌خطی بود و Enter خطِ جدید نمی‌ساخت
+                        minLines: 1,
+                        maxLines: 4,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        style: TextStyle(color: c.textStrong, fontSize: 15),
+                        decoration: InputDecoration(
+                          hintText: 'توضیح (اختیاری)...',
+                          hintStyle: TextStyle(
+                            color: c.textMuted,
+                            fontSize: 13,
                           ),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
+                          filled: true,
+                          fillColor: glassFieldFill(context),
+                          border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: glassFieldBorder(context),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          selectedUserName == null
-                              ? 'یک نفر را انتخاب کنید'
-                              : 'تأیید و ارجاع به $selectedUserName',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        12,
+                        16,
+                        12 + MediaQuery.of(ctx).padding.bottom,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton(
+                          onPressed: selectedUserId == null
+                              ? null
+                              : () {
+                                  AppNav.back();
+                                  _approveAndDelegate(
+                                    selectedUserId,
+                                    notes: notesController.text.trim(),
+                                  );
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: c.primary,
+                            disabledBackgroundColor: c.primary.withValues(
+                              alpha: 0.4,
+                            ),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(
+                            selectedUserName == null
+                                ? 'یک نفر را انتخاب کنید'
+                                : 'تأیید و ارجاع به $selectedUserName',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -5270,30 +5337,30 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   void _confirmDelete() {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'حذف کار',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: Text(
-          'آیا از حذف این کار مطمئن هستید؟',
-          style: TextStyle(color: c.textMuted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'حذف کار',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
           ),
-          TextButton(
-            onPressed: () async {
-              AppNav.back();
-              await _deleteTask();
-            },
-            child: Text('حذف', style: TextStyle(color: c.danger)),
+          content: Text(
+            'آیا از حذف این کار مطمئن هستید؟',
+            style: TextStyle(color: c.textMuted),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+            ),
+            TextButton(
+              onPressed: () async {
+                AppNav.back();
+                await _deleteTask();
+              },
+              child: Text('حذف', style: TextStyle(color: c.danger)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -5469,30 +5536,30 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   void _confirmDeleteAttachment(int attId) {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'حذف فایل',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: Text(
-          'آیا از حذف این فایل مطمئن هستید؟',
-          style: TextStyle(color: c.textMuted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'حذف فایل',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
           ),
-          TextButton(
-            onPressed: () async {
-              AppNav.back(); // اول دیالوگ را ببند
-              await _deleteAttachment(attId); // بعد حذف کن
-            },
-            child: Text('حذف', style: TextStyle(color: c.danger)),
+          content: Text(
+            'آیا از حذف این فایل مطمئن هستید؟',
+            style: TextStyle(color: c.textMuted),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+            ),
+            TextButton(
+              onPressed: () async {
+                AppNav.back(); // اول دیالوگ را ببند
+                await _deleteAttachment(attId); // بعد حذف کن
+              },
+              child: Text('حذف', style: TextStyle(color: c.danger)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -6009,15 +6076,10 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   // AppColors هماهنگ شدند — چون در بیشترِ صفحه استفاده می‌شوند، همین
   // چند نقطه، اکثرِ صفحه را برایِ تمِ تاریک درست می‌کند
   Widget _card({required Widget child}) {
-    final c = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.borderSoft),
-      ),
+      decoration: dashGlassDecoration(context, radius: 16),
       child: child,
     );
   }
@@ -6280,7 +6342,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         // 🔧 طبق درخواست: در تمِ تیره به‌جایِ زمینه‌ی مشکی، بنفشِ کم‌رنگ
         color: Theme.of(context).brightness == Brightness.dark
             ? c.primary.withValues(alpha: 0.18)
-            : c.bgPage,
+            : glassFieldFill(context),
         borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
       child: Column(
@@ -6691,11 +6753,11 @@ class _ChecklistAssigneeSheetState extends State<_ChecklistAssigneeSheet> {
                       )
                     : null,
                 filled: true,
-                fillColor: c.surface,
+                fillColor: glassFieldFill(context),
                 contentPadding: const EdgeInsets.symmetric(vertical: 4),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: c.borderSoft),
+                  borderSide: BorderSide(color: glassFieldBorder(context)),
                 ),
               ),
             ),
@@ -6755,7 +6817,7 @@ class _ChecklistAssigneeSheetState extends State<_ChecklistAssigneeSheet> {
   Widget _header(AppColors c, String text) => Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-    color: c.surfaceContainerLow,
+    color: glassFieldFill(context),
     child: Text(
       text,
       style: TextStyle(
