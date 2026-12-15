@@ -214,7 +214,11 @@ class _AppDrawerState extends State<AppDrawer> {
                     c: c,
                     icon: Icons.workspace_premium_rounded,
                     label: 'خرید و ارتقای اشتراک',
-                    color: const Color(0xFFF5B94D),
+                    // 🔧 طبق درخواست: نارنجی رویِ منوی شیشه‌ای دیده نمی‌شد —
+                    // بنفشِ پررنگ (در تمِ تاریک روشن‌تر تا خوانا بماند)
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFC4A1FF)
+                        : const Color(0xFF6D28D9),
                     onTap: () {
                       AppNav.back();
                       Get.to(() => const SubscriptionPage());

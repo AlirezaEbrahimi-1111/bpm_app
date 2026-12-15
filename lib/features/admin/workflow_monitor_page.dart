@@ -11,6 +11,7 @@ import '../../core/utils/task_search.dart';
 import '../../core/widgets/app_snack.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 /// «نظارت بر روتین‌های فعال» — پورتِ pages/workflow-monitor.php برایِ
 /// موبایل. آدرسِ داده دقیقاً همان API نسخه‌ی وب است:
@@ -212,27 +213,27 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
   Future<void> _confirmDelete(dynamic w) async {
     final c = AppColors.of(context);
     final ok = await Get.dialog<bool>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        title: Text(
-          'حذف روتین',
-          style: TextStyle(color: c.textStrong, fontSize: 15),
-        ),
-        content: Text(
-          '«${w['title'] ?? ''}» حذف شود؟ این کار قابل بازگشت است.',
-          style: TextStyle(color: c.textMuted, fontSize: 13),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(result: false),
-            child: const Text('انصراف'),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'حذف روتین',
+            style: TextStyle(color: c.textStrong, fontSize: 15),
           ),
-          TextButton(
-            onPressed: () => AppNav.back(result: true),
-            child: Text('حذف', style: TextStyle(color: c.danger)),
+          content: Text(
+            '«${w['title'] ?? ''}» حذف شود؟ این کار قابل بازگشت است.',
+            style: TextStyle(color: c.textMuted, fontSize: 13),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(result: false),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () => AppNav.back(result: true),
+              child: Text('حذف', style: TextStyle(color: c.danger)),
+            ),
+          ],
+        ),
       ),
     );
     if (ok != true) return;
@@ -301,208 +302,235 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return AppShellOverlays(
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            'نظارت بر روتین‌های فعال',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 14.5,
-            ),
-          ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi,
-              child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
-            ),
-            onPressed: () => AppNav.back(),
-          ),
-        ),
-        body: _isLoading
-            ? Center(child: CircularProgressIndicator(color: c.primary))
-            : _error != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.error_outline_rounded,
-                        size: 48,
-                        color: c.textMuted,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        _error!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: c.textMuted),
-                      ),
-                      const SizedBox(height: 16),
-                      TextButton(
-                        onPressed: _load,
-                        child: const Text('تلاش مجدد'),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            : RefreshIndicator(
-                color: c.primary,
-                onRefresh: _load,
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    12,
-                    16,
-                    24 + navBarFootprint(context),
-                  ),
-                  children: [
-                    // 🔧 طبق درخواست (مثلِ وب — stats-grid): چهار کارت، آمار از
-                    // روی همان فهرستِ کامل (loadStats/updateAvgProgress وب)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _statCard(
-                            c,
-                            icon: Icons.timelapse_rounded,
-                            tint: const Color(0xFF2563EB),
-                            label: 'جاری',
-                            // همان فرمول فیلتر «جاری»
-                            value: toPersianDigits(
-                              _countStatus('in_progress') +
-                                  _countStatus('delayed'),
-                            ),
-                            filterKey: 'active',
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _statCard(
-                            c,
-                            icon: Icons.warning_amber_rounded,
-                            tint: const Color(0xFFEF4444),
-                            label: 'دارای تأخیر',
-                            value: toPersianDigits(_countStatus('delayed')),
-                            filterKey: 'delayed',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _statCard(
-                            c,
-                            icon: Icons.check_circle_outline_rounded,
-                            tint: const Color(0xFF1B7B39),
-                            label: 'تکمیل شده',
-                            value: toPersianDigits(_countStatus('completed')),
-                            filterKey: 'completed',
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _statCard(
-                            c,
-                            icon: Icons.trending_up_rounded,
-                            tint: const Color(0xFFF59E0B),
-                            label: 'میانگین پیشرفت',
-                            value: toPersianDigits('$_avgProgress٪'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      cursorWidth: 3,
-                      onChanged: (v) => setState(() => _query = v),
-                      style: TextStyle(color: c.textStrong, fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: 'جستجو بر اساس عنوان یا شناسه...',
-                        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: c.textMuted,
-                        ),
-                        filled: true,
-                        fillColor: c.surface,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: c.primary, width: 1.5),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    // 🔧 طبق درخواست (مثلِ صفحه‌ی «کارها»): همه‌ی فیلترها داخلِ
-                    // یک bottom sheet — وضعیت، روتین، واحد، ایجادکننده، روتین‌های من
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _showFilterSheet(c),
-                        icon: Icon(
-                          Icons.tune_rounded,
-                          size: 18,
-                          color: c.primary,
-                        ),
-                        label: Text(
-                          _hasActiveFilters ? 'فیلتر (فعال)' : 'فیلتر',
-                          style: TextStyle(
-                            color: c.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(
-                            color: c.primary.withValues(alpha: 0.5),
-                          ),
-                          minimumSize: const Size.fromHeight(_buttonHeight),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    if (_filtered.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 60),
-                        child: Center(
-                          child: Text(
-                            'روتینی یافت نشد',
-                            style: TextStyle(color: c.textMuted),
-                          ),
-                        ),
-                      )
-                    else
-                      ..._filtered.map((w) => _workflowCard(c, w)),
-                  ],
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                'نظارت بر روتین‌های فعال',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14.5,
                 ),
               ),
-        // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
-        // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
-        floatingActionButton: const AppCreateTaskFab(),
-        floatingActionButtonLocation: const LoweredDockedFabLocation(),
-        // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-        extendBody: true,
-        bottomNavigationBar: const AppBottomNav(),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi,
+                  child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+                ),
+                onPressed: () => AppNav.back(),
+              ),
+            ),
+            body: BackdropGroup(
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: c.primary))
+                  : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.error_outline_rounded,
+                              size: 48,
+                              color: c.textMuted,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _error!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: c.textMuted),
+                            ),
+                            const SizedBox(height: 16),
+                            TextButton(
+                              onPressed: _load,
+                              child: const Text('تلاش مجدد'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      color: c.primary,
+                      onRefresh: _load,
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          12,
+                          16,
+                          24 + navBarFootprint(context),
+                        ),
+                        children: [
+                          // 🔧 طبق درخواست (مثلِ وب — stats-grid): چهار کارت، آمار از
+                          // روی همان فهرستِ کامل (loadStats/updateAvgProgress وب)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _statCard(
+                                  c,
+                                  icon: Icons.timelapse_rounded,
+                                  tint: const Color(0xFF2563EB),
+                                  label: 'جاری',
+                                  // همان فرمول فیلتر «جاری»
+                                  value: toPersianDigits(
+                                    _countStatus('in_progress') +
+                                        _countStatus('delayed'),
+                                  ),
+                                  filterKey: 'active',
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _statCard(
+                                  c,
+                                  icon: Icons.warning_amber_rounded,
+                                  tint: const Color(0xFFEF4444),
+                                  label: 'دارای تأخیر',
+                                  value: toPersianDigits(
+                                    _countStatus('delayed'),
+                                  ),
+                                  filterKey: 'delayed',
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _statCard(
+                                  c,
+                                  icon: Icons.check_circle_outline_rounded,
+                                  tint: const Color(0xFF1B7B39),
+                                  label: 'تکمیل شده',
+                                  value: toPersianDigits(
+                                    _countStatus('completed'),
+                                  ),
+                                  filterKey: 'completed',
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _statCard(
+                                  c,
+                                  icon: Icons.trending_up_rounded,
+                                  tint: const Color(0xFFF59E0B),
+                                  label: 'میانگین پیشرفت',
+                                  value: toPersianDigits('$_avgProgress٪'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            cursorWidth: 3,
+                            onChanged: (v) => setState(() => _query = v),
+                            style: TextStyle(color: c.textStrong, fontSize: 15),
+                            decoration: InputDecoration(
+                              hintText: 'جستجو بر اساس عنوان یا شناسه...',
+                              hintStyle: TextStyle(
+                                color: c.textMuted,
+                                fontSize: 13,
+                              ),
+                              prefixIcon: Icon(
+                                Icons.search_rounded,
+                                color: c.textMuted,
+                              ),
+                              filled: true,
+                              fillColor: glassFieldFill(context),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 4,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(
+                                  color: glassFieldBorder(context),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(
+                                  color: glassFieldBorder(context),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(
+                                  color: c.primary,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          // 🔧 طبق درخواست (مثلِ صفحه‌ی «کارها»): همه‌ی فیلترها داخلِ
+                          // یک bottom sheet — وضعیت، روتین، واحد، ایجادکننده، روتین‌های من
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _showFilterSheet(c),
+                              icon: Icon(
+                                Icons.tune_rounded,
+                                size: 18,
+                                color: c.primary,
+                              ),
+                              label: Text(
+                                _hasActiveFilters ? 'فیلتر (فعال)' : 'فیلتر',
+                                style: TextStyle(
+                                  color: c.primary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(
+                                  color: c.primary.withValues(alpha: 0.5),
+                                ),
+                                minimumSize: const Size.fromHeight(
+                                  _buttonHeight,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          if (_filtered.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 60),
+                              child: Center(
+                                child: Text(
+                                  'روتینی یافت نشد',
+                                  style: TextStyle(color: c.textMuted),
+                                ),
+                              ),
+                            )
+                          else
+                            ..._filtered.map((w) => _workflowCard(c, w)),
+                        ],
+                      ),
+                    ),
+            ),
+            // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
+            // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
+            floatingActionButton: const AppCreateTaskFab(),
+            floatingActionButtonLocation: const LoweredDockedFabLocation(),
+            // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
+            extendBody: true,
+            bottomNavigationBar: const AppBottomNav(),
+          ),
+        ],
       ),
     );
   }
@@ -537,7 +565,7 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(
-          color: c.surface,
+          color: glassFieldFill(context),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: active ? c.primary.withValues(alpha: 0.5) : c.borderSoft,
@@ -601,275 +629,285 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(ctx).size.height * 0.85,
           ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: c.surfaceContainerLow,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadius.sheet),
+          child: GlassSheet(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.transparent,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.sheet),
+                ),
               ),
-            ),
-            child: SafeArea(
-              top: false,
-              // 🔧 فاصله‌ی استاندارد از پایین: ارتفاعِ دکمه‌هایِ گوشی + ۱۲
-              minimum: EdgeInsets.only(
-                bottom: MediaQuery.viewPaddingOf(context).bottom + 12,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.borderSoft,
-                      borderRadius: BorderRadius.circular(2),
+              child: SafeArea(
+                top: false,
+                // 🔧 فاصله‌ی استاندارد از پایین: ارتفاعِ دکمه‌هایِ گوشی + ۱۲
+                minimum: EdgeInsets.only(
+                  bottom: MediaQuery.viewPaddingOf(context).bottom + 12,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: c.borderSoft,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'فیلترها',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: c.textStrong,
+                    const SizedBox(height: 14),
+                    Text(
+                      'فیلترها',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: c.textStrong,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                      children: [
-                        // 🔧 طبق درخواست: وضعیت در یک فهرستِ کشوییِ مجزا
-                        _filterRow(
-                          c,
-                          icon: Icons.flag_outlined,
-                          label: _statusOptions
-                              .firstWhere(
-                                (o) => o.$1 == status,
-                                orElse: () => _statusOptions.first,
-                              )
-                              .$2,
-                          active: status != 'active',
-                          onTap: () async {
-                            final picked = await showModalBottomSheet<String>(
-                              context: ctx,
-                              backgroundColor: Colors.transparent,
-                              builder: (pc) => Container(
-                                decoration: BoxDecoration(
-                                  color: c.surfaceContainerLow,
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(AppRadius.sheet),
-                                  ),
-                                ),
-                                child: SafeArea(
-                                  top: false,
-                                  // 🔧 فاصله‌ی استاندارد از پایین: ارتفاعِ دکمه‌هایِ گوشی + ۱۲
-                                  minimum: EdgeInsets.only(
-                                    bottom:
-                                        MediaQuery.viewPaddingOf(
-                                          context,
-                                        ).bottom +
-                                        12,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          16,
-                                          16,
-                                          16,
-                                          6,
-                                        ),
-                                        child: Text(
-                                          'انتخاب وضعیت',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15,
-                                            color: c.textStrong,
-                                          ),
-                                        ),
+                    const SizedBox(height: 10),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                        children: [
+                          // 🔧 طبق درخواست: وضعیت در یک فهرستِ کشوییِ مجزا
+                          _filterRow(
+                            c,
+                            icon: Icons.flag_outlined,
+                            label: _statusOptions
+                                .firstWhere(
+                                  (o) => o.$1 == status,
+                                  orElse: () => _statusOptions.first,
+                                )
+                                .$2,
+                            active: status != 'active',
+                            onTap: () async {
+                              final picked = await showModalBottomSheet<String>(
+                                context: ctx,
+                                backgroundColor: Colors.transparent,
+                                builder: (pc) => GlassSheet(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.transparent,
+                                      borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(AppRadius.sheet),
                                       ),
-                                      for (final o in _statusOptions)
-                                        ListTile(
-                                          title: Text(
-                                            o.$2,
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              color: c.textStrong,
+                                    ),
+                                    child: SafeArea(
+                                      top: false,
+                                      // 🔧 فاصله‌ی استاندارد از پایین: ارتفاعِ دکمه‌هایِ گوشی + ۱۲
+                                      minimum: EdgeInsets.only(
+                                        bottom:
+                                            MediaQuery.viewPaddingOf(
+                                              context,
+                                            ).bottom +
+                                            12,
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                              16,
+                                              16,
+                                              16,
+                                              6,
+                                            ),
+                                            child: Text(
+                                              'انتخاب وضعیت',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                                color: c.textStrong,
+                                              ),
                                             ),
                                           ),
-                                          trailing: status == o.$1
-                                              ? Icon(
-                                                  Icons.check_rounded,
-                                                  color: c.primary,
-                                                )
-                                              : null,
-                                          onTap: () =>
-                                              Navigator.of(pc).pop(o.$1),
-                                        ),
-                                      const SizedBox(height: 8),
-                                    ],
+                                          for (final o in _statusOptions)
+                                            ListTile(
+                                              title: Text(
+                                                o.$2,
+                                                style: TextStyle(
+                                                  fontSize: 13.5,
+                                                  color: c.textStrong,
+                                                ),
+                                              ),
+                                              trailing: status == o.$1
+                                                  ? Icon(
+                                                      Icons.check_rounded,
+                                                      color: c.primary,
+                                                    )
+                                                  : null,
+                                              onTap: () =>
+                                                  Navigator.of(pc).pop(o.$1),
+                                            ),
+                                          const SizedBox(height: 8),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                            if (picked != null) setSheet(() => status = picked);
-                          },
-                        ),
-                        if (_routines.isNotEmpty)
-                          _filterRow(
-                            c,
-                            icon: Icons.account_tree_outlined,
-                            label: routineLabel(routineId),
-                            active: routineId != null,
-                            onTap: () async {
-                              final v = await _pickFromSheet(
-                                c,
-                                title: 'انتخاب روتین',
-                                allLabel: 'همه روتین‌ها',
-                                current: routineId,
-                                options: [
-                                  for (final r in _routines)
-                                    (
-                                      r['id'].toString(),
-                                      r['name']?.toString() ?? '',
-                                    ),
-                                ],
                               );
-                              if (v != _unset) setSheet(() => routineId = v);
+                              if (picked != null)
+                                setSheet(() => status = picked);
                             },
                           ),
-                        if (_sections.isNotEmpty)
+                          if (_routines.isNotEmpty)
+                            _filterRow(
+                              c,
+                              icon: Icons.account_tree_outlined,
+                              label: routineLabel(routineId),
+                              active: routineId != null,
+                              onTap: () async {
+                                final v = await _pickFromSheet(
+                                  c,
+                                  title: 'انتخاب روتین',
+                                  allLabel: 'همه روتین‌ها',
+                                  current: routineId,
+                                  options: [
+                                    for (final r in _routines)
+                                      (
+                                        r['id'].toString(),
+                                        r['name']?.toString() ?? '',
+                                      ),
+                                  ],
+                                );
+                                if (v != _unset) setSheet(() => routineId = v);
+                              },
+                            ),
+                          if (_sections.isNotEmpty)
+                            _filterRow(
+                              c,
+                              icon: Icons.apartment_rounded,
+                              label: sectionLabel(sectionKey),
+                              active: sectionKey != null,
+                              onTap: () async {
+                                final v = await _pickFromSheet(
+                                  c,
+                                  title: 'انتخاب واحد',
+                                  allLabel: 'همه واحدها',
+                                  current: sectionKey,
+                                  options: [
+                                    for (final x in _sections)
+                                      (
+                                        x['section_key'].toString(),
+                                        x['section_label']?.toString() ??
+                                            x['section_key'].toString(),
+                                      ),
+                                  ],
+                                );
+                                if (v != _unset) setSheet(() => sectionKey = v);
+                              },
+                            ),
+                          if (creators.isNotEmpty)
+                            _filterRow(
+                              c,
+                              icon: Icons.person_outline_rounded,
+                              label: creatorId == null
+                                  ? 'همه ایجادکننده‌ها'
+                                  : (creators[creatorId] ??
+                                        'همه ایجادکننده‌ها'),
+                              active: creatorId != null,
+                              onTap: () async {
+                                final v = await _pickFromSheet(
+                                  c,
+                                  title: 'انتخاب ایجادکننده',
+                                  allLabel: 'همه ایجادکننده‌ها',
+                                  current: creatorId,
+                                  options: [
+                                    for (final e in creators.entries)
+                                      (e.key, e.value),
+                                  ],
+                                );
+                                if (v != _unset) setSheet(() => creatorId = v);
+                              },
+                            ),
                           _filterRow(
                             c,
-                            icon: Icons.apartment_rounded,
-                            label: sectionLabel(sectionKey),
-                            active: sectionKey != null,
-                            onTap: () async {
-                              final v = await _pickFromSheet(
-                                c,
-                                title: 'انتخاب واحد',
-                                allLabel: 'همه واحدها',
-                                current: sectionKey,
-                                options: [
-                                  for (final x in _sections)
-                                    (
-                                      x['section_key'].toString(),
-                                      x['section_label']?.toString() ??
-                                          x['section_key'].toString(),
-                                    ),
-                                ],
-                              );
-                              if (v != _unset) setSheet(() => sectionKey = v);
-                            },
+                            icon: Icons.person_pin_outlined,
+                            label: 'روتین‌های من',
+                            active: onlyMine,
+                            onTap: () => setSheet(() => onlyMine = !onlyMine),
+                            trailing: AppSwitch(
+                              value: onlyMine,
+                              activeColor: c.primary,
+                              onChanged: (v) => setSheet(() => onlyMine = v),
+                            ),
                           ),
-                        if (creators.isNotEmpty)
-                          _filterRow(
-                            c,
-                            icon: Icons.person_outline_rounded,
-                            label: creatorId == null
-                                ? 'همه ایجادکننده‌ها'
-                                : (creators[creatorId] ?? 'همه ایجادکننده‌ها'),
-                            active: creatorId != null,
-                            onTap: () async {
-                              final v = await _pickFromSheet(
-                                c,
-                                title: 'انتخاب ایجادکننده',
-                                allLabel: 'همه ایجادکننده‌ها',
-                                current: creatorId,
-                                options: [
-                                  for (final e in creators.entries)
-                                    (e.key, e.value),
-                                ],
-                              );
-                              if (v != _unset) setSheet(() => creatorId = v);
-                            },
-                          ),
-                        _filterRow(
-                          c,
-                          icon: Icons.person_pin_outlined,
-                          label: 'روتین‌های من',
-                          active: onlyMine,
-                          onTap: () => setSheet(() => onlyMine = !onlyMine),
-                          trailing: AppSwitch(
-                            value: onlyMine,
-                            activeColor: c.primary,
-                            onChanged: (v) => setSheet(() => onlyMine = v),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  // 🔧 طبق درخواست: «پاک‌سازی» و «اعمال فیلتر» کنارِ هم و
-                  // عریض؛ «اعمال فیلتر» سمتِ چپ
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => setSheet(() {
-                              status = 'active';
-                              routineId = null;
-                              sectionKey = null;
-                              creatorId = null;
-                              onlyMine = false;
-                            }),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: c.primary,
-                              side: BorderSide(color: c.primary),
-                              minimumSize: const Size.fromHeight(_buttonHeight),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+                    // 🔧 طبق درخواست: «پاک‌سازی» و «اعمال فیلتر» کنارِ هم و
+                    // عریض؛ «اعمال فیلتر» سمتِ چپ
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => setSheet(() {
+                                status = 'active';
+                                routineId = null;
+                                sectionKey = null;
+                                creatorId = null;
+                                onlyMine = false;
+                              }),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: c.primary,
+                                side: BorderSide(color: c.primary),
+                                minimumSize: const Size.fromHeight(
+                                  _buttonHeight,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
                               ),
-                            ),
-                            child: const Text(
-                              'پاک‌سازی',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              Navigator.of(ctx).pop();
-                              setState(() {
-                                _filter = status;
-                                _routineId = routineId;
-                                _sectionKey = sectionKey;
-                                _creatorId = creatorId;
-                                _onlyMine = onlyMine;
-                              });
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: c.primary,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              minimumSize: const Size.fromHeight(_buttonHeight),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: const Text(
-                              'اعمال فیلتر',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13.5,
+                              child: const Text(
+                                'پاک‌سازی',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13.5,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                setState(() {
+                                  _filter = status;
+                                  _routineId = routineId;
+                                  _sectionKey = sectionKey;
+                                  _creatorId = creatorId;
+                                  _onlyMine = onlyMine;
+                                });
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: c.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                minimumSize: const Size.fromHeight(
+                                  _buttonHeight,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: const Text(
+                                'اعمال فیلتر',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -929,7 +967,7 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
   }) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
     decoration: BoxDecoration(
-      color: c.surface,
+      color: glassFieldFill(context),
       borderRadius: BorderRadius.circular(AppRadius.card),
       border: Border.all(
         color: selected ? c.primary : c.borderSoft,
@@ -992,65 +1030,67 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(ctx).size.height * 0.7,
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: c.surfaceContainerLow,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AppRadius.sheet),
+        child: GlassSheet(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadius.sheet),
+              ),
             ),
-          ),
-          child: SafeArea(
-            top: false,
-            // 🔧 فاصله‌ی استاندارد از پایین: ارتفاعِ دکمه‌هایِ گوشی + ۱۲
-            minimum: EdgeInsets.only(
-              bottom: MediaQuery.viewPaddingOf(context).bottom + 12,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 10),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: c.borderSoft,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: c.textStrong,
+            child: SafeArea(
+              top: false,
+              // 🔧 فاصله‌ی استاندارد از پایین: ارتفاعِ دکمه‌هایِ گوشی + ۱۲
+              minimum: EdgeInsets.only(
+                bottom: MediaQuery.viewPaddingOf(context).bottom + 12,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.borderSoft,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                ),
-                Flexible(
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-                    children: [
-                      for (final o in [('', allLabel), ...options])
-                        ListTile(
-                          title: Text(
-                            o.$2,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: c.textStrong,
-                            ),
-                          ),
-                          trailing: (current ?? '') == o.$1
-                              ? Icon(Icons.check_rounded, color: c.primary)
-                              : null,
-                          onTap: () => Navigator.of(ctx).pop(o.$1),
-                        ),
-                    ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: c.textStrong,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                      children: [
+                        for (final o in [('', allLabel), ...options])
+                          ListTile(
+                            title: Text(
+                              o.$2,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: c.textStrong,
+                              ),
+                            ),
+                            trailing: (current ?? '') == o.$1
+                                ? Icon(Icons.check_rounded, color: c.primary)
+                                : null,
+                            onTap: () => Navigator.of(ctx).pop(o.$1),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1072,11 +1112,7 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: c.borderSoft),
-        ),
+        decoration: dashGlassDecoration(context, radius: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1278,132 +1314,142 @@ class _WorkflowDetailSheetState extends State<_WorkflowDetailSheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.9,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surfaceContainerLow,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: SafeArea(
-          top: false,
-          // 🔧 فاصله‌ی استاندارد از پایین: ارتفاعِ دکمه‌هایِ گوشی + ۱۲
-          minimum: EdgeInsets.only(
-            bottom: MediaQuery.viewPaddingOf(context).bottom + 12,
+      child: GlassSheet(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
-          child: _isLoading
-              ? SizedBox(
-                  height: 200,
-                  child: Center(
-                    child: CircularProgressIndicator(color: c.primary),
-                  ),
-                )
-              : _error != null
-              ? SizedBox(
-                  height: 200,
-                  child: Center(
-                    child: Text(_error!, style: TextStyle(color: c.textMuted)),
-                  ),
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 12),
-                    Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: c.borderSoft,
-                        borderRadius: BorderRadius.circular(2),
+          child: SafeArea(
+            top: false,
+            // 🔧 فاصله‌ی استاندارد از پایین: ارتفاعِ دکمه‌هایِ گوشی + ۱۲
+            minimum: EdgeInsets.only(
+              bottom: MediaQuery.viewPaddingOf(context).bottom + 12,
+            ),
+            child: _isLoading
+                ? SizedBox(
+                    height: 200,
+                    child: Center(
+                      child: CircularProgressIndicator(color: c.primary),
+                    ),
+                  )
+                : _error != null
+                ? SizedBox(
+                    height: 200,
+                    child: Center(
+                      child: Text(
+                        _error!,
+                        style: TextStyle(color: c.textMuted),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(
-                        (_workflow?['title'] ?? '').toString(),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: c.textStrong,
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 12),
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: c.borderSoft,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      toPersianDigits('${_workflow?['progress'] ?? 0}٪ پیشرفت'),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: c.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    // 🔧 طبق درخواست: نامِ ایجادکننده در جزئیاتِ روتین
-                    if (_creatorName.isNotEmpty) ...[
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 14),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Text(
-                          'ایجادکننده: $_creatorName',
+                          (_workflow?['title'] ?? '').toString(),
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: c.textStrong,
+                          ),
                         ),
                       ),
-                    ],
-                    Flexible(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (int i = 0; i < _steps.length; i++)
-                              _stepTile(
-                                c,
-                                _steps[i],
-                                isLast: i == _steps.length - 1,
+                      const SizedBox(height: 4),
+                      Text(
+                        toPersianDigits(
+                          '${_workflow?['progress'] ?? 0}٪ پیشرفت',
+                        ),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: c.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      // 🔧 طبق درخواست: نامِ ایجادکننده در جزئیاتِ روتین
+                      if (_creatorName.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Text(
+                            'ایجادکننده: $_creatorName',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: c.textMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (int i = 0; i < _steps.length; i++)
+                                _stepTile(
+                                  c,
+                                  _steps[i],
+                                  isLast: i == _steps.length - 1,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (!widget.allowDelete)
+                        SizedBox(
+                          height: 12 + MediaQuery.of(context).padding.bottom,
+                        )
+                      else
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            20,
+                            0,
+                            20,
+                            12 + MediaQuery.of(context).padding.bottom,
+                          ),
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              AppNav.back();
+                              _confirmDeleteFromSheet(context);
+                            },
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                              color: c.danger,
+                            ),
+                            label: Text(
+                              'حذف این روتین',
+                              style: TextStyle(color: c.danger),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: c.danger.withValues(alpha: 0.4),
                               ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (!widget.allowDelete)
-                      SizedBox(
-                        height: 12 + MediaQuery.of(context).padding.bottom,
-                      )
-                    else
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          20,
-                          0,
-                          20,
-                          12 + MediaQuery.of(context).padding.bottom,
-                        ),
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            AppNav.back();
-                            _confirmDeleteFromSheet(context);
-                          },
-                          icon: Icon(
-                            Icons.delete_outline_rounded,
-                            size: 18,
-                            color: c.danger,
-                          ),
-                          label: Text(
-                            'حذف این روتین',
-                            style: TextStyle(color: c.danger),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(
-                              color: c.danger.withValues(alpha: 0.4),
-                            ),
-                            minimumSize: const Size(double.infinity, 46),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              minimumSize: const Size(double.infinity, 46),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -1412,27 +1458,27 @@ class _WorkflowDetailSheetState extends State<_WorkflowDetailSheet> {
   void _confirmDeleteFromSheet(BuildContext parentContext) async {
     final c = AppColors.of(parentContext);
     final ok = await Get.dialog<bool>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        title: Text(
-          'حذف روتین',
-          style: TextStyle(color: c.textStrong, fontSize: 15),
-        ),
-        content: Text(
-          'این روتین حذف شود؟',
-          style: TextStyle(color: c.textMuted, fontSize: 13),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(result: false),
-            child: const Text('انصراف'),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'حذف روتین',
+            style: TextStyle(color: c.textStrong, fontSize: 15),
           ),
-          TextButton(
-            onPressed: () => AppNav.back(result: true),
-            child: Text('حذف', style: TextStyle(color: c.danger)),
+          content: Text(
+            'این روتین حذف شود؟',
+            style: TextStyle(color: c.textMuted, fontSize: 13),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(result: false),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () => AppNav.back(result: true),
+              child: Text('حذف', style: TextStyle(color: c.danger)),
+            ),
+          ],
+        ),
       ),
     );
     if (ok != true) return;

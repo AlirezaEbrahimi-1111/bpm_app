@@ -10,6 +10,7 @@ import '../../core/utils/task_search.dart';
 import '../../core/widgets/app_switch.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 /// «مدیریت کاربران» — پورتِ صفحه‌ی وب pages/users.php برایِ موبایل.
 /// آدرسِ داده و عملیات دقیقاً همان API نسخه‌ی وب است:
@@ -195,23 +196,23 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
   void _showPendingTasksBlock(String name, int count) {
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        title: Text(
-          'کار باز دارد',
-          style: TextStyle(color: c.textStrong, fontSize: 16),
-        ),
-        content: Text(
-          '$name هنوز ${toPersianDigits(count)} کار باز دارد. قبل از غیرفعال‌سازی، باید تکلیف این کارها (واگذاری/تکمیل) مشخص شود. این بخش فعلا فقط در نسخه‌ی وب انجام‌پذیر است.',
-          style: TextStyle(color: c.textMuted, fontSize: 13.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: const Text('متوجه شدم'),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'کار باز دارد',
+            style: TextStyle(color: c.textStrong, fontSize: 16),
           ),
-        ],
+          content: Text(
+            '$name هنوز ${toPersianDigits(count)} کار باز دارد. قبل از غیرفعال‌سازی، باید تکلیف این کارها (واگذاری/تکمیل) مشخص شود. این بخش فعلا فقط در نسخه‌ی وب انجام‌پذیر است.',
+            style: TextStyle(color: c.textMuted, fontSize: 13.5),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: const Text('متوجه شدم'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -219,23 +220,23 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
   Future<bool> _confirm(String message) async {
     final c = AppColors.of(context);
     final result = await Get.dialog<bool>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        content: Text(
-          message,
-          style: TextStyle(color: c.textStrong, fontSize: 14),
+      GlassDialog(
+        child: AlertDialog(
+          content: Text(
+            message,
+            style: TextStyle(color: c.textStrong, fontSize: 14),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(result: false),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () => AppNav.back(result: true),
+              child: Text('تأیید', style: TextStyle(color: c.primary)),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(result: false),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => AppNav.back(result: true),
-            child: Text('تأیید', style: TextStyle(color: c.primary)),
-          ),
-        ],
       ),
     );
     return result ?? false;
@@ -319,157 +320,161 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.85,
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: c.surfaceContainerLow,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 12),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: c.borderSoft,
-                    borderRadius: BorderRadius.circular(2),
+        child: GlassSheet(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.borderSoft,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: isActive
-                      ? c.primary.withValues(alpha: 0.15)
-                      : c.borderSoft,
-                  foregroundImage:
-                      _avatarUrls.containsKey((u['id'] as num).toInt())
-                      ? NetworkImage(
-                          '${ApiClient.baseUrl}/${_avatarUrls[(u['id'] as num).toInt()]}',
-                        )
-                      : null,
-                  child: Text(
-                    name.isNotEmpty ? name[0] : '?',
+                  const SizedBox(height: 14),
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: isActive
+                        ? c.primary.withValues(alpha: 0.15)
+                        : c.borderSoft,
+                    foregroundImage:
+                        _avatarUrls.containsKey((u['id'] as num).toInt())
+                        ? NetworkImage(
+                            '${ApiClient.baseUrl}/${_avatarUrls[(u['id'] as num).toInt()]}',
+                          )
+                        : null,
+                    child: Text(
+                      name.isNotEmpty ? name[0] : '?',
+                      style: TextStyle(
+                        color: isActive ? c.primary : c.textMuted,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    name.isEmpty ? 'بدون نام' : name,
                     style: TextStyle(
-                      color: isActive ? c.primary : c.textMuted,
                       fontWeight: FontWeight.bold,
-                      fontSize: 20,
+                      fontSize: 16,
+                      color: c.textStrong,
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  name.isEmpty ? 'بدون نام' : name,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: c.textStrong,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  isActive ? 'فعال' : 'غیرفعال',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isActive ? c.success : c.danger,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                    child: Column(
-                      children: [
-                        _infoRow(
-                          c,
-                          'شماره موبایل',
-                          (u['phone'] ?? '—').toString(),
-                        ),
-                        _infoRow(
-                          c,
-                          'نام کاربری',
-                          (u['username'] ?? '—').toString(),
-                        ),
-                        _infoRow(
-                          c,
-                          'ایمیل',
-                          (u['email'] ?? '').toString().isEmpty
-                              ? '—'
-                              : u['email'].toString(),
-                        ),
-                        _infoRow(c, 'نقش', _roleLabels[role] ?? role),
-                        _infoRow(
-                          c,
-                          'واحد فعالیت',
-                          _sectionLabel(u['activity_section']?.toString()),
-                        ),
-                        _infoRow(c, 'مدیر مستقیم', managerName),
-                        _infoRow(
-                          c,
-                          'نوع شیفت',
-                          shiftType == 'double' ? 'دو شیفت' : 'تک شیفت',
-                        ),
-                        _infoRow(
-                          c,
-                          'ساعت کاری روزانه',
-                          u['daily_work_hours'] == null
-                              ? '—'
-                              : hoursMinutesLabel(
-                                  double.tryParse(
-                                        u['daily_work_hours'].toString(),
-                                      ) ??
-                                      0,
-                                ),
-                        ),
-                        _infoRow(
-                          c,
-                          'حقوق ماهانه',
-                          salaryToman > 0
-                              ? toPersianDigits('$salaryToman تومان')
-                              : '—',
-                        ),
-                        _infoRow(
-                          c,
-                          'تاریخ عضویت',
-                          _toShamsi(u['created_at']?.toString()),
-                        ),
-                        _infoRow(
-                          c,
-                          'آخرین ورود',
-                          _toShamsi(u['last_login']?.toString()),
-                        ),
-                      ],
+                  const SizedBox(height: 2),
+                  Text(
+                    isActive ? 'فعال' : 'غیرفعال',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isActive ? c.success : c.danger,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                  child: SizedBox(
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        AppNav.back();
-                        _openUserFormSheet(user: u);
-                      },
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text(
-                        'ویرایش اطلاعات',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                      child: Column(
+                        children: [
+                          _infoRow(
+                            c,
+                            'شماره موبایل',
+                            (u['phone'] ?? '—').toString(),
+                          ),
+                          _infoRow(
+                            c,
+                            'نام کاربری',
+                            (u['username'] ?? '—').toString(),
+                          ),
+                          _infoRow(
+                            c,
+                            'ایمیل',
+                            (u['email'] ?? '').toString().isEmpty
+                                ? '—'
+                                : u['email'].toString(),
+                          ),
+                          _infoRow(c, 'نقش', _roleLabels[role] ?? role),
+                          _infoRow(
+                            c,
+                            'واحد فعالیت',
+                            _sectionLabel(u['activity_section']?.toString()),
+                          ),
+                          _infoRow(c, 'مدیر مستقیم', managerName),
+                          _infoRow(
+                            c,
+                            'نوع شیفت',
+                            shiftType == 'double' ? 'دو شیفت' : 'تک شیفت',
+                          ),
+                          _infoRow(
+                            c,
+                            'ساعت کاری روزانه',
+                            u['daily_work_hours'] == null
+                                ? '—'
+                                : hoursMinutesLabel(
+                                    double.tryParse(
+                                          u['daily_work_hours'].toString(),
+                                        ) ??
+                                        0,
+                                  ),
+                          ),
+                          _infoRow(
+                            c,
+                            'حقوق ماهانه',
+                            salaryToman > 0
+                                ? toPersianDigits('$salaryToman تومان')
+                                : '—',
+                          ),
+                          _infoRow(
+                            c,
+                            'تاریخ عضویت',
+                            _toShamsi(u['created_at']?.toString()),
+                          ),
+                          _infoRow(
+                            c,
+                            'آخرین ورود',
+                            _toShamsi(u['last_login']?.toString()),
+                          ),
+                        ],
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: c.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    child: SizedBox(
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          AppNav.back();
+                          _openUserFormSheet(user: u);
+                        },
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text(
+                          'ویرایش اطلاعات',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: c.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -528,178 +533,199 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return AppShellOverlays(
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            'مدیریت کاربران',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi,
-              child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
-            ),
-            onPressed: () => AppNav.back(),
-          ),
-        ),
-        // 🔧 طبق درخواست: دکمه‌ی «افزودنِ کار» مثلِ بقیه‌ی صفحات، ثابت وسطِ
-        // نوارِ پایین. دکمه‌ی «افزودنِ کاربر» هم سرِ جایِ قبلی‌اش می‌ماند —
-        // چون Scaffold فقط یک جایِ دکمه‌ی شناور دارد، آن را رویِ body
-        // (همان گوشه‌ی پایینِ سمتِ چپ، ۱۶ از لبه‌ها) گذاشتیم
-        floatingActionButton: const AppCreateTaskFab(),
-        floatingActionButtonLocation: const LoweredDockedFabLocation(),
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: _isLoading
-                  ? Center(child: CircularProgressIndicator(color: c.primary))
-                  : _error != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.error_outline_rounded,
-                              size: 48,
-                              color: c.textMuted,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              _error!,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: c.textMuted),
-                            ),
-                            const SizedBox(height: 16),
-                            TextButton(
-                              onPressed: _load,
-                              child: const Text('تلاش مجدد'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : RefreshIndicator(
-                      color: c.primary,
-                      onRefresh: _load,
-                      child: ListView(
-                        // 🔧 طبق درخواست: فاصله‌ی دکمه‌های ناوبریِ گوشی هم رعایت شود
-                        // تا آخرین کارت پشتِ آن‌ها نرود
-                        padding: EdgeInsets.fromLTRB(
-                          16,
-                          12,
-                          16,
-                          88 + navBarFootprint(context),
-                        ),
-                        children: [
-                          TextField(
-                            cursorWidth: 3,
-                            onChanged: (v) => setState(() => _query = v),
-                            style: TextStyle(color: c.textStrong, fontSize: 15),
-                            decoration: InputDecoration(
-                              hintText: 'جستجوی نام، شماره یا نام‌کاربری...',
-                              hintStyle: TextStyle(
-                                color: c.textMuted,
-                                fontSize: 13,
-                              ),
-                              prefixIcon: Icon(
-                                Icons.search_rounded,
-                                color: c.textMuted,
-                              ),
-                              filled: true,
-                              fillColor: c.surface,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 4,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(color: c.borderSoft),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(color: c.borderSoft),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: c.primary,
-                                  width: 1.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              _statusChip(
-                                c,
-                                'all',
-                                'همه (${toPersianDigits(_users.length)})',
-                              ),
-                              const SizedBox(width: 8),
-                              _statusChip(
-                                c,
-                                'active',
-                                'فعال (${toPersianDigits(_users.where((u) => u['is_active'] == 1 || u['is_active'] == true).length)})',
-                              ),
-                              const SizedBox(width: 8),
-                              _statusChip(
-                                c,
-                                'inactive',
-                                'غیرفعال (${toPersianDigits(_users.where((u) => u['is_active'] == 0 || u['is_active'] == false).length)})',
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          if (_filtered.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 60),
-                              child: Center(
-                                child: Text(
-                                  'کاربری یافت نشد',
-                                  style: TextStyle(
-                                    color: c.textMuted,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                            )
-                          else
-                            ..._filtered.map((u) => _userCard(c, u)),
-                        ],
-                      ),
-                    ),
-            ),
-            PositionedDirectional(
-              end: 16,
-              bottom: 16 + navBarFootprint(context),
-              child: FloatingActionButton(
-                heroTag: null,
-                onPressed: () => _openUserFormSheet(user: null),
-                backgroundColor: c.primary,
-                child: const Icon(
-                  Icons.person_add_alt_1_rounded,
-                  color: Colors.white,
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                'مدیریت کاربران',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
                 ),
               ),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi,
+                  child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+                ),
+                onPressed: () => AppNav.back(),
+              ),
             ),
-          ],
-        ),
-        // 🔧 طبق درخواست: نوارِ ناوبریِ پایین در همه‌ی صفحاتِ اپ — چون این
-        // صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند.
-        // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-        extendBody: true,
-        bottomNavigationBar: const AppBottomNav(),
+            // 🔧 طبق درخواست: دکمه‌ی «افزودنِ کار» مثلِ بقیه‌ی صفحات، ثابت وسطِ
+            // نوارِ پایین. دکمه‌ی «افزودنِ کاربر» هم سرِ جایِ قبلی‌اش می‌ماند —
+            // چون Scaffold فقط یک جایِ دکمه‌ی شناور دارد، آن را رویِ body
+            // (همان گوشه‌ی پایینِ سمتِ چپ، ۱۶ از لبه‌ها) گذاشتیم
+            floatingActionButton: const AppCreateTaskFab(),
+            floatingActionButtonLocation: const LoweredDockedFabLocation(),
+            body: BackdropGroup(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: _isLoading
+                        ? Center(
+                            child: CircularProgressIndicator(color: c.primary),
+                          )
+                        : _error != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.error_outline_rounded,
+                                    size: 48,
+                                    color: c.textMuted,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    _error!,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: c.textMuted),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  TextButton(
+                                    onPressed: _load,
+                                    child: const Text('تلاش مجدد'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : RefreshIndicator(
+                            color: c.primary,
+                            onRefresh: _load,
+                            child: ListView(
+                              // 🔧 طبق درخواست: فاصله‌ی دکمه‌های ناوبریِ گوشی هم رعایت شود
+                              // تا آخرین کارت پشتِ آن‌ها نرود
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                88 + navBarFootprint(context),
+                              ),
+                              children: [
+                                TextField(
+                                  cursorWidth: 3,
+                                  onChanged: (v) => setState(() => _query = v),
+                                  style: TextStyle(
+                                    color: c.textStrong,
+                                    fontSize: 15,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText:
+                                        'جستجوی نام، شماره یا نام‌کاربری...',
+                                    hintStyle: TextStyle(
+                                      color: c.textMuted,
+                                      fontSize: 13,
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.search_rounded,
+                                      color: c.textMuted,
+                                    ),
+                                    filled: true,
+                                    fillColor: glassFieldFill(context),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      vertical: 4,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      borderSide: BorderSide(
+                                        color: glassFieldBorder(context),
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      borderSide: BorderSide(
+                                        color: glassFieldBorder(context),
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      borderSide: BorderSide(
+                                        color: c.primary,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    _statusChip(
+                                      c,
+                                      'all',
+                                      'همه (${toPersianDigits(_users.length)})',
+                                    ),
+                                    const SizedBox(width: 8),
+                                    _statusChip(
+                                      c,
+                                      'active',
+                                      'فعال (${toPersianDigits(_users.where((u) => u['is_active'] == 1 || u['is_active'] == true).length)})',
+                                    ),
+                                    const SizedBox(width: 8),
+                                    _statusChip(
+                                      c,
+                                      'inactive',
+                                      'غیرفعال (${toPersianDigits(_users.where((u) => u['is_active'] == 0 || u['is_active'] == false).length)})',
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                if (_filtered.isEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 60,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        'کاربری یافت نشد',
+                                        style: TextStyle(
+                                          color: c.textMuted,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  ..._filtered.map((u) => _userCard(c, u)),
+                              ],
+                            ),
+                          ),
+                  ),
+                  PositionedDirectional(
+                    end: 16,
+                    bottom: 16 + navBarFootprint(context),
+                    child: FloatingActionButton(
+                      heroTag: null,
+                      onPressed: () => _openUserFormSheet(user: null),
+                      backgroundColor: c.primary,
+                      child: const Icon(
+                        Icons.person_add_alt_1_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // 🔧 طبق درخواست: نوارِ ناوبریِ پایین در همه‌ی صفحاتِ اپ — چون این
+            // صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند.
+            // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
+            extendBody: true,
+            bottomNavigationBar: const AppBottomNav(),
+          ),
+        ],
       ),
     );
   }
@@ -712,7 +738,7 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? c.primary : c.surface,
+          color: selected ? c.primary : glassFieldFill(context),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: selected ? c.primary : c.borderSoft),
         ),
@@ -737,11 +763,7 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: c.borderSoft),
-        ),
+        decoration: dashGlassDecoration(context, radius: 16),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1099,11 +1121,11 @@ class _UserFormSheetState extends State<_UserFormSheet> {
     hintText: hint,
     hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
     filled: true,
-    fillColor: c.surface,
+    fillColor: glassFieldFill(context),
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: c.borderSoft),
+      borderSide: BorderSide(color: glassFieldBorder(context)),
     ),
   );
 
@@ -1143,11 +1165,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: c.borderSoft),
-        ),
+        decoration: dashGlassDecoration(context, radius: 12),
         child: Row(
           children: [
             Icon(Icons.access_time_rounded, size: 16, color: c.textMuted),
@@ -1178,91 +1196,97 @@ class _UserFormSheetState extends State<_UserFormSheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.92,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surfaceContainerLow,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: c.borderSoft,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _isEdit ? 'ویرایش کاربر' : 'کاربر جدید',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: c.textStrong,
-                ),
-              ),
-              if (_isEdit) ...[
+      child: GlassSheet(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _tabChip(c, 0, 'اطلاعات پایه'),
-                    const SizedBox(width: 8),
-                    _tabChip(c, 1, 'شیفت و حقوق'),
-                    const SizedBox(width: 8),
-                    _tabChip(c, 2, 'سلسله‌مراتب'),
-                  ],
-                ),
-              ],
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                  child: _tab == 0
-                      ? _basicTab(c)
-                      : _tab == 1
-                      ? _shiftTab(c)
-                      : _hierarchyTab(c),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: SizedBox(
-                  // 🔧 طبق درخواست: تمام‌عرض و هم‌اندازه‌ی دکمه‌ی «ارجاع به ...»
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: _isSaving ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: c.primary,
-                      disabledBackgroundColor: c.primary.withValues(alpha: 0.4),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: _isSaving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Text(
-                            _isEdit ? 'ذخیره تغییرات' : 'ایجاد کاربر',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: c.borderSoft,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                Text(
+                  _isEdit ? 'ویرایش کاربر' : 'کاربر جدید',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: c.textStrong,
+                  ),
+                ),
+                if (_isEdit) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _tabChip(c, 0, 'اطلاعات پایه'),
+                      const SizedBox(width: 8),
+                      _tabChip(c, 1, 'شیفت و حقوق'),
+                      const SizedBox(width: 8),
+                      _tabChip(c, 2, 'سلسله‌مراتب'),
+                    ],
+                  ),
+                ],
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                    child: _tab == 0
+                        ? _basicTab(c)
+                        : _tab == 1
+                        ? _shiftTab(c)
+                        : _hierarchyTab(c),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: SizedBox(
+                    // 🔧 طبق درخواست: تمام‌عرض و هم‌اندازه‌ی دکمه‌ی «ارجاع به ...»
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: _isSaving ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: c.primary,
+                        disabledBackgroundColor: c.primary.withValues(
+                          alpha: 0.4,
+                        ),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: _isSaving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              _isEdit ? 'ذخیره تغییرات' : 'ایجاد کاربر',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1276,7 +1300,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? c.primary : c.surface,
+          color: selected ? c.primary : glassFieldFill(context),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: selected ? c.primary : c.borderSoft),
         ),
@@ -1355,7 +1379,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
           initialValue: _section,
           isExpanded: true,
           decoration: _dec(c, 'واحد فعالیت'),
-          dropdownColor: c.surface,
+          dropdownColor: glassFieldFill(context),
           style: TextStyle(
             fontFamily: 'Vazir',
             color: c.textStrong,
@@ -1398,7 +1422,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
           initialValue: _shiftType,
           isExpanded: true,
           decoration: _dec(c, 'نوع شیفت'),
-          dropdownColor: c.surface,
+          dropdownColor: glassFieldFill(context),
           style: TextStyle(
             fontFamily: 'Vazir',
             color: c.textStrong,
@@ -1477,11 +1501,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: c.borderSoft),
-          ),
+          decoration: dashGlassDecoration(context, radius: 12),
           child: Row(
             children: [
               Icon(Icons.schedule_rounded, size: 16, color: c.textMuted),
@@ -1550,7 +1570,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
           initialValue: _managerId,
           isExpanded: true,
           decoration: _dec(c, '— بدون مدیر —'),
-          dropdownColor: c.surface,
+          dropdownColor: glassFieldFill(context),
           style: TextStyle(
             fontFamily: 'Vazir',
             color: c.textStrong,
@@ -1592,7 +1612,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
             initialValue: _assignableRoles.contains(_role) ? _role : null,
             isExpanded: true,
             decoration: _dec(c, 'نقش'),
-            dropdownColor: c.surface,
+            dropdownColor: glassFieldFill(context),
             style: TextStyle(
               fontFamily: 'Vazir',
               color: c.textStrong,
@@ -1612,11 +1632,7 @@ class _UserFormSheetState extends State<_UserFormSheet> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.borderSoft),
-            ),
+            decoration: dashGlassDecoration(context, radius: 12),
             child: Text(
               'نقش فعلی: ${_roleLabels[_role] ?? _role} — با دسترسی شما قابل‌تغییر نیست',
               style: TextStyle(fontSize: 12.5, color: c.textMuted),

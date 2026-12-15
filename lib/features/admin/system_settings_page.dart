@@ -8,6 +8,7 @@ import '../../core/widgets/app_switch.dart';
 import '../../core/utils/persian_number.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 const _groupIcons = {
   'attendance': Icons.calendar_month_rounded,
@@ -203,76 +204,85 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
   }
 
   Widget _settingsScaffold(AppColors c) {
-    return Scaffold(
-      backgroundColor: c.bgPage,
-      appBar: AppBar(
-        backgroundColor: c.bgPage,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: IconThemeData(color: c.textStrong),
-        title: Text(
-          'تنظیمات سیستم',
-          style: TextStyle(
-            color: c.textStrong,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
-        leading: IconButton(
-          icon: Transform.rotate(
-            angle: math.pi,
-            child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
-          ),
-          onPressed: () => AppNav.back(),
-        ),
-      ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: c.primary))
-          : _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 48,
-                      color: c.textMuted,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: c.textMuted),
-                    ),
-                    const SizedBox(height: 16),
-                    TextButton(
-                      onPressed: _load,
-                      child: const Text('تلاش مجدد'),
-                    ),
-                  ],
-                ),
+    return Stack(
+      children: [
+        // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+        const Positioned.fill(child: DashGlassBackground()),
+        Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            centerTitle: true,
+            iconTheme: IconThemeData(color: c.textStrong),
+            title: Text(
+              'تنظیمات سیستم',
+              style: TextStyle(
+                color: c.textStrong,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
               ),
-            )
-          : ListView(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                12,
-                16,
-                88 + navBarFootprint(context),
-              ),
-              children: _groups.entries
-                  .map((e) => _groupCard(c, e.key, e.value))
-                  .toList(),
             ),
-      // 🔧 طبق درخواست: نوارِ ناوبریِ پایین در همه‌ی صفحاتِ اپ — چون این
-      // صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند.
-      floatingActionButton: const AppCreateTaskFab(),
-      floatingActionButtonLocation: const LoweredDockedFabLocation(),
-      // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-      extendBody: true,
-      bottomNavigationBar: const AppBottomNav(),
+            leading: IconButton(
+              icon: Transform.rotate(
+                angle: math.pi,
+                child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+              ),
+              onPressed: () => AppNav.back(),
+            ),
+          ),
+          body: BackdropGroup(
+            child: _isLoading
+                ? Center(child: CircularProgressIndicator(color: c.primary))
+                : _error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.error_outline_rounded,
+                            size: 48,
+                            color: c.textMuted,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: c.textMuted),
+                          ),
+                          const SizedBox(height: 16),
+                          TextButton(
+                            onPressed: _load,
+                            child: const Text('تلاش مجدد'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      12,
+                      16,
+                      88 + navBarFootprint(context),
+                    ),
+                    children: _groups.entries
+                        .map((e) => _groupCard(c, e.key, e.value))
+                        .toList(),
+                  ),
+          ),
+          // 🔧 طبق درخواست: نوارِ ناوبریِ پایین در همه‌ی صفحاتِ اپ — چون این
+          // صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند.
+          floatingActionButton: const AppCreateTaskFab(),
+          floatingActionButtonLocation: const LoweredDockedFabLocation(),
+          // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
+          extendBody: true,
+          bottomNavigationBar: const AppBottomNav(),
+        ),
+      ],
     );
   }
 
@@ -302,11 +312,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     final color = _groupColors[groupKey] ?? c.primary;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.borderSoft),
-      ),
+      decoration: dashGlassDecoration(context, radius: 16),
       child: Column(
         children: [
           GestureDetector(
@@ -364,7 +370,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                 ? const SizedBox(width: double.infinity)
                 : Column(
                     children: [
-                      Divider(height: 1, color: c.borderSoft),
+                      Divider(height: 1, color: glassDivider(context)),
                       ...settings.values.map((s) => _settingRow(c, s)),
                     ],
                   ),
@@ -441,10 +447,10 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                     vertical: 10,
                   ),
                   filled: true,
-                  fillColor: c.surfaceContainerLow,
+                  fillColor: glassFieldFill(context),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: c.borderSoft),
+                    borderSide: BorderSide(color: glassFieldBorder(context)),
                   ),
                 ),
               ),

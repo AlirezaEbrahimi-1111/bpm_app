@@ -8,6 +8,7 @@ import '../../core/utils/persian_number.dart';
 import '../../core/widgets/app_snack.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 /// «دستگاه‌های حضور و غیاب» — پورتِ pages/attendance-devices.php برایِ
 /// موبایل. آدرسِ داده دقیقاً همان API نسخه‌ی وب است (سه‌تب):
@@ -49,55 +50,68 @@ class _AttendanceDevicesPageState extends State<AttendanceDevicesPage>
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return AppShellOverlays(
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            'دستگاه‌های حضور و غیاب',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                'دستگاه‌های حضور و غیاب',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi,
+                  child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+                ),
+                onPressed: () => AppNav.back(),
+              ),
+              bottom: TabBar(
+                controller: _tab,
+                labelColor: c.primary,
+                unselectedLabelColor: c.textMuted,
+                indicatorColor: c.primary,
+                labelStyle: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+                tabs: const [
+                  Tab(text: 'دستگاه‌ها'),
+                  Tab(text: 'آی‌پی‌های مجاز'),
+                  Tab(text: 'تلاش‌های ناموفق'),
+                ],
+              ),
             ),
-          ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi,
-              child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+            body: BackdropGroup(
+              child: TabBarView(
+                controller: _tab,
+                children: const [
+                  _DevicesTab(),
+                  _AllowedIpsTab(),
+                  _DeniedLogTab(),
+                ],
+              ),
             ),
-            onPressed: () => AppNav.back(),
+            // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
+            // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
+            floatingActionButton: const AppCreateTaskFab(),
+            floatingActionButtonLocation: const LoweredDockedFabLocation(),
+            // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
+            extendBody: true,
+            bottomNavigationBar: const AppBottomNav(),
           ),
-          bottom: TabBar(
-            controller: _tab,
-            labelColor: c.primary,
-            unselectedLabelColor: c.textMuted,
-            indicatorColor: c.primary,
-            labelStyle: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
-            tabs: const [
-              Tab(text: 'دستگاه‌ها'),
-              Tab(text: 'آی‌پی‌های مجاز'),
-              Tab(text: 'تلاش‌های ناموفق'),
-            ],
-          ),
-        ),
-        body: TabBarView(
-          controller: _tab,
-          children: const [_DevicesTab(), _AllowedIpsTab(), _DeniedLogTab()],
-        ),
-        // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
-        // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
-        floatingActionButton: const AppCreateTaskFab(),
-        floatingActionButtonLocation: const LoweredDockedFabLocation(),
-        // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-        extendBody: true,
-        bottomNavigationBar: const AppBottomNav(),
+        ],
       ),
     );
   }
@@ -233,23 +247,23 @@ class _DevicesTabState extends State<_DevicesTab> {
   Future<void> _confirmDelete(dynamic device) async {
     final c = AppColors.of(context);
     final ok = await Get.dialog<bool>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        content: Text(
-          'این دستگاه حذف شود؟',
-          style: TextStyle(color: c.textStrong),
+      GlassDialog(
+        child: AlertDialog(
+          content: Text(
+            'این دستگاه حذف شود؟',
+            style: TextStyle(color: c.textStrong),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(result: false),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () => AppNav.back(result: true),
+              child: Text('حذف', style: TextStyle(color: c.danger)),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(result: false),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => AppNav.back(result: true),
-            child: Text('حذف', style: TextStyle(color: c.danger)),
-          ),
-        ],
       ),
     );
     if (ok == true) _action(device, 'delete');
@@ -261,34 +275,36 @@ class _DevicesTabState extends State<_DevicesTab> {
       text: (device['label'] ?? '').toString(),
     );
     final label = await Get.dialog<String>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        title: Text(
-          'برچسب دستگاه',
-          style: TextStyle(color: c.textStrong, fontSize: 15),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'برچسب دستگاه',
+            style: TextStyle(color: c.textStrong, fontSize: 15),
+          ),
+          content: TextField(
+            cursorWidth: 3,
+            controller: controller,
+            autofocus: true,
+            textAlign: TextAlign.right,
+            style: TextStyle(color: c.textStrong),
+            decoration: InputDecoration(
+              hintText: 'مثلا: صندوق ۱ - فروشگاه مرکزی',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () => AppNav.back(result: controller.text.trim()),
+              child: Text('ذخیره', style: TextStyle(color: c.primary)),
+            ),
+          ],
         ),
-        content: TextField(
-          cursorWidth: 3,
-          controller: controller,
-          autofocus: true,
-          textAlign: TextAlign.right,
-          style: TextStyle(color: c.textStrong),
-          decoration: InputDecoration(
-            hintText: 'مثلا: صندوق ۱ - فروشگاه مرکزی',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => AppNav.back(result: controller.text.trim()),
-            child: Text('ذخیره', style: TextStyle(color: c.primary)),
-          ),
-        ],
       ),
     );
     if (label == null) return;
@@ -379,11 +395,7 @@ class _DevicesTabState extends State<_DevicesTab> {
           return Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: c.borderSoft),
-            ),
+            decoration: dashGlassDecoration(context, radius: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -605,23 +617,23 @@ class _AllowedIpsTabState extends State<_AllowedIpsTab> {
   Future<void> _delete(dynamic ip) async {
     final c = AppColors.of(context);
     final ok = await Get.dialog<bool>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        content: Text(
-          'این آی‌پی حذف شود؟',
-          style: TextStyle(color: c.textStrong),
+      GlassDialog(
+        child: AlertDialog(
+          content: Text(
+            'این آی‌پی حذف شود؟',
+            style: TextStyle(color: c.textStrong),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(result: false),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () => AppNav.back(result: true),
+              child: Text('حذف', style: TextStyle(color: c.danger)),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(result: false),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => AppNav.back(result: true),
-            child: Text('حذف', style: TextStyle(color: c.danger)),
-          ),
-        ],
       ),
     );
     if (ok != true) return;
@@ -651,11 +663,7 @@ class _AllowedIpsTabState extends State<_AllowedIpsTab> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: c.borderSoft),
-            ),
+            decoration: dashGlassDecoration(context, radius: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -673,10 +681,10 @@ class _AllowedIpsTabState extends State<_AllowedIpsTab> {
                       vertical: 10,
                     ),
                     filled: true,
-                    fillColor: c.surfaceContainerLow,
+                    fillColor: glassFieldFill(context),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: c.borderSoft),
+                      borderSide: BorderSide(color: glassFieldBorder(context)),
                     ),
                   ),
                 ),
@@ -695,10 +703,10 @@ class _AllowedIpsTabState extends State<_AllowedIpsTab> {
                       vertical: 10,
                     ),
                     filled: true,
-                    fillColor: c.surfaceContainerLow,
+                    fillColor: glassFieldFill(context),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: c.borderSoft),
+                      borderSide: BorderSide(color: glassFieldBorder(context)),
                     ),
                   ),
                 ),
@@ -766,11 +774,7 @@ class _AllowedIpsTabState extends State<_AllowedIpsTab> {
                           horizontal: 14,
                           vertical: 10,
                         ),
-                        decoration: BoxDecoration(
-                          color: c.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: c.borderSoft),
-                        ),
+                        decoration: dashGlassDecoration(context, radius: 14),
                         child: Row(
                           children: [
                             Container(
@@ -920,23 +924,23 @@ class _DeniedLogTabState extends State<_DeniedLogTab> {
     final c = AppColors.of(context);
     final label = _rangeLabels[_range] ?? '';
     final ok = await Get.dialog<bool>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        content: Text(
-          'همهٔ تلاش‌های ناموفق «$label» پاک شوند؟',
-          style: TextStyle(color: c.textStrong),
+      GlassDialog(
+        child: AlertDialog(
+          content: Text(
+            'همهٔ تلاش‌های ناموفق «$label» پاک شوند؟',
+            style: TextStyle(color: c.textStrong),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(result: false),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () => AppNav.back(result: true),
+              child: Text('بله، پاک کن', style: TextStyle(color: c.danger)),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(result: false),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => AppNav.back(result: true),
-            child: Text('بله، پاک کن', style: TextStyle(color: c.danger)),
-          ),
-        ],
       ),
     );
     if (ok != true) return;
@@ -970,7 +974,7 @@ class _DeniedLogTabState extends State<_DeniedLogTab> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _range,
                   isExpanded: true,
-                  dropdownColor: c.surface,
+                  dropdownColor: glassFieldFill(context),
                   style: TextStyle(
                     fontFamily: 'Vazir',
                     color: c.textStrong,
@@ -983,10 +987,10 @@ class _DeniedLogTabState extends State<_DeniedLogTab> {
                       vertical: 10,
                     ),
                     filled: true,
-                    fillColor: c.surface,
+                    fillColor: glassFieldFill(context),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: c.borderSoft),
+                      borderSide: BorderSide(color: glassFieldBorder(context)),
                     ),
                   ),
                   items: _rangeLabels.entries
@@ -1063,11 +1067,7 @@ class _DeniedLogTabState extends State<_DeniedLogTab> {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: c.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: c.borderSoft),
-                        ),
+                        decoration: dashGlassDecoration(context, radius: 14),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

@@ -4,6 +4,7 @@ import '../../core/plan/plan_access.dart';
 import '../../core/theme/app_colors.dart';
 import 'subscription_page.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 /// اگر امکانی در پلنِ فعلی قفل باشد، ویجت کم‌رنگ و غیرفعال می‌شود و با
 /// ضربه، شیتِ تبلیغاتیِ خرید اشتراک باز می‌شود. اگر قفل نبود، خودِ child
@@ -82,107 +83,115 @@ class _PlanUpgradeSheet extends StatelessWidget {
 
     return SafeArea(
       top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: c.borderSoft,
-                  borderRadius: BorderRadius.circular(2),
+      child: GlassSheet(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: c.borderSoft,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 22),
-            Center(
-              child: Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [Color(0xFFFFD98A), _goldColor],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _goldColor.withValues(alpha: isDark ? 0.45 : 0.3),
-                      blurRadius: 24,
-                      spreadRadius: 2,
+              const SizedBox(height: 22),
+              Center(
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [Color(0xFFFFD98A), _goldColor],
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.workspace_premium_rounded,
-                  color: Colors.white,
-                  size: 40,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'برین اشتراک تهیه کنین',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: c.textStrong,
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              featureLine,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: c.textStrong, fontSize: 13.5),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'با تهیه‌ی اشتراک، این بخش و امکانات بیشتری را یک‌جا فعال کنین.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: c.textMuted, fontSize: 12.5, height: 1.6),
-            ),
-            const SizedBox(height: 22),
-            SizedBox(
-              height: 50,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  AppNav.back();
-                  Get.to(() => const SubscriptionPage());
-                },
-                icon: const Icon(Icons.chevron_right_rounded, size: 20),
-                label: const Text(
-                  'رفتن به خرید اشتراک',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: c.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _goldColor.withValues(
+                          alpha: isDark ? 0.45 : 0.3,
+                        ),
+                        blurRadius: 24,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.workspace_premium_rounded,
+                    color: Colors.white,
+                    size: 40,
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-            TextButton(
-              onPressed: () => AppNav.back(),
-              child: Text(
-                'فعلا نه',
-                style: TextStyle(color: c.textMuted, fontSize: 13),
+              const SizedBox(height: 18),
+              Text(
+                'برین اشتراک تهیه کنین',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              Text(
+                featureLine,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.textStrong, fontSize: 13.5),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'با تهیه‌ی اشتراک، این بخش و امکانات بیشتری را یک‌جا فعال کنین.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: c.textMuted,
+                  fontSize: 12.5,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    AppNav.back();
+                    Get.to(() => const SubscriptionPage());
+                  },
+                  icon: const Icon(Icons.chevron_right_rounded, size: 20),
+                  label: const Text(
+                    'رفتن به خرید اشتراک',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: c.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () => AppNav.back(),
+                child: Text(
+                  'فعلا نه',
+                  style: TextStyle(color: c.textMuted, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

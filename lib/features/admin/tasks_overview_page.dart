@@ -9,6 +9,7 @@ import '../tasks/task_detail_page.dart';
 import '../tasks/widgets/task_list_card.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 /// «نظارت بر کارها» — پورتِ pages/tasks-overview.php برایِ موبایل.
 /// همان API وب: GET /api/tasks/overview.php?include_my_tasks=0|1
@@ -143,199 +144,232 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return AppShellOverlays(
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            'نظارت بر کارها',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi,
-              child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
-            ),
-            onPressed: () => AppNav.back(),
-          ),
-        ),
-        body: _isLoading
-            ? Center(child: CircularProgressIndicator(color: c.primary))
-            : _error != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.error_outline_rounded,
-                        size: 48,
-                        color: c.textMuted,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        _error!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: c.textMuted),
-                      ),
-                      const SizedBox(height: 16),
-                      TextButton(
-                        onPressed: _load,
-                        child: const Text('تلاش مجدد'),
-                      ),
-                    ],
-                  ),
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                'نظارت بر کارها',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
                 ),
-              )
-            : RefreshIndicator(
-                color: c.primary,
-                onRefresh: _load,
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    12,
-                    16,
-                    24 + navBarFootprint(context),
-                  ),
-                  children: [
-                    if (_userRole == 'manager')
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(
-                          _subordinatesCount == null
-                              ? 'کارهای زیردستان شما'
-                              : 'کارهای زیردستان شما — $_subordinatesCount نفر',
-                          style: TextStyle(fontSize: 12, color: c.textMuted),
-                        ),
-                      ),
-                    TextField(
-                      cursorWidth: 3,
-                      onChanged: (v) => setState(() => _query = v),
-                      style: TextStyle(color: c.textStrong, fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: 'جستجو در عنوان، توضیحات، شناسه...',
-                        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: c.textMuted,
-                        ),
-                        filled: true,
-                        fillColor: c.surface,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: c.borderSoft),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: c.primary, width: 1.5),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _showFilterSheet(c),
-                        icon: Icon(
-                          _hasActiveFilters
-                              ? Icons.filter_alt_rounded
-                              : Icons.filter_alt_outlined,
-                          size: 18,
-                          color: c.primary,
-                        ),
-                        label: Text(
-                          _hasActiveFilters ? 'فیلتر (فعال)' : 'فیلتر',
-                          style: TextStyle(
-                            color: c.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(
-                            color: c.primary.withValues(alpha: 0.5),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // 🔧 طبق وب: فقط برایِ manager معنا دارد (supervisor خودش
-                    // همه‌چیز را می‌بیند)
-                    if (_userRole == 'manager') ...[
-                      const SizedBox(height: 10),
-                      GestureDetector(
-                        onTap: () {
-                          setState(() => _includeMyTasks = !_includeMyTasks);
-                          _load();
-                        },
-                        child: Row(
+              ),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi,
+                  child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+                ),
+                onPressed: () => AppNav.back(),
+              ),
+            ),
+            body: BackdropGroup(
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: c.primary))
+                  : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Checkbox(
-                              value: _includeMyTasks,
-                              onChanged: (v) {
-                                setState(() => _includeMyTasks = v ?? true);
-                                _load();
-                              },
-                              activeColor: c.primary,
+                            Icon(
+                              Icons.error_outline_rounded,
+                              size: 48,
+                              color: c.textMuted,
                             ),
+                            const SizedBox(height: 12),
                             Text(
-                              'نمایش کارهای من',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: c.textStrong,
-                              ),
+                              _error!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: c.textMuted),
+                            ),
+                            const SizedBox(height: 16),
+                            TextButton(
+                              onPressed: _load,
+                              child: const Text('تلاش مجدد'),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 12),
-                    if (_filtered.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 60),
-                        child: Center(
-                          child: Text(
-                            'کاری یافت نشد',
-                            style: TextStyle(color: c.textMuted, fontSize: 14),
+                    )
+                  : RefreshIndicator(
+                      color: c.primary,
+                      onRefresh: _load,
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          12,
+                          16,
+                          24 + navBarFootprint(context),
+                        ),
+                        children: [
+                          if (_userRole == 'manager')
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Text(
+                                _subordinatesCount == null
+                                    ? 'کارهای زیردستان شما'
+                                    : 'کارهای زیردستان شما — $_subordinatesCount نفر',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: c.textMuted,
+                                ),
+                              ),
+                            ),
+                          TextField(
+                            cursorWidth: 3,
+                            onChanged: (v) => setState(() => _query = v),
+                            style: TextStyle(color: c.textStrong, fontSize: 15),
+                            decoration: InputDecoration(
+                              hintText: 'جستجو در عنوان، توضیحات، شناسه...',
+                              hintStyle: TextStyle(
+                                color: c.textMuted,
+                                fontSize: 13,
+                              ),
+                              prefixIcon: Icon(
+                                Icons.search_rounded,
+                                color: c.textMuted,
+                              ),
+                              filled: true,
+                              fillColor: glassFieldFill(context),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 4,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(
+                                  color: glassFieldBorder(context),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(
+                                  color: glassFieldBorder(context),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(
+                                  color: c.primary,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      )
-                    else
-                      ..._filtered.map(
-                        (t) => TaskListCard(
-                          task: t,
-                          showPeople: true,
-                          overview: true,
-                          onTap: () => _openDetail(t),
-                          onChanged: _load,
-                        ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _showFilterSheet(c),
+                              icon: Icon(
+                                _hasActiveFilters
+                                    ? Icons.filter_alt_rounded
+                                    : Icons.filter_alt_outlined,
+                                size: 18,
+                                color: c.primary,
+                              ),
+                              label: Text(
+                                _hasActiveFilters ? 'فیلتر (فعال)' : 'فیلتر',
+                                style: TextStyle(
+                                  color: c.primary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(
+                                  color: c.primary.withValues(alpha: 0.5),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                          // 🔧 طبق وب: فقط برایِ manager معنا دارد (supervisor خودش
+                          // همه‌چیز را می‌بیند)
+                          if (_userRole == 'manager') ...[
+                            const SizedBox(height: 10),
+                            GestureDetector(
+                              onTap: () {
+                                setState(
+                                  () => _includeMyTasks = !_includeMyTasks,
+                                );
+                                _load();
+                              },
+                              child: Row(
+                                children: [
+                                  Checkbox(
+                                    value: _includeMyTasks,
+                                    onChanged: (v) {
+                                      setState(
+                                        () => _includeMyTasks = v ?? true,
+                                      );
+                                      _load();
+                                    },
+                                    activeColor: c.primary,
+                                  ),
+                                  Text(
+                                    'نمایش کارهای من',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: c.textStrong,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          if (_filtered.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 60),
+                              child: Center(
+                                child: Text(
+                                  'کاری یافت نشد',
+                                  style: TextStyle(
+                                    color: c.textMuted,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            ..._filtered.map(
+                              (t) => TaskListCard(
+                                task: t,
+                                showPeople: true,
+                                overview: true,
+                                onTap: () => _openDetail(t),
+                                onChanged: _load,
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-              ),
-        // 🔧 طبق درخواست: نوارِ ناوبریِ پایین در همه‌ی صفحاتِ اپ — چون این
-        // صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
-        floatingActionButton: const AppCreateTaskFab(),
-        floatingActionButtonLocation: const LoweredDockedFabLocation(),
-        // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-        extendBody: true,
-        bottomNavigationBar: const AppBottomNav(),
+                    ),
+            ),
+            // 🔧 طبق درخواست: نوارِ ناوبریِ پایین در همه‌ی صفحاتِ اپ — چون این
+            // صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
+            floatingActionButton: const AppCreateTaskFab(),
+            floatingActionButtonLocation: const LoweredDockedFabLocation(),
+            // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
+            extendBody: true,
+            bottomNavigationBar: const AppBottomNav(),
+          ),
+        ],
       ),
     );
   }
@@ -352,195 +386,202 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(ctx).size.height * 0.75,
           ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: c.surfaceContainerLow,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
+          child: GlassSheet(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.transparent,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
               ),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.borderSoft,
-                      borderRadius: BorderRadius.circular(2),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: c.borderSoft,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'فیلترها',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: c.textStrong,
+                    const SizedBox(height: 16),
+                    Text(
+                      'فیلترها',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: c.textStrong,
+                      ),
                     ),
-                  ),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                        child: Column(
+                          children: [
+                            _filterRow(
+                              c: c,
+                              icon: Icons.person_search_outlined,
+                              label: creatorId != null
+                                  ? _userLabel(
+                                      _users.firstWhere(
+                                        (u) => u['id'].toString() == creatorId,
+                                        orElse: () => {},
+                                      ),
+                                    )
+                                  : 'همه تعریف‌کننده‌ها',
+                              active: creatorId != null,
+                              onTap: () async {
+                                final picked = await _pickUser(
+                                  c,
+                                  title: 'تعریف‌کننده',
+                                  current: creatorId,
+                                );
+                                if (picked != _sentinel)
+                                  setSheetState(() => creatorId = picked);
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                            _filterRow(
+                              c: c,
+                              icon: Icons.person_outline_rounded,
+                              label: assigneeId != null
+                                  ? _userLabel(
+                                      _users.firstWhere(
+                                        (u) => u['id'].toString() == assigneeId,
+                                        orElse: () => {},
+                                      ),
+                                    )
+                                  : 'همه مسئولین',
+                              active: assigneeId != null,
+                              onTap: () async {
+                                final picked = await _pickUser(
+                                  c,
+                                  title: 'مسئول انجام',
+                                  current: assigneeId,
+                                );
+                                if (picked != _sentinel)
+                                  setSheetState(() => assigneeId = picked);
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                            _filterRow(
+                              c: c,
+                              icon: Icons.flag_outlined,
+                              label: status != null
+                                  ? taskStatusFilterLabel(status!)
+                                  : 'همه وضعیت‌ها',
+                              active: status != null,
+                              onTap: () async {
+                                final picked = await _pickFromList(
+                                  c,
+                                  title: 'وضعیت',
+                                  options: taskStatusFilterKeys,
+                                  current: status,
+                                  labelBuilder: taskStatusFilterLabel,
+                                  groupOf: taskStatusFilterGroup,
+                                );
+                                if (picked != _sentinel)
+                                  setSheetState(() => status = picked);
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                            _filterRow(
+                              c: c,
+                              icon: Icons.grid_view_rounded,
+                              label: type == 'periodic'
+                                  ? 'مقطعی'
+                                  : type == 'continuous'
+                                  ? 'دوره‌ای'
+                                  : 'همه انواع',
+                              active: type != null,
+                              onTap: () async {
+                                final picked = await _pickFromList(
+                                  c,
+                                  title: 'نوع کار',
+                                  options: const ['periodic', 'continuous'],
+                                  current: type,
+                                  labelBuilder: (v) =>
+                                      v == 'periodic' ? 'مقطعی' : 'دوره‌ای',
+                                );
+                                if (picked != _sentinel)
+                                  setSheetState(() => type = picked);
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        0,
+                        20,
+                        4 + MediaQuery.of(ctx).padding.bottom,
+                      ),
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          _filterRow(
-                            c: c,
-                            icon: Icons.person_search_outlined,
-                            label: creatorId != null
-                                ? _userLabel(
-                                    _users.firstWhere(
-                                      (u) => u['id'].toString() == creatorId,
-                                      orElse: () => {},
-                                    ),
-                                  )
-                                : 'همه تعریف‌کننده‌ها',
-                            active: creatorId != null,
-                            onTap: () async {
-                              final picked = await _pickUser(
-                                c,
-                                title: 'تعریف‌کننده',
-                                current: creatorId,
-                              );
-                              if (picked != _sentinel)
-                                setSheetState(() => creatorId = picked);
-                            },
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                setState(() {
+                                  _filterCreatorId = creatorId;
+                                  _filterAssigneeId = assigneeId;
+                                  _filterStatus = status;
+                                  _filterType = type;
+                                });
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: c.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: const Text(
+                                'اعمال فیلتر',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 10),
-                          _filterRow(
-                            c: c,
-                            icon: Icons.person_outline_rounded,
-                            label: assigneeId != null
-                                ? _userLabel(
-                                    _users.firstWhere(
-                                      (u) => u['id'].toString() == assigneeId,
-                                      orElse: () => {},
-                                    ),
-                                  )
-                                : 'همه مسئولین',
-                            active: assigneeId != null,
-                            onTap: () async {
-                              final picked = await _pickUser(
-                                c,
-                                title: 'مسئول انجام',
-                                current: assigneeId,
-                              );
-                              if (picked != _sentinel)
-                                setSheetState(() => assigneeId = picked);
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          _filterRow(
-                            c: c,
-                            icon: Icons.flag_outlined,
-                            label: status != null
-                                ? taskStatusFilterLabel(status!)
-                                : 'همه وضعیت‌ها',
-                            active: status != null,
-                            onTap: () async {
-                              final picked = await _pickFromList(
-                                c,
-                                title: 'وضعیت',
-                                options: taskStatusFilterKeys,
-                                current: status,
-                                labelBuilder: taskStatusFilterLabel,
-                                groupOf: taskStatusFilterGroup,
-                              );
-                              if (picked != _sentinel)
-                                setSheetState(() => status = picked);
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          _filterRow(
-                            c: c,
-                            icon: Icons.grid_view_rounded,
-                            label: type == 'periodic'
-                                ? 'مقطعی'
-                                : type == 'continuous'
-                                ? 'دوره‌ای'
-                                : 'همه انواع',
-                            active: type != null,
-                            onTap: () async {
-                              final picked = await _pickFromList(
-                                c,
-                                title: 'نوع کار',
-                                options: const ['periodic', 'continuous'],
-                                current: type,
-                                labelBuilder: (v) =>
-                                    v == 'periodic' ? 'مقطعی' : 'دوره‌ای',
-                              );
-                              if (picked != _sentinel)
-                                setSheetState(() => type = picked);
-                            },
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setSheetState(() {
+                              creatorId = null;
+                              assigneeId = null;
+                              status = null;
+                              type = null;
+                            }),
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                top: 18,
+                                bottom: 2,
+                              ),
+                              child: Text(
+                                'پاک‌سازی',
+                                style: TextStyle(
+                                  color: c.primary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      0,
-                      20,
-                      4 + MediaQuery.of(ctx).padding.bottom,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              Navigator.of(ctx).pop();
-                              setState(() {
-                                _filterCreatorId = creatorId;
-                                _filterAssigneeId = assigneeId;
-                                _filterStatus = status;
-                                _filterType = type;
-                              });
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: c.primary,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: const Text(
-                              'اعمال فیلتر',
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ),
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setSheetState(() {
-                            creatorId = null;
-                            assigneeId = null;
-                            status = null;
-                            type = null;
-                          }),
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 18, bottom: 2),
-                            child: Text(
-                              'پاک‌سازی',
-                              style: TextStyle(
-                                color: c.primary,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -585,100 +626,110 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(ctx).size.height * 0.7,
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: c.surfaceContainerLow,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 10),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: c.borderSoft,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: c.textStrong,
+        child: GlassSheet(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.borderSoft,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                ),
-                Flexible(
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-                    children: [
-                      ListTile(
-                        title: Text(
-                          'همه',
-                          style: TextStyle(fontSize: 13.5, color: c.textStrong),
-                        ),
-                        trailing: current == null
-                            ? Icon(Icons.check_rounded, color: c.primary)
-                            : null,
-                        onTap: () => Navigator.of(ctx).pop(''),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: c.textStrong,
                       ),
-                      ...() {
-                        // 🔧 مثلِ optgroupهایِ وب: عنوانِ گروه (عمومی/کار عادی/روتین)
-                        final rows = <Widget>[];
-                        String? prev;
-                        for (final o in options) {
-                          final g = groupOf?.call(o);
-                          if (g != null && g.isNotEmpty && g != prev) {
-                            rows.add(
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  12,
-                                  16,
-                                  4,
-                                ),
-                                child: Text(
-                                  g,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: c.primary,
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                      children: [
+                        ListTile(
+                          title: Text(
+                            'همه',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: c.textStrong,
+                            ),
+                          ),
+                          trailing: current == null
+                              ? Icon(Icons.check_rounded, color: c.primary)
+                              : null,
+                          onTap: () => Navigator.of(ctx).pop(''),
+                        ),
+                        ...() {
+                          // 🔧 مثلِ optgroupهایِ وب: عنوانِ گروه (عمومی/کار عادی/روتین)
+                          final rows = <Widget>[];
+                          String? prev;
+                          for (final o in options) {
+                            final g = groupOf?.call(o);
+                            if (g != null && g.isNotEmpty && g != prev) {
+                              rows.add(
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    12,
+                                    16,
+                                    4,
+                                  ),
+                                  child: Text(
+                                    g,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: c.primary,
+                                    ),
                                   ),
                                 ),
+                              );
+                              prev = g;
+                            }
+                            rows.add(
+                              ListTile(
+                                title: Text(
+                                  labelBuilder?.call(o) ?? o,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: c.textStrong,
+                                  ),
+                                ),
+                                trailing: current == o
+                                    ? Icon(
+                                        Icons.check_rounded,
+                                        color: c.primary,
+                                      )
+                                    : null,
+                                onTap: () => Navigator.of(ctx).pop(o),
                               ),
                             );
-                            prev = g;
                           }
-                          rows.add(
-                            ListTile(
-                              title: Text(
-                                labelBuilder?.call(o) ?? o,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  color: c.textStrong,
-                                ),
-                              ),
-                              trailing: current == o
-                                  ? Icon(Icons.check_rounded, color: c.primary)
-                                  : null,
-                              onTap: () => Navigator.of(ctx).pop(o),
-                            ),
-                          );
-                        }
-                        return rows;
-                      }(),
-                    ],
+                          return rows;
+                        }(),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -700,7 +751,7 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(
-          color: c.surface,
+          color: glassFieldFill(context),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: active ? c.primary.withValues(alpha: 0.5) : c.borderSoft,

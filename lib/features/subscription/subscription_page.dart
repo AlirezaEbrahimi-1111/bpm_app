@@ -8,6 +8,7 @@ import 'plan_details_sheet.dart';
 import 'free_plan_detail_page.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 /// «خرید و ارتقای اشتراک» — طبقِ طرحِ ارسالی (روشن + تاریک).
 ///
@@ -93,102 +94,112 @@ class SubscriptionPage extends StatelessWidget {
     return AppShellOverlays(
       // 🔧 طبق درخواست: جستجوی سراسری در صفحه‌ی خرید اشتراک نمایش داده نشود
       showGlobalSearch: false,
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            'خرید و ارتقای اشتراک',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                'خرید و ارتقای اشتراک',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi,
+                  child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+                ),
+                onPressed: () => AppNav.back(),
+              ),
             ),
+            body: BackdropGroup(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  10,
+                  16,
+                  14 + navBarFootprint(context),
+                ),
+                children: [
+                  _PlanCard(
+                    c: c,
+                    isDark: isDark,
+                    accent: _goldColor,
+                    iconAsset: 'assets/images/subscription/plan_gold.webp',
+                    title: 'پلن طلایی',
+                    subtitle: 'سازمانی و پیشرفته',
+                    features: const [
+                      'داشبورد و نظارت مدیریتی',
+                      'تحلیل گلوگاه‌ها',
+                      'روتین‌های چند مرحله‌ای',
+                      'تعریف واحدها و ارجاع نامحدود',
+                      'دسترسی پنل وب',
+                    ],
+                    badgeAsset:
+                        'assets/images/subscription/badge_special_offer.webp',
+                    glowIntensity: 1,
+                    isCurrent: goldIsCurrent,
+                    statusText: statusFor(PlanLevel.gold),
+                    button: goldButton,
+                  ),
+                  const SizedBox(height: 8),
+                  _PlanCard(
+                    c: c,
+                    isDark: isDark,
+                    accent: c.primary,
+                    iconAsset: 'assets/images/subscription/plan_silver.webp',
+                    title: 'پلن نقره‌ای',
+                    subtitle: 'تیمی و همکاران',
+                    features: const [
+                      'نمای برنامه روزانه، هفتگی و ماهانه',
+                      'کار تیمی و آنلاین',
+                      'ایجاد کار برای همکاران',
+                    ],
+                    glowIntensity: 0.55,
+                    isCurrent: silverIsCurrent,
+                    statusText: statusFor(PlanLevel.silver),
+                    button: silverButton,
+                  ),
+                  const SizedBox(height: 8),
+                  _PlanCard(
+                    c: c,
+                    isDark: isDark,
+                    accent: c.textMuted,
+                    iconAsset: 'assets/images/subscription/plan_free.webp',
+                    title: 'پلن رایگان',
+                    subtitle: 'پایه شخصی',
+                    features: const [
+                      'مدیریت کارهای شخصی',
+                      'نمای ساده و پایه',
+                      'دسترسی محدود',
+                    ],
+                    glowIntensity: 0.25,
+                    isCurrent: freeIsCurrent,
+                    statusText: statusFor(PlanLevel.free),
+                    button: freeButton,
+                  ),
+                ],
+              ),
+            ),
+            // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
+            // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
+            floatingActionButton: const AppCreateTaskFab(),
+            floatingActionButtonLocation: const LoweredDockedFabLocation(),
+            // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
+            extendBody: true,
+            bottomNavigationBar: const AppBottomNav(),
           ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi,
-              child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
-            ),
-            onPressed: () => AppNav.back(),
-          ),
-        ),
-        body: ListView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            10,
-            16,
-            14 + navBarFootprint(context),
-          ),
-          children: [
-            _PlanCard(
-              c: c,
-              isDark: isDark,
-              accent: _goldColor,
-              iconAsset: 'assets/images/subscription/plan_gold.webp',
-              title: 'پلن طلایی',
-              subtitle: 'سازمانی و پیشرفته',
-              features: const [
-                'داشبورد و نظارت مدیریتی',
-                'تحلیل گلوگاه‌ها',
-                'روتین‌های چند مرحله‌ای',
-                'تعریف واحدها و ارجاع نامحدود',
-                'دسترسی پنل وب',
-              ],
-              badgeAsset: 'assets/images/subscription/badge_special_offer.webp',
-              glowIntensity: 1,
-              isCurrent: goldIsCurrent,
-              statusText: statusFor(PlanLevel.gold),
-              button: goldButton,
-            ),
-            const SizedBox(height: 8),
-            _PlanCard(
-              c: c,
-              isDark: isDark,
-              accent: c.primary,
-              iconAsset: 'assets/images/subscription/plan_silver.webp',
-              title: 'پلن نقره‌ای',
-              subtitle: 'تیمی و همکاران',
-              features: const [
-                'نمای برنامه روزانه، هفتگی و ماهانه',
-                'کار تیمی و آنلاین',
-                'ایجاد کار برای همکاران',
-              ],
-              glowIntensity: 0.55,
-              isCurrent: silverIsCurrent,
-              statusText: statusFor(PlanLevel.silver),
-              button: silverButton,
-            ),
-            const SizedBox(height: 8),
-            _PlanCard(
-              c: c,
-              isDark: isDark,
-              accent: c.textMuted,
-              iconAsset: 'assets/images/subscription/plan_free.webp',
-              title: 'پلن رایگان',
-              subtitle: 'پایه شخصی',
-              features: const [
-                'مدیریت کارهای شخصی',
-                'نمای ساده و پایه',
-                'دسترسی محدود',
-              ],
-              glowIntensity: 0.25,
-              isCurrent: freeIsCurrent,
-              statusText: statusFor(PlanLevel.free),
-              button: freeButton,
-            ),
-          ],
-        ),
-        // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
-        // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
-        floatingActionButton: const AppCreateTaskFab(),
-        floatingActionButtonLocation: const LoweredDockedFabLocation(),
-        // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-        extendBody: true,
-        bottomNavigationBar: const AppBottomNav(),
+        ],
       ),
     );
   }
@@ -240,7 +251,7 @@ class _PlanCard extends StatelessWidget {
           margin: badgeAsset != null ? const EdgeInsets.only(top: 14) : null,
           padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
           decoration: BoxDecoration(
-            color: c.surface,
+            color: glassFieldFill(context),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
               color: glowColor.withValues(alpha: borderAlpha),
