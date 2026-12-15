@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../core/network/api_client.dart';
 import 'subscription_page.dart';
+import '../../core/widgets/glass.dart';
 
 /// هشدارهای پایانِ پلن / دورهٔ رایگانِ ۱۴ روزه — هم‌منطق با وب.
 ///
@@ -103,25 +104,29 @@ class PlanExpiryNotice {
       context: ctx,
       builder: (dCtx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          icon: Icon(
-            danger ? Icons.error_outline_rounded : Icons.warning_amber_rounded,
-            color: danger ? Colors.red : const Color(0xFFF59E0B),
-            size: 34,
-          ),
-          title: Text(title, textAlign: TextAlign.center),
-          content: Text(message, style: const TextStyle(height: 1.7)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dCtx, false),
-              child: Text(laterLabel),
+        child: GlassDialog(
+          child: AlertDialog(
+            icon: Icon(
+              danger
+                  ? Icons.error_outline_rounded
+                  : Icons.warning_amber_rounded,
+              color: danger ? Colors.red : const Color(0xFFF59E0B),
+              size: 34,
             ),
-            if (canBuy)
-              FilledButton(
-                onPressed: () => Navigator.pop(dCtx, true),
-                child: Text(buyLabel),
+            title: Text(title, textAlign: TextAlign.center),
+            content: Text(message, style: const TextStyle(height: 1.7)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dCtx, false),
+                child: Text(laterLabel),
               ),
-          ],
+              if (canBuy)
+                FilledButton(
+                  onPressed: () => Navigator.pop(dCtx, true),
+                  child: Text(buyLabel),
+                ),
+            ],
+          ),
         ),
       ),
     );

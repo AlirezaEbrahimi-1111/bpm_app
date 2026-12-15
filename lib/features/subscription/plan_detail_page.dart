@@ -9,6 +9,7 @@ import '../shell/widgets/app_bottom_nav.dart';
 import 'plan_feature_list.dart';
 import 'payment_webview_page.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 enum SubscriptionPlanType { gold, silver }
 
@@ -78,83 +79,96 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
     return AppShellOverlays(
       // 🔧 طبق درخواست: در هیچ صفحه‌ای از خرید اشتراک جستجوی سراسری نباشد
       showGlobalSearch: false,
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            _isGold ? 'پلن طلایی (سازمانی)' : 'پلن نقره‌ای (تیمی)',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-            ),
-          ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi,
-              child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
-            ),
-            onPressed: () => AppNav.back(),
-          ),
-          actions: [
-            IconButton(
-              icon: Icon(Icons.share_rounded, color: c.textStrong, size: 20),
-              onPressed: () => AppSnack.info(
-                'به‌زودی',
-                'اشتراک‌گذاری پلن هنوز فعال نشده است',
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                _isGold ? 'پلن طلایی (سازمانی)' : 'پلن نقره‌ای (تیمی)',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
               ),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi,
+                  child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+                ),
+                onPressed: () => AppNav.back(),
+              ),
+              actions: [
+                IconButton(
+                  icon: Icon(
+                    Icons.share_rounded,
+                    color: c.textStrong,
+                    size: 20,
+                  ),
+                  onPressed: () => AppSnack.info(
+                    'به‌زودی',
+                    'اشتراک‌گذاری پلن هنوز فعال نشده است',
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            body: BackdropGroup(
+              child: Column(
                 children: [
-                  _headerCard(c, isDark, accent),
-                  // 🔧 طبق درخواست: «تعداد کاربران» و «مدت زمان اشتراک» دوباره
-                  // جدا از هم، هرکدام در کارتِ مستقلِ خودش
-                  if (_isGold) ...[
-                    const SizedBox(height: 8),
-                    _cardSection(
-                      c,
-                      title: 'تعداد کاربران',
-                      icon: Icons.groups_rounded,
-                      child: _userCountRow(c),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      children: [
+                        _headerCard(c, isDark, accent),
+                        // 🔧 طبق درخواست: «تعداد کاربران» و «مدت زمان اشتراک» دوباره
+                        // جدا از هم، هرکدام در کارتِ مستقلِ خودش
+                        if (_isGold) ...[
+                          const SizedBox(height: 8),
+                          _cardSection(
+                            c,
+                            title: 'تعداد کاربران',
+                            icon: Icons.groups_rounded,
+                            child: _userCountRow(c),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        _cardSection(
+                          c,
+                          title: 'مدت زمان اشتراک',
+                          icon: Icons.calendar_month_rounded,
+                          child: _durationRow(c, accent),
+                        ),
+                        const SizedBox(height: 8),
+                        _cardSection(
+                          c,
+                          title: 'امکانات و قابلیت‌ها',
+                          icon: Icons.check_circle_outline_rounded,
+                          child: _featuresCard(c),
+                        ),
+                      ],
                     ),
-                  ],
-                  const SizedBox(height: 8),
-                  _cardSection(
-                    c,
-                    title: 'مدت زمان اشتراک',
-                    icon: Icons.calendar_month_rounded,
-                    child: _durationRow(c, accent),
                   ),
-                  const SizedBox(height: 8),
-                  _cardSection(
-                    c,
-                    title: 'امکانات و قابلیت‌ها',
-                    icon: Icons.check_circle_outline_rounded,
-                    child: _featuresCard(c),
-                  ),
+                  _bottomBar(c, accent, fullPrice, hasDiscount),
                 ],
               ),
             ),
-            _bottomBar(c, accent, fullPrice, hasDiscount),
-          ],
-        ),
-        // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
-        // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
-        floatingActionButton: const AppCreateTaskFab(),
-        floatingActionButtonLocation: const LoweredDockedFabLocation(),
-        // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-        extendBody: true,
-        bottomNavigationBar: const AppBottomNav(),
+            // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
+            // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
+            floatingActionButton: const AppCreateTaskFab(),
+            floatingActionButtonLocation: const LoweredDockedFabLocation(),
+            // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
+            extendBody: true,
+            bottomNavigationBar: const AppBottomNav(),
+          ),
+        ],
       ),
     );
   }
@@ -170,7 +184,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: c.surface,
+        color: glassFieldFill(context),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: glowColor.withValues(alpha: borderAlpha),
@@ -248,11 +262,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
   }) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.borderSoft),
-      ),
+      decoration: dashGlassDecoration(context, radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -293,7 +303,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: selected ? c.primary : c.surface,
+                  color: selected ? c.primary : glassFieldFill(context),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: selected ? c.primary : c.borderSoft,
@@ -374,7 +384,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 decoration: BoxDecoration(
-                  color: c.surface,
+                  color: glassFieldFill(context),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: selected
@@ -598,7 +608,7 @@ class _PlanDetailPageState extends State<PlanDetailPage> {
     return Container(
       padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + navBarFootprint(context)),
       decoration: BoxDecoration(
-        color: c.surface,
+        color: glassFieldFill(context),
         border: Border(top: BorderSide(color: c.borderSoft)),
       ),
       child: Column(

@@ -4,6 +4,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_snack.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 /// شیتِ «مدیریتِ واحدهایِ فعالیت» — پورتِ pages/activity_section_managment.php
 /// برایِ موبایل. همان API نسخه‌ی وب:
@@ -137,34 +138,36 @@ class _ManageSectionsSheetState extends State<_ManageSectionsSheet> {
       text: s['section_label']?.toString() ?? '',
     );
     final newLabel = await Get.dialog<String>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        title: Text(
-          'ویرایش «${s['section_label']}»',
-          style: TextStyle(color: c.textStrong, fontSize: 15),
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'ویرایش «${s['section_label']}»',
+            style: TextStyle(color: c.textStrong, fontSize: 15),
+          ),
+          content: TextField(
+            cursorWidth: 3,
+            controller: controller,
+            autofocus: true,
+            textAlign: TextAlign.right,
+            style: TextStyle(color: c.textStrong),
+            decoration: InputDecoration(
+              hintText: 'نام فارسی',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () => AppNav.back(result: controller.text.trim()),
+              child: Text('ذخیره', style: TextStyle(color: c.primary)),
+            ),
+          ],
         ),
-        content: TextField(
-          cursorWidth: 3,
-          controller: controller,
-          autofocus: true,
-          textAlign: TextAlign.right,
-          style: TextStyle(color: c.textStrong),
-          decoration: InputDecoration(
-            hintText: 'نام فارسی',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => AppNav.back(result: controller.text.trim()),
-            child: Text('ذخیره', style: TextStyle(color: c.primary)),
-          ),
-        ],
       ),
     );
     if (newLabel == null || newLabel.isEmpty) return;
@@ -201,72 +204,70 @@ class _ManageSectionsSheetState extends State<_ManageSectionsSheet> {
 
     final confirmed = await Get.dialog<bool>(
       StatefulBuilder(
-        builder: (ctx, setSheetState) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          backgroundColor: c.surface,
-          title: Text(
-            'حذف «${s['section_label']}»',
-            style: TextStyle(color: c.textStrong, fontSize: 15),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'اگر کاربری در این واحد باشد، به واحد زیر منتقل می‌شود.',
-                style: TextStyle(color: c.textMuted, fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: transferTo,
-                isExpanded: true,
-                dropdownColor: c.surface,
-                style: TextStyle(
-                  fontFamily: 'Vazir',
-                  color: c.textStrong,
-                  fontSize: 13,
+        builder: (ctx, setSheetState) => GlassDialog(
+          child: AlertDialog(
+            title: Text(
+              'حذف «${s['section_label']}»',
+              style: TextStyle(color: c.textStrong, fontSize: 15),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'اگر کاربری در این واحد باشد، به واحد زیر منتقل می‌شود.',
+                  style: TextStyle(color: c.textMuted, fontSize: 13),
                 ),
-                decoration: InputDecoration(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: transferTo,
+                  isExpanded: true,
+                  dropdownColor: glassFieldFill(context),
+                  style: TextStyle(
+                    fontFamily: 'Vazir',
+                    color: c.textStrong,
+                    fontSize: 13,
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                items: [
-                  const DropdownMenuItem(
-                    value: 'management',
-                    child: Text('مدیریت (management)'),
-                  ),
-                  ...others.map(
-                    (o) => DropdownMenuItem(
-                      value: o['section_key']?.toString(),
-                      child: Text(
-                        '${o['section_label']} (${o['section_key']})',
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                  decoration: InputDecoration(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                ],
-                onChanged: (v) =>
-                    setSheetState(() => transferTo = v ?? 'management'),
+                  items: [
+                    const DropdownMenuItem(
+                      value: 'management',
+                      child: Text('مدیریت (management)'),
+                    ),
+                    ...others.map(
+                      (o) => DropdownMenuItem(
+                        value: o['section_key']?.toString(),
+                        child: Text(
+                          '${o['section_label']} (${o['section_key']})',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) =>
+                      setSheetState(() => transferTo = v ?? 'management'),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => AppNav.back(result: false),
+                child: const Text('انصراف'),
+              ),
+              TextButton(
+                onPressed: () => AppNav.back(result: true),
+                child: Text('حذف', style: TextStyle(color: c.danger)),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => AppNav.back(result: false),
-              child: const Text('انصراف'),
-            ),
-            TextButton(
-              onPressed: () => AppNav.back(result: true),
-              child: Text('حذف', style: TextStyle(color: c.danger)),
-            ),
-          ],
         ),
       ),
     );
@@ -304,221 +305,227 @@ class _ManageSectionsSheetState extends State<_ManageSectionsSheet> {
         minChildSize: 0.5,
         maxChildSize: 0.94,
         expand: false,
-        builder: (ctx, scrollController) => Container(
-          decoration: BoxDecoration(
-            color: c.surfaceContainerLow,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: c.borderSoft,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+        builder: (ctx, scrollController) => GlassSheet(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'مدیریت واحدهای فعالیت',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: c.textStrong,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 40,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: c.borderSoft),
+                    color: c.borderSoft,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'افزودن واحد جدید',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: c.textStrong,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        cursorWidth: 3,
-                        controller: _keyController,
-                        textAlign: TextAlign.right,
-                        style: TextStyle(color: c.textStrong, fontSize: 14.5),
-                        decoration: InputDecoration(
-                          hintText: 'کلید انگلیسی — مثال: logistics',
-                          hintStyle: TextStyle(
-                            color: c.textMuted,
-                            fontSize: 12.5,
-                          ),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          filled: true,
-                          fillColor: c.surfaceContainerLow,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: BorderSide(color: c.borderSoft),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        cursorWidth: 3,
-                        controller: _labelController,
-                        textAlign: TextAlign.right,
-                        style: TextStyle(color: c.textStrong, fontSize: 14.5),
-                        decoration: InputDecoration(
-                          hintText: 'نام فارسی — مثال: لجستیک',
-                          hintStyle: TextStyle(
-                            color: c.textMuted,
-                            fontSize: 12.5,
-                          ),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          filled: true,
-                          fillColor: c.surfaceContainerLow,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: BorderSide(color: c.borderSoft),
-                          ),
-                        ),
-                      ),
-                      if (_addError != null) ...[
-                        const SizedBox(height: 6),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'مدیریت واحدهای فعالیت',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: c.textStrong,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: dashGlassDecoration(context, radius: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         Text(
-                          _addError!,
-                          style: TextStyle(color: c.danger, fontSize: 11.5),
+                          'افزودن واحد جدید',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: c.textStrong,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          cursorWidth: 3,
+                          controller: _keyController,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(color: c.textStrong, fontSize: 14.5),
+                          decoration: InputDecoration(
+                            hintText: 'کلید انگلیسی — مثال: logistics',
+                            hintStyle: TextStyle(
+                              color: c.textMuted,
+                              fontSize: 12.5,
+                            ),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            filled: true,
+                            fillColor: glassFieldFill(context),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide(
+                                color: glassFieldBorder(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          cursorWidth: 3,
+                          controller: _labelController,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(color: c.textStrong, fontSize: 14.5),
+                          decoration: InputDecoration(
+                            hintText: 'نام فارسی — مثال: لجستیک',
+                            hintStyle: TextStyle(
+                              color: c.textMuted,
+                              fontSize: 12.5,
+                            ),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            filled: true,
+                            fillColor: glassFieldFill(context),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide(
+                                color: glassFieldBorder(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_addError != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            _addError!,
+                            style: TextStyle(color: c.danger, fontSize: 11.5),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 42,
+                          child: ElevatedButton.icon(
+                            onPressed: _isAdding ? null : _add,
+                            icon: const Icon(Icons.add, size: 18),
+                            label: Text(
+                              _isAdding ? 'در حال افزودن...' : 'افزودن',
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: c.primary,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 42,
-                        child: ElevatedButton.icon(
-                          onPressed: _isAdding ? null : _add,
-                          icon: const Icon(Icons.add, size: 18),
-                          label: Text(
-                            _isAdding ? 'در حال افزودن...' : 'افزودن',
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: c.primary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: _isLoading
-                    ? Center(child: CircularProgressIndicator(color: c.primary))
-                    : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            _error!,
-                            style: TextStyle(color: c.textMuted),
-                            textAlign: TextAlign.center,
+                const SizedBox(height: 8),
+                Expanded(
+                  child: _isLoading
+                      ? Center(
+                          child: CircularProgressIndicator(color: c.primary),
+                        )
+                      : _error != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              _error!,
+                              style: TextStyle(color: c.textMuted),
+                              textAlign: TextAlign.center,
+                            ),
                           ),
-                        ),
-                      )
-                    : _sections.isEmpty
-                    ? Center(
-                        child: Text(
-                          'هنوز واحدی ساخته نشده',
-                          style: TextStyle(color: c.textMuted),
-                        ),
-                      )
-                    : ListView.builder(
-                        controller: scrollController,
-                        // 🔧 رفعِ باگ: آخرین واحد زیرِ دکمه‌هایِ گوشی می‌رفت —
-                        // فاصله‌ی پایین = ارتفاعِ نوارِ دکمه‌هایِ گوشی + ۱۶
-                        padding: EdgeInsets.fromLTRB(
-                          12,
-                          0,
-                          12,
-                          MediaQuery.of(context).viewPadding.bottom + 16,
-                        ),
-                        itemCount: _sections.length,
-                        itemBuilder: (ctx, i) {
-                          final s = _sections[i];
-                          return ListTile(
-                            leading: CircleAvatar(
-                              radius: 16,
-                              backgroundColor: c.primary.withValues(
-                                alpha: 0.12,
-                              ),
-                              child: Icon(
-                                Icons.account_tree_outlined,
-                                size: 16,
-                                color: c.primary,
-                              ),
-                            ),
-                            title: Text(
-                              s['section_label']?.toString() ?? '',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: c.textStrong,
-                              ),
-                            ),
-                            subtitle: Text(
-                              s['section_key']?.toString() ?? '',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: c.textMuted,
-                              ),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: Icon(
-                                    Icons.edit_outlined,
-                                    size: 18,
-                                    color: c.textMuted,
-                                  ),
-                                  onPressed: () => _editLabel(s),
+                        )
+                      : _sections.isEmpty
+                      ? Center(
+                          child: Text(
+                            'هنوز واحدی ساخته نشده',
+                            style: TextStyle(color: c.textMuted),
+                          ),
+                        )
+                      : ListView.builder(
+                          controller: scrollController,
+                          // 🔧 رفعِ باگ: آخرین واحد زیرِ دکمه‌هایِ گوشی می‌رفت —
+                          // فاصله‌ی پایین = ارتفاعِ نوارِ دکمه‌هایِ گوشی + ۱۶
+                          padding: EdgeInsets.fromLTRB(
+                            12,
+                            0,
+                            12,
+                            MediaQuery.of(context).viewPadding.bottom + 16,
+                          ),
+                          itemCount: _sections.length,
+                          itemBuilder: (ctx, i) {
+                            final s = _sections[i];
+                            return ListTile(
+                              leading: CircleAvatar(
+                                radius: 16,
+                                backgroundColor: c.primary.withValues(
+                                  alpha: 0.12,
                                 ),
-                                IconButton(
-                                  icon: Icon(
-                                    Icons.delete_outline_rounded,
-                                    size: 18,
-                                    color: c.danger,
-                                  ),
-                                  onPressed: () => _confirmDelete(s),
+                                child: Icon(
+                                  Icons.account_tree_outlined,
+                                  size: 16,
+                                  color: c.primary,
                                 ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
+                              ),
+                              title: Text(
+                                s['section_label']?.toString() ?? '',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: c.textStrong,
+                                ),
+                              ),
+                              subtitle: Text(
+                                s['section_key']?.toString() ?? '',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: c.textMuted,
+                                ),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.edit_outlined,
+                                      size: 18,
+                                      color: c.textMuted,
+                                    ),
+                                    onPressed: () => _editLabel(s),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 18,
+                                      color: c.danger,
+                                    ),
+                                    onPressed: () => _confirmDelete(s),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

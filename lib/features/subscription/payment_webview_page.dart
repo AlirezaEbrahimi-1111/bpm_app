@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/glass.dart';
 
 /// نتیجه‌ی بازگشت از درگاهِ پرداخت — دقیقاً هم‌معنا با مقدارِ
 /// query-paramِ «payment» که `api/payment/callback.php` در آدرسِ
@@ -74,28 +75,37 @@ class _PaymentWebviewPageState extends State<PaymentWebviewPage> {
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _finish(null);
       },
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            'درگاه پرداخت',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                'درگاه پرداخت',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+            body: BackdropGroup(
+              child: Stack(
+                children: [
+                  WebViewWidget(controller: _controller),
+                  if (_loading)
+                    Center(child: CircularProgressIndicator(color: c.primary)),
+                ],
+              ),
             ),
           ),
-        ),
-        body: Stack(
-          children: [
-            WebViewWidget(controller: _controller),
-            if (_loading)
-              Center(child: CircularProgressIndicator(color: c.primary)),
-          ],
-        ),
+        ],
       ),
     );
   }

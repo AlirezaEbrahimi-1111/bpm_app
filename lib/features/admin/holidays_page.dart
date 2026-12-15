@@ -10,6 +10,7 @@ import '../../core/widgets/app_snack.dart';
 import '../tasks/widgets/persian_date_picker_sheet.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 // همان ترتیبِ استانداردِ اپ (شنبه=۱ در Jalali.weekDay)
 const _weekdaysFa = [
@@ -161,11 +162,7 @@ class _HolidaysPageState extends State<HolidaysPage> {
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: c.borderSoft),
-        ),
+        decoration: dashGlassDecoration(context, radius: 16),
         child: Column(
           children: [
             Row(
@@ -268,7 +265,7 @@ class _HolidaysPageState extends State<HolidaysPage> {
 
                 // 🔧 طبق درخواست: رنگ‌ها عیناً مثلِ وب (.calendar-day در custom.css)
                 Color bg = dark
-                    ? c.surfaceContainerLow
+                    ? glassFieldFill(context)
                     : const Color(0xFFF8F9FC);
                 Color? border;
                 Color textColor = c.textStrong;
@@ -413,23 +410,23 @@ class _HolidaysPageState extends State<HolidaysPage> {
   Future<void> _confirmDelete(dynamic h) async {
     final c = AppColors.of(context);
     final ok = await Get.dialog<bool>(
-      AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: c.surface,
-        content: Text(
-          '«${h['title'] ?? ''}» حذف شود؟',
-          style: TextStyle(color: c.textStrong),
+      GlassDialog(
+        child: AlertDialog(
+          content: Text(
+            '«${h['title'] ?? ''}» حذف شود؟',
+            style: TextStyle(color: c.textStrong),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(result: false),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () => AppNav.back(result: true),
+              child: Text('حذف', style: TextStyle(color: c.danger)),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(result: false),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => AppNav.back(result: true),
-            child: Text('حذف', style: TextStyle(color: c.danger)),
-          ),
-        ],
       ),
     );
     if (ok != true) return;
@@ -469,209 +466,226 @@ class _HolidaysPageState extends State<HolidaysPage> {
     // نیست — همان رفتارِ قبلی کافی‌ست: زدن رویِ یک روزِ خالی در تقویمِ
     // بالایِ صفحه، شیتِ افزودن را با همان تاریخ باز می‌کند (خطِ ۱۳۷)
     return AppShellOverlays(
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            'روزهای تعطیل',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi,
-              child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
-            ),
-            onPressed: () => AppNav.back(),
-          ),
-        ),
-        // 🔧 طبق درخواست: دکمه‌ی «+» قبلی مخصوصِ افزودنِ تعطیلی بود، نه
-        // افزودنِ کار — این‌جا دکمه‌ی عمومیِ افزودنِ کار (هم‌مثلِ بقیه‌ی
-        // صفحات) گذاشته شد، و افزودنِ تعطیلی به یک دکمه‌ی بزرگ و ثابت
-        // در پایینِ صفحه منتقل شد (پایین‌تر)
-        floatingActionButton: const AppCreateTaskFab(),
-        floatingActionButtonLocation: const LoweredDockedFabLocation(),
-        body: _isLoading
-            ? Center(child: CircularProgressIndicator(color: c.primary))
-            : _error != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.error_outline_rounded,
-                        size: 48,
-                        color: c.textMuted,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        _error!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: c.textMuted),
-                      ),
-                      const SizedBox(height: 16),
-                      TextButton(
-                        onPressed: _load,
-                        child: const Text('تلاش مجدد'),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            : RefreshIndicator(
-                color: c.primary,
-                onRefresh: () async {
-                  await Future.wait([_load(), _loadCalendarMonth()]);
-                },
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(child: _buildCalendar(c)),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-                        child: Text(
-                          'لیست تعطیلات',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: c.textStrong,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_holidays.isEmpty)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 40),
-                          child: Center(
-                            child: Text(
-                              'تعطیلی‌ای در این بازه ثبت نشده',
-                              style: TextStyle(color: c.textMuted),
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(
-                          16,
-                          0,
-                          16,
-                          24 + navBarFootprint(context),
-                        ),
-                        sliver: SliverList.builder(
-                          itemCount: _holidays.length,
-                          itemBuilder: (ctx, i) {
-                            final h = _holidays[i];
-                            final isWeekly = h['type'] == 'weekly';
-                            final isGlobal = h['is_global'] == true;
-                            final canDelete = h['can_delete'] == true;
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: c.surface,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: c.borderSoft),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 34,
-                                    height: 34,
-                                    decoration: BoxDecoration(
-                                      color: c.primary.withValues(alpha: 0.12),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      isWeekly
-                                          ? Icons.event_repeat_rounded
-                                          : Icons.event_busy_rounded,
-                                      size: 16,
-                                      color: c.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          (h['title'] ?? '').toString(),
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 13.5,
-                                            color: c.textStrong,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          _shamsi(
-                                            (h['holiday_date'] ?? '')
-                                                .toString(),
-                                          ),
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: c.textMuted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (isGlobal)
-                                    Container(
-                                      margin: const EdgeInsets.only(left: 6),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: c.info.withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        'سراسری',
-                                        style: TextStyle(
-                                          fontSize: 9.5,
-                                          color: c.info,
-                                        ),
-                                      ),
-                                    ),
-                                  if (canDelete)
-                                    GestureDetector(
-                                      onTap: () => _confirmDelete(h),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(4),
-                                        child: Icon(
-                                          Icons.delete_outline_rounded,
-                                          size: 18,
-                                          color: c.danger,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                  ],
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                'روزهای تعطیل',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
                 ),
               ),
-        // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-        extendBody: true,
-        bottomNavigationBar: const AppBottomNav(),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi,
+                  child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+                ),
+                onPressed: () => AppNav.back(),
+              ),
+            ),
+            // 🔧 طبق درخواست: دکمه‌ی «+» قبلی مخصوصِ افزودنِ تعطیلی بود، نه
+            // افزودنِ کار — این‌جا دکمه‌ی عمومیِ افزودنِ کار (هم‌مثلِ بقیه‌ی
+            // صفحات) گذاشته شد، و افزودنِ تعطیلی به یک دکمه‌ی بزرگ و ثابت
+            // در پایینِ صفحه منتقل شد (پایین‌تر)
+            floatingActionButton: const AppCreateTaskFab(),
+            floatingActionButtonLocation: const LoweredDockedFabLocation(),
+            body: BackdropGroup(
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: c.primary))
+                  : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.error_outline_rounded,
+                              size: 48,
+                              color: c.textMuted,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _error!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: c.textMuted),
+                            ),
+                            const SizedBox(height: 16),
+                            TextButton(
+                              onPressed: _load,
+                              child: const Text('تلاش مجدد'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      color: c.primary,
+                      onRefresh: () async {
+                        await Future.wait([_load(), _loadCalendarMonth()]);
+                      },
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverToBoxAdapter(child: _buildCalendar(c)),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+                              child: Text(
+                                'لیست تعطیلات',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: c.textStrong,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_holidays.isEmpty)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 40,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'تعطیلی‌ای در این بازه ثبت نشده',
+                                    style: TextStyle(color: c.textMuted),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                0,
+                                16,
+                                24 + navBarFootprint(context),
+                              ),
+                              sliver: SliverList.builder(
+                                itemCount: _holidays.length,
+                                itemBuilder: (ctx, i) {
+                                  final h = _holidays[i];
+                                  final isWeekly = h['type'] == 'weekly';
+                                  final isGlobal = h['is_global'] == true;
+                                  final canDelete = h['can_delete'] == true;
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: dashGlassDecoration(
+                                      context,
+                                      radius: 16,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 34,
+                                          height: 34,
+                                          decoration: BoxDecoration(
+                                            color: c.primary.withValues(
+                                              alpha: 0.12,
+                                            ),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            isWeekly
+                                                ? Icons.event_repeat_rounded
+                                                : Icons.event_busy_rounded,
+                                            size: 16,
+                                            color: c.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                (h['title'] ?? '').toString(),
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                  fontSize: 13.5,
+                                                  color: c.textStrong,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                _shamsi(
+                                                  (h['holiday_date'] ?? '')
+                                                      .toString(),
+                                                ),
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: c.textMuted,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (isGlobal)
+                                          Container(
+                                            margin: const EdgeInsets.only(
+                                              left: 6,
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: c.info.withValues(
+                                                alpha: 0.12,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              'سراسری',
+                                              style: TextStyle(
+                                                fontSize: 9.5,
+                                                color: c.info,
+                                              ),
+                                            ),
+                                          ),
+                                        if (canDelete)
+                                          GestureDetector(
+                                            onTap: () => _confirmDelete(h),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(4),
+                                              child: Icon(
+                                                Icons.delete_outline_rounded,
+                                                size: 18,
+                                                color: c.danger,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+            // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
+            extendBody: true,
+            bottomNavigationBar: const AppBottomNav(),
+          ),
+        ],
       ),
     );
   }
@@ -788,15 +802,15 @@ class _AddHolidaySheetState extends State<_AddHolidaySheet> {
     hintText: hint,
     hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
     filled: true,
-    fillColor: c.surface,
+    fillColor: glassFieldFill(context),
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: c.borderSoft),
+      borderSide: BorderSide(color: glassFieldBorder(context)),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: c.borderSoft),
+      borderSide: BorderSide(color: glassFieldBorder(context)),
     ),
   );
 
@@ -807,166 +821,171 @@ class _AddHolidaySheetState extends State<_AddHolidaySheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surfaceContainerLow,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 12),
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: c.borderSoft,
-                    borderRadius: BorderRadius.circular(2),
+      child: GlassSheet(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 12),
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.borderSoft,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'افزودن روز تعطیل',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: c.textStrong,
+                const SizedBox(height: 16),
+                Text(
+                  'افزودن روز تعطیل',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: c.textStrong,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _label(c, 'تاریخ انتخاب شده'),
-                      GestureDetector(
-                        onTap: _pickDate,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 13,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: c.borderSoft),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.calendar_today_outlined,
-                                size: 18,
-                                color: _date != null ? c.primary : c.textMuted,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  _dateText,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: _date != null
-                                        ? c.textStrong
-                                        : c.textMuted,
+                const SizedBox(height: 16),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _label(c, 'تاریخ انتخاب شده'),
+                        GestureDetector(
+                          onTap: _pickDate,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 13,
+                            ),
+                            decoration: dashGlassDecoration(
+                              context,
+                              radius: 12,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 18,
+                                  color: _date != null
+                                      ? c.primary
+                                      : c.textMuted,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _dateText,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: _date != null
+                                          ? c.textStrong
+                                          : c.textMuted,
+                                    ),
                                   ),
                                 ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        _label(c, 'عنوان تعطیلی'),
+                        TextField(
+                          cursorWidth: 3,
+                          controller: _titleController,
+                          style: TextStyle(color: c.textStrong),
+                          decoration: _decoration(c, 'مثال: عید نوروز'),
+                        ),
+                        const SizedBox(height: 14),
+                        _label(c, 'توضیحات (اختیاری)'),
+                        TextField(
+                          cursorWidth: 3,
+                          controller: _descController,
+                          minLines: 2,
+                          maxLines: 4,
+                          keyboardType: TextInputType.multiline,
+                          style: TextStyle(color: c.textStrong),
+                          decoration: _decoration(c, 'توضیحات اضافی...'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    16,
+                    20,
+                    20 + MediaQuery.of(context).padding.bottom,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: c.textStrong,
+                              side: BorderSide(color: c.borderSoft),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                            ],
+                            ),
+                            child: const Text('انصراف'),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      _label(c, 'عنوان تعطیلی'),
-                      TextField(
-                        cursorWidth: 3,
-                        controller: _titleController,
-                        style: TextStyle(color: c.textStrong),
-                        decoration: _decoration(c, 'مثال: عید نوروز'),
-                      ),
-                      const SizedBox(height: 14),
-                      _label(c, 'توضیحات (اختیاری)'),
-                      TextField(
-                        cursorWidth: 3,
-                        controller: _descController,
-                        minLines: 2,
-                        maxLines: 4,
-                        keyboardType: TextInputType.multiline,
-                        style: TextStyle(color: c.textStrong),
-                        decoration: _decoration(c, 'توضیحات اضافی...'),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: _isSaving ? null : _submit,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: c.primary,
+                              disabledBackgroundColor: c.primary.withValues(
+                                alpha: 0.4,
+                              ),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: _isSaving
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text(
+                                    'ذخیره',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  16,
-                  20,
-                  20 + MediaQuery.of(context).padding.bottom,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: c.textStrong,
-                            side: BorderSide(color: c.borderSoft),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: const Text('انصراف'),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: _isSaving ? null : _submit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: c.primary,
-                            disabledBackgroundColor: c.primary.withValues(
-                              alpha: 0.4,
-                            ),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: _isSaving
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text(
-                                  'ذخیره',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
