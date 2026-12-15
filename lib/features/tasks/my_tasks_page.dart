@@ -1146,12 +1146,12 @@ class MyTasksPageState extends State<MyTasksPage>
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: active ? c.primary.withValues(alpha: 0.5) : c.borderSoft,
-          ),
+        // 🔧 طبق درخواست: ردیف‌هایِ منویِ فیلتر هم شیشه‌ای
+        decoration: dashGlassDecoration(
+          context,
+          radius: 12,
+          small: true,
+          borderColor: active ? c.primary.withValues(alpha: 0.5) : null,
         ),
         child: Row(
           children: [
