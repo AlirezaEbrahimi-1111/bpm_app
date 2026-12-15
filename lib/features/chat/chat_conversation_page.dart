@@ -14,6 +14,7 @@ import 'chat_api.dart';
 import 'chat_widgets.dart';
 import 'forward_picker_page.dart';
 import 'chat_info_drawer.dart';
+import '../../core/share/share_service.dart';
 
 /// صفحه‌ی یک گفتگو — به سبکِ تلگرام.
 ///
@@ -2624,6 +2625,15 @@ class _ImageViewer extends StatelessWidget {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
+        // 🔧 طبق درخواست: اشتراک‌گذاریِ عکس با منویِ اشتراکِ گوشی
+        actions: [
+          if (ShareService.supported)
+            IconButton(
+              icon: const Icon(Icons.share_rounded),
+              tooltip: 'اشتراک‌گذاری',
+              onPressed: () => ShareService.shareNetworkImage(url, headers),
+            ),
+        ],
       ),
       body: Center(
         child: InteractiveViewer(

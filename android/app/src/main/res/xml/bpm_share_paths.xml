@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- عکسی که از داخلِ چت با منویِ اشتراک‌گذاریِ گوشی فرستاده می‌شود (ShareService) -->
+<paths>
+    <cache-path name="share_out" path="share_out/" />
+</paths>

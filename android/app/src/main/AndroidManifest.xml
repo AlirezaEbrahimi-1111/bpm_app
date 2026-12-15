@@ -71,10 +71,38 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="malekbpm" android:host="attendance-devices"/>
             </intent-filter>
+            <!-- 🔧 طبق درخواست: اپ در فهرستِ «اشتراک‌گذاری» گوشی بیاید؛ متن/عکس/فایلِ
+                 دریافتی به گفتگویِ انتخاب‌شده فرستاده می‌شود (lib/core/share/share_service.dart) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="application/pdf"/>
+                <data android:mimeType="application/*"/>
+                <data android:mimeType="audio/*"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="application/*"/>
+                <data android:mimeType="audio/*"/>
+            </intent-filter>
             <!-- لینک را خودِ اپ (کانالِ malekbpm/deeplink) مدیریت می‌کند، نه
                  مسیریابیِ پیش‌فرضِ فلاتر -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
+        <!-- اشتراک‌گذاریِ عکسِ چت با برنامه‌هایِ دیگر (res/xml/bpm_share_paths.xml) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.bpmshare"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/bpm_share_paths" />
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

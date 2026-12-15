@@ -4,7 +4,11 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -19,20 +23,50 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var initialLink: String? = null
+    private var initialShare: Map<String, Any>? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         initialLink = linkOf(intent)
+        initialShare = shareOf(intent)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "malekbpm/deeplink").also {
             it.setMethodCallHandler { call, result ->
-                if (call.method == "getInitialLink") {
-                    result.success(initialLink)
-                    initialLink = null
-                } else {
-                    result.notImplemented()
+                when (call.method) {
+                    "getInitialLink" -> {
+                        result.success(initialLink)
+                        initialLink = null
+                    }
+                    // محتوایی که از برنامه‌ی دیگری با «اشتراک‌گذاری» به اپ داده شده
+                    "getInitialShare" -> {
+                        result.success(initialShare)
+                        initialShare = null
+                    }
+                    else -> result.notImplemented()
                 }
             }
         }
+        // 🔧 طبق درخواست: اشتراک‌گذاریِ عکسِ چت با منویِ اشتراکِ گوشی
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "malekbpm/share")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "shareFile") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                try {
+                    val path = call.argument<String>("path")!!
+                    val mime = call.argument<String>("mime") ?: "image/*"
+                    val uri = FileProvider.getUriForFile(this, "$packageName.bpmshare", File(path))
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = mime
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(send, null))
+                    result.success(true)
+                } catch (e: Throwable) {
+                    result.error("share", e.message, null)
+                }
+            }
         // پوش‌های یک کار با بازشدنِ آن از نوارِ اعلان پاک می‌شوند (notification_tray.dart)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "malekbpm/notifications")
             .setMethodCallHandler { call, result ->
@@ -77,6 +111,51 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         linkOf(intent)?.let { channel?.invokeMethod("onLink", it) }
+        shareOf(intent)?.let { channel?.invokeMethod("onShare", it) }
+    }
+
+    /**
+     * محتوایِ ACTION_SEND / SEND_MULTIPLE: متن + فایل‌ها. فایل‌ها همین حالا در
+     * cache کپی می‌شوند (دسترسی به uriِ برنامه‌ی فرستنده موقت است).
+     * خروجی: {text, files: [{path, name}]} یا null
+     */
+    private fun shareOf(intent: Intent?): Map<String, Any>? {
+        val action = intent?.action ?: return null
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return null
+        // با چرخشِ صفحه/بازسازی، همان اشتراک دوباره پردازش نشود
+        intent.action = null
+        val uris = mutableListOf<Uri>()
+        @Suppress("DEPRECATION")
+        if (action == Intent.ACTION_SEND) {
+            (intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))?.let { uris.add(it) }
+        } else {
+            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris.addAll(it) }
+        }
+        val dir = File(cacheDir, "share_in").apply { mkdirs() }
+        val files = mutableListOf<Map<String, String>>()
+        for ((i, uri) in uris.take(10).withIndex()) {
+            try {
+                var name = "file_$i"
+                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { c -> if (c.moveToFirst()) c.getString(0)?.let { name = it } }
+                if (!name.contains('.')) {
+                    val ext = android.webkit.MimeTypeMap.getSingleton()
+                        .getExtensionFromMimeType(contentResolver.getType(uri) ?: "")
+                    if (ext != null) name = "$name.$ext"
+                }
+                val safe = name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                val out = File(dir, "${System.currentTimeMillis()}_${i}_$safe")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    out.outputStream().use { input.copyTo(it) }
+                }
+                if (out.length() > 0) files.add(mapOf("path" to out.absolutePath, "name" to name))
+            } catch (_: Throwable) {
+                // فایلی که خوانده نشد کنار گذاشته می‌شود
+            }
+        }
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        if (text.isEmpty() && files.isEmpty()) return null
+        return mapOf("text" to text, "files" to files)
     }
 
     private fun linkOf(intent: Intent?): String? {

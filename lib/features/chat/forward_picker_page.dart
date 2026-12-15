@@ -9,7 +9,13 @@ import 'chat_widgets.dart';
 /// «هدایت به…» — انتخابِ یک یا چند گفتگو (api/chat/forward-message.php برای هر کدام).
 /// خروجی: `List<Map>` گفتگوهای انتخاب‌شده، یا null.
 class ForwardPickerPage extends StatefulWidget {
-  const ForwardPickerPage({super.key});
+  const ForwardPickerPage({super.key, this.title = 'هدایت به…', this.preview});
+
+  /// عنوانِ پیش از انتخاب (اشتراکِ ورودی: «ارسال به…»)
+  final String title;
+
+  /// خلاصه‌ی چیزی که فرستاده می‌شود (اشتراکِ ورودی) — زیرِ عنوان
+  final String? preview;
 
   @override
   State<ForwardPickerPage> createState() => _ForwardPickerPageState();
@@ -59,9 +65,26 @@ class _ForwardPickerPageState extends State<ForwardPickerPage> {
           elevation: 0,
           title: Text(
             _selected.isEmpty
-                ? 'هدایت به…'
+                ? widget.title
                 : toPersianDigits('${_selected.length} گفتگو انتخاب شده'),
           ),
+          bottom: widget.preview == null || widget.preview!.isEmpty
+              ? null
+              : PreferredSize(
+                  preferredSize: const Size.fromHeight(26),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        widget.preview!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                      ),
+                    ),
+                  ),
+                ),
         ),
         floatingActionButton: _selected.isEmpty
             ? null

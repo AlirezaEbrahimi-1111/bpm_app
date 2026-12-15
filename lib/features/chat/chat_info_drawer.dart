@@ -15,6 +15,7 @@ import 'chat_api.dart';
 import 'chat_conversation_page.dart';
 import 'chat_widgets.dart';
 import 'member_picker_page.dart';
+import '../../core/share/share_service.dart';
 
 /// 🔧 طبق درخواست: دراورِ اطلاعاتِ گفتگو — مثلِ تلگرام و عیناً طبقِ دو دراورِ
 /// وب (pages/chat.php): «#groupInfoDrawer» برایِ گروه و «#chatProfileDrawer»
@@ -1317,6 +1318,14 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
           elevation: 0,
+          actions: [
+            if (ShareService.supported)
+              IconButton(
+                icon: const Icon(Icons.share_rounded),
+                tooltip: 'اشتراک‌گذاری',
+                onPressed: () => ShareService.shareNetworkImage(url, _headers),
+              ),
+          ],
         ),
         body: Center(
           child: InteractiveViewer(

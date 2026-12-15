@@ -9,6 +9,7 @@ import '../../features/dashboard/dashboard_page.dart';
 import '../../features/shell/widgets/app_bottom_nav.dart';
 import '../../features/admin/attendance_devices_page.dart';
 import '../plan/org_permissions.dart';
+import '../share/share_service.dart';
 
 /// 🔧 طبق درخواست: لمسِ نوتیفیکیشنِ یک کار، مستقیم همان کار را باز کند.
 ///
@@ -30,6 +31,8 @@ class DeepLinkService {
       if (call.method == 'onLink' && call.arguments is String) {
         _open(call.arguments as String);
       }
+      // اشتراک از برنامه‌ی دیگر وقتی اپ باز بوده (MainActivity.onNewIntent)
+      if (call.method == 'onShare') ShareService.onShare(call.arguments);
     });
     try {
       final initial = await _channel.invokeMethod<String>('getInitialLink');
