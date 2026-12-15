@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/glass.dart';
 import 'task_badges.dart';
 import 'task_quick_actions_sheet.dart';
 
@@ -27,7 +28,31 @@ class TaskListCard extends StatelessWidget {
     required this.onChanged,
     this.showPeople = false,
     this.overview = false,
+    this.glass = false,
   });
+
+  /// 🔧 طبق درخواست: کارتِ شیشه‌ای (صفحه‌ی «کارها» با پس‌زمینه‌ی گلس)
+  final bool glass;
+
+  // 🔧 طبق درخواست: ناحیه‌ی لمسِ سه‌نقطه بزرگ‌تر (۳۶×۴۰)؛ فاصله‌ی داخلیِ
+  // کارت به‌همان اندازه کم شده تا ظاهرِ کارت تغییری نکند
+  Widget _frame(AppColors c, {required Widget child}) => glass
+      ? GlassBox(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(4),
+          radius: 16,
+          child: child,
+        )
+      : Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: c.borderSoft),
+          ),
+          child: child,
+        );
 
   bool get _isDone =>
       task['status'] == 'completed' ||
@@ -40,16 +65,8 @@ class TaskListCard extends StatelessWidget {
     final done = _isDone;
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        // 🔧 طبق درخواست: ناحیه‌ی لمسِ سه‌نقطه بزرگ‌تر (۳۶×۴۰)؛ فاصله‌ی داخلیِ
-        // کارت به‌همان اندازه کم شده تا ظاهرِ کارت تغییری نکند
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: c.borderSoft),
-        ),
+      child: _frame(
+        c,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

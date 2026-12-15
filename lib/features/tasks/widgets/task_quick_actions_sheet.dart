@@ -5,6 +5,7 @@ import '../../../core/widgets/app_snack.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/glass.dart';
 import '../../../core/utils/persian_number.dart';
 import '../../../core/utils/task_search.dart';
 import '../../../core/plan/plan_access.dart';
@@ -44,7 +45,8 @@ List<String> quickActionsFor(dynamic task, int currentUserId) {
   if (task['status'] == 'pending_approval' && assigneeId == currentUserId) {
     // تأییدکننده اگر نمی‌تواند همان روز تأیید/رد کند، موعد را تمدید می‌کند
     // (مثلِ وب pmActions — کارِ دوره‌ای و روتین این تمدید را ندارند)
-    final isWf = task['is_workflow_task'] == 1 ||
+    final isWf =
+        task['is_workflow_task'] == 1 ||
         task['is_workflow_task'] == true ||
         task['is_workflow_task'] == '1';
     return [
@@ -169,117 +171,119 @@ class _QuickActionsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: c.surfaceContainerLow,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: c.borderSoft,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                (task['title'] ?? '').toString(),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                  color: c.textStrong,
+    return GlassSheet(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: c.borderSoft,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            if (actions.isEmpty)
+              const SizedBox(height: 14),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 20,
-                  horizontal: 20,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
-                  'عملیاتی موجود نیست',
-                  style: TextStyle(color: c.textMuted, fontSize: 13),
-                ),
-              )
-            else ...[
-              if (actions.contains('review_deadline'))
-                _tile(
-                  context,
-                  icon: Icons.hourglass_bottom_rounded,
-                  label: 'بررسی تمدید موعد',
-                  // 🔧 طبق درخواست: سبز نباشد تا با «تأیید» قاطی نشود
-                  color: const Color(0xFFF59E0B),
-                  onTap: () => _reviewDeadline(context),
-                ),
-              if (actions.contains('approve'))
-                _tile(
-                  context,
-                  icon: Icons.check_circle_outline_rounded,
-                  label: 'تأیید',
-                  color: c.success,
-                  onTap: () => _approve(context),
-                ),
-              if (actions.contains('reject'))
-                _tile(
-                  context,
-                  icon: Icons.cancel_outlined,
-                  label: 'رد',
-                  color: c.danger,
-                  onTap: () => _showReject(context),
-                ),
-              if (actions.contains('delegate'))
-                PlanGate(
-                  feature: PlanFeature.delegate,
-                  label: 'ارجاع کار',
-                  child: _tile(
-                    context,
-                    icon: Icons.send_outlined,
-                    label: 'ارجاع',
-                    color: c.primary,
-                    onTap: () => _showDelegate(context),
+                  (task['title'] ?? '').toString(),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: c.textStrong,
                   ),
                 ),
-              if (actions.contains('extend'))
-                _tile(
-                  context,
-                  icon: Icons.calendar_month_outlined,
-                  label: 'تمدید موعد',
-                  color: c.primary,
-                  onTap: () => _showExtend(context),
-                ),
-              if (actions.contains('remind'))
-                _tile(
-                  context,
-                  icon: Icons.notifications_none_rounded,
-                  label: 'یادآوری',
-                  color: const Color(0xFFF59E0B),
-                  onTap: () => _showRemind(context),
-                ),
-              if (actions.contains('delete'))
-                _tile(
-                  context,
-                  icon: Icons.delete_outline_rounded,
-                  label: 'حذف',
-                  color: c.danger,
-                  onTap: () => _confirmDelete(context),
-                ),
+              ),
+              const SizedBox(height: 12),
+              if (actions.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 20,
+                    horizontal: 20,
+                  ),
+                  child: Text(
+                    'عملیاتی موجود نیست',
+                    style: TextStyle(color: c.textMuted, fontSize: 13),
+                  ),
+                )
+              else ...[
+                if (actions.contains('review_deadline'))
+                  _tile(
+                    context,
+                    icon: Icons.hourglass_bottom_rounded,
+                    label: 'بررسی تمدید موعد',
+                    // 🔧 طبق درخواست: سبز نباشد تا با «تأیید» قاطی نشود
+                    color: const Color(0xFFF59E0B),
+                    onTap: () => _reviewDeadline(context),
+                  ),
+                if (actions.contains('approve'))
+                  _tile(
+                    context,
+                    icon: Icons.check_circle_outline_rounded,
+                    label: 'تأیید',
+                    color: c.success,
+                    onTap: () => _approve(context),
+                  ),
+                if (actions.contains('reject'))
+                  _tile(
+                    context,
+                    icon: Icons.cancel_outlined,
+                    label: 'رد',
+                    color: c.danger,
+                    onTap: () => _showReject(context),
+                  ),
+                if (actions.contains('delegate'))
+                  PlanGate(
+                    feature: PlanFeature.delegate,
+                    label: 'ارجاع کار',
+                    child: _tile(
+                      context,
+                      icon: Icons.send_outlined,
+                      label: 'ارجاع',
+                      color: c.primary,
+                      onTap: () => _showDelegate(context),
+                    ),
+                  ),
+                if (actions.contains('extend'))
+                  _tile(
+                    context,
+                    icon: Icons.calendar_month_outlined,
+                    label: 'تمدید موعد',
+                    color: c.primary,
+                    onTap: () => _showExtend(context),
+                  ),
+                if (actions.contains('remind'))
+                  _tile(
+                    context,
+                    icon: Icons.notifications_none_rounded,
+                    label: 'یادآوری',
+                    color: const Color(0xFFF59E0B),
+                    onTap: () => _showRemind(context),
+                  ),
+                if (actions.contains('delete'))
+                  _tile(
+                    context,
+                    icon: Icons.delete_outline_rounded,
+                    label: 'حذف',
+                    color: c.danger,
+                    onTap: () => _confirmDelete(context),
+                  ),
+              ],
+              const SizedBox(height: 8),
             ],
-            const SizedBox(height: 8),
-          ],
+          ),
         ),
       ),
     );
@@ -347,15 +351,14 @@ class _QuickActionsSheet extends StatelessWidget {
       onDelegate: (notes) => showModalBottomSheet(
         context: root,
         isScrollControlled: true,
-        backgroundColor: c.surfaceContainerLow,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (_) => _DelegateSheet(
-          taskId: _taskId,
-          c: c,
-          onChanged: onChanged,
-          approveNotes: notes,
+        backgroundColor: Colors.transparent,
+        builder: (_) => GlassSheet(
+          child: _DelegateSheet(
+            taskId: _taskId,
+            c: c,
+            onChanged: onChanged,
+            approveNotes: notes,
+          ),
         ),
       ),
     );
@@ -396,12 +399,10 @@ class _QuickActionsSheet extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: c.surfaceContainerLow,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      backgroundColor: Colors.transparent,
+      builder: (_) => GlassSheet(
+        child: _DelegateSheet(taskId: _taskId, c: c, onChanged: onChanged),
       ),
-      builder: (_) =>
-          _DelegateSheet(taskId: _taskId, c: c, onChanged: onChanged),
     );
   }
 
@@ -786,16 +787,15 @@ Future<void> _openExtendSheet(
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: c.surfaceContainerLow,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (_) => _ExtendSheet(
-      taskId: taskId,
-      c: c,
-      onChanged: onChanged,
-      initialDate: picked,
-      minTomorrow: minTomorrow,
+    backgroundColor: Colors.transparent,
+    builder: (_) => GlassSheet(
+      child: _ExtendSheet(
+        taskId: taskId,
+        c: c,
+        onChanged: onChanged,
+        initialDate: picked,
+        minTomorrow: minTomorrow,
+      ),
     ),
   );
 }

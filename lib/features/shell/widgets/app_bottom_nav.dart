@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/glass.dart';
 import '../../../core/utils/persian_number.dart';
 import '../../../core/plan/plan_access.dart';
 import '../../../core/network/api_client.dart';
@@ -45,6 +46,9 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    // 🔧 طبق درخواست: رویِ داشبورد نوار شیشه‌ای (گلس‌مورفیسم) است؛
+    // تب‌ها/صفحه‌هایِ دیگر مثلِ قبل
+    final glass = MainShell.glassTabs.contains(selectedIndex);
     // 🔧 طبق درخواست: پشتِ خودِ نوار هیچ چیز دیده نمی‌شود (پس‌زمینه‌ی نوار
     // کاملاً مات). دورِ نوار فقط یک گرادیانِ پیوسته است که دقیقاً از لبه‌ی بالایِ
     // نوار شروع می‌شود و تا پایینِ صفحه به رنگِ صفحه می‌رسد — بدونِ پله و بدونِ
@@ -66,7 +70,7 @@ class AppBottomNav extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: [
                       c.bgPage.withValues(alpha: 0),
-                      c.bgPage.withValues(alpha: navFadeStrength),
+                      c.bgPage.withValues(alpha: glass ? 0 : navFadeStrength),
                     ],
                     stops: const [0, 0.6],
                   ),
@@ -80,56 +84,54 @@ class AppBottomNav extends StatelessWidget {
               top: false,
               child: FractionallySizedBox(
                 widthFactor: 0.9,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(30),
-                  child: ColoredBox(
-                    color: c.navBarBg,
-                    child: SizedBox(
-                      height: 70,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _navItem(
+                child: _navShell(
+                  c: c,
+                  glass: glass,
+                  child: SizedBox(
+                    height: 70,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _navItem(
+                            c: c,
+                            icon: Icons.grid_view_rounded,
+                            label: 'داشبورد',
+                            selected: selectedIndex == 0,
+                            onTap: () => navigateToShellTab(0),
+                          ),
+                          _navItem(
+                            c: c,
+                            icon: Icons.settings_outlined,
+                            label: 'تنظیمات',
+                            selected: selectedIndex == 1,
+                            onTap: () => navigateToShellTab(1),
+                          ),
+                          const SizedBox(width: 64),
+                          // 🔧 «چت» جای «اعلان‌ها» (اعلان‌ها → زنگوله‌ی نوار بالا)
+                          ValueListenableBuilder<int>(
+                            valueListenable: ChatApi.unreadTotal,
+                            builder: (_, chatUnread, _) => _navItem(
                               c: c,
-                              icon: Icons.grid_view_rounded,
-                              label: 'داشبورد',
-                              selected: selectedIndex == 0,
-                              onTap: () => navigateToShellTab(0),
+                              icon: Icons.forum_rounded,
+                              label: 'چت',
+                              selected: selectedIndex == MainShell.chatTab,
+                              locked: !PlanAccess.allows(PlanFeature.chat),
+                              feature: PlanFeature.chat,
+                              badgeCount: chatUnread,
+                              onTap: () =>
+                                  navigateToShellTab(MainShell.chatTab),
                             ),
-                            _navItem(
-                              c: c,
-                              icon: Icons.settings_outlined,
-                              label: 'تنظیمات',
-                              selected: selectedIndex == 1,
-                              onTap: () => navigateToShellTab(1),
-                            ),
-                            const SizedBox(width: 64),
-                            // 🔧 «چت» جای «اعلان‌ها» (اعلان‌ها → زنگوله‌ی نوار بالا)
-                            ValueListenableBuilder<int>(
-                              valueListenable: ChatApi.unreadTotal,
-                              builder: (_, chatUnread, _) => _navItem(
-                                c: c,
-                                icon: Icons.forum_rounded,
-                                label: 'چت',
-                                selected: selectedIndex == MainShell.chatTab,
-                                locked: !PlanAccess.allows(PlanFeature.chat),
-                                feature: PlanFeature.chat,
-                                badgeCount: chatUnread,
-                                onTap: () =>
-                                    navigateToShellTab(MainShell.chatTab),
-                              ),
-                            ),
-                            _navItem(
-                              c: c,
-                              icon: Icons.task_alt_rounded,
-                              label: 'کارها',
-                              selected: selectedIndex == 3,
-                              onTap: () => navigateToShellTab(3),
-                            ),
-                          ],
-                        ),
+                          ),
+                          _navItem(
+                            c: c,
+                            icon: Icons.task_alt_rounded,
+                            label: 'کارها',
+                            selected: selectedIndex == 3,
+                            onTap: () => navigateToShellTab(3),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -139,6 +141,20 @@ class AppBottomNav extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// بدنه‌ی نوار: رویِ داشبورد شیشه‌ای، وگرنه همان رنگِ ماتِ navBarBg
+  Widget _navShell({
+    required AppColors c,
+    required bool glass,
+    required Widget child,
+  }) {
+    final r = BorderRadius.circular(30);
+    if (glass) return GlassSurface(borderRadius: r, child: child);
+    return ClipRRect(
+      borderRadius: r,
+      child: ColoredBox(color: c.navBarBg, child: child),
     );
   }
 

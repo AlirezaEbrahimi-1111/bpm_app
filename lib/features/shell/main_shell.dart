@@ -6,6 +6,7 @@ import '../../core/network/api_client.dart';
 import '../../core/notifications/deep_link_service.dart';
 import '../../core/share/share_service.dart';
 import '../dashboard/dashboard_page.dart';
+import '../../core/widgets/glass.dart';
 import '../tasks/my_tasks_page.dart';
 import '../notifications/notifications_page.dart';
 import '../tasks/create_task_page.dart';
@@ -46,6 +47,10 @@ class MainShell extends StatefulWidget {
   /// نوارِ پایین است (داشبورد ← تنظیمات ← چت ← کارها)؛ قبلاً بعد از تنظیمات
   /// اعلان‌ها می‌آمد. اعلان‌ها آخر است و با کشیدن به آن نمی‌رسیم
   static const int chatTab = 2;
+
+  /// 🔧 طبق درخواست: تب‌هایی که سبکِ گلس‌مورفیسم (پس‌زمینه‌ی ثابت + کارت‌هایِ
+  /// شیشه‌ای) دارند — صفحه‌به‌صفحه اضافه می‌شوند
+  static const Set<int> glassTabs = {0, 3};
   static const int notificationsTab = 4;
 
   @override
@@ -225,6 +230,10 @@ class _MainShellState extends State<MainShell>
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
+        // 🔧 طبق درخواست: رویِ داشبورد پس‌زمینه‌ی گلس‌مورفیسم پشتِ کلِ صفحه
+        // (نوارِ بالا + داشبورد + نوارِ پایین) تا یک‌دست باشد
+        if (MainShell.glassTabs.contains(_selectedIndex))
+          const Positioned.fill(child: DashGlassBackground()),
         _buildScaffold(c),
         // 🔧 دکمه‌ی «فلش رو به بالا» — شناور و جدا از نوار پایین/دکمه‌ی
         // «+»، در همه‌ی صفحات (چون این‌جا در پوسته‌ی اصلی است، نه داخل
@@ -302,7 +311,10 @@ class _MainShellState extends State<MainShell>
   Widget _buildScaffold(AppColors c) {
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: c.bgPage,
+      // 🔧 طبق درخواست: رویِ داشبورد، نوارِ بالا هم هم‌رنگِ پس‌زمینه‌ی بنفشِ کم‌رنگ
+      backgroundColor: MainShell.glassTabs.contains(_selectedIndex)
+          ? Colors.transparent
+          : c.bgPage,
       // 🔧 اصلاح: بدونِ این، محتوای صفحه زیرِ نوارِ پایین امتداد پیدا
       // نمی‌کرد — پشتِ BackdropFilterِ نوار همیشه فقط رنگِ صافِ
       // bgPage (نزدیک به سفید) بود، نه محتوایِ واقعیِ صفحه؛ یعنی
@@ -324,6 +336,8 @@ class _MainShellState extends State<MainShell>
           children: [
             AppTopBar(
               user: widget.user,
+              // 🔧 طبق درخواست: رویِ داشبورد دکمه‌هایِ نوارِ بالا شیشه‌ای
+              glass: MainShell.glassTabs.contains(_selectedIndex),
               onMenuTap: _openDrawer,
               notificationsUnread: _unreadCount,
               onNotificationsTap: () =>

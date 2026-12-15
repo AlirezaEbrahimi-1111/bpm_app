@@ -8,6 +8,7 @@ import '../../core/utils/task_search.dart';
 import '../../core/utils/task_preload.dart';
 import '../../core/utils/task_labels.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/glass.dart';
 import '../../core/utils/task_status_filters.dart';
 import '../../core/widgets/app_switch.dart';
 import '../../core/plan/plan_access.dart';
@@ -399,8 +400,20 @@ class MyTasksPageState extends State<MyTasksPage>
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    // 🔧 طبق درخواست: سبکِ گلس‌مورفیسم مثلِ داشبورد — پس‌زمینه‌ی ثابت را
+    // پوسته (main_shell) پشتِ کلِ صفحه می‌کشد؛ در حالتِ مستقل (مدیریتِ
+    // کارها / واگذارشده) خودِ صفحه. BackdropGroup: blurها یک‌جا حساب می‌شوند
+    return Stack(
+      children: [
+        if (_isStandalone) const Positioned.fill(child: DashGlassBackground()),
+        BackdropGroup(child: _buildBody(c)),
+      ],
+    );
+  }
+
+  Widget _buildBody(AppColors c) {
     return Container(
-      color: c.bgPage,
+      color: Colors.transparent,
       child: _isLoading
           ? Center(child: CircularProgressIndicator(color: c.primary))
           : SafeArea(
@@ -479,15 +492,15 @@ class MyTasksPageState extends State<MyTasksPage>
                   )
                 : null,
             filled: true,
-            fillColor: c.surface,
+            fillColor: glassFieldFill(context),
             contentPadding: const EdgeInsets.symmetric(vertical: 4),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: c.borderSoft),
+              borderSide: BorderSide(color: glassFieldBorder(context)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: c.borderSoft),
+              borderSide: BorderSide(color: glassFieldBorder(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
@@ -516,6 +529,7 @@ class MyTasksPageState extends State<MyTasksPage>
               ),
             ),
             style: OutlinedButton.styleFrom(
+              backgroundColor: glassFieldFill(context),
               side: BorderSide(color: c.primary.withValues(alpha: 0.5)),
               padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(
@@ -604,13 +618,11 @@ class MyTasksPageState extends State<MyTasksPage>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? color : c.borderSoft,
-              width: selected ? 1.5 : 1,
-            ),
+          decoration: dashGlassDecoration(
+            context,
+            radius: 16,
+            tint: color,
+            borderColor: selected ? color : null,
           ),
           child: Column(
             children: [
@@ -688,9 +700,10 @@ class MyTasksPageState extends State<MyTasksPage>
                 child: Container(
                   margin: const EdgeInsets.only(left: 8),
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: c.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(20),
+                  decoration: dashGlassDecoration(
+                    context,
+                    radius: 20,
+                    small: true,
                   ),
                   child: Icon(
                     Icons.settings_outlined,
@@ -836,6 +849,7 @@ class MyTasksPageState extends State<MyTasksPage>
   Widget _taskCard(AppColors c, dynamic task) {
     return TaskListCard(
       task: task,
+      glass: true,
       // 🔧 (۱۴۰۵/۰۹/۲۱) تازه‌سازی پس از عملیات یا برگشت از جزئیات را AutoRefresh
       // انجام می‌دهد — در تبِ «کارها» فقط همان کار، نه کلِ فهرست
       onChanged: () {},
@@ -894,218 +908,220 @@ class MyTasksPageState extends State<MyTasksPage>
             maxChildSize: 0.85,
             expand: false,
             builder: (ctx2, scrollController) => StatefulBuilder(
-              builder: (ctx2, setSheetState) => Container(
-                decoration: BoxDecoration(
-                  color: c.surfaceContainerLow,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
+              builder: (ctx2, setSheetState) => GlassSheet(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.transparent,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
                   ),
-                ),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 10),
-                    Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: c.borderSoft,
-                        borderRadius: BorderRadius.circular(2),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 10),
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: c.borderSoft,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'فیلترها',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: c.textStrong,
+                      const SizedBox(height: 16),
+                      Text(
+                        'فیلترها',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: c.textStrong,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: ListView(
-                        controller: scrollController,
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                        children: [
-                          _filterRow(
-                            c: c,
-                            icon: Icons.person_outline_rounded,
-                            label: assigneeId != null
-                                ? personnelLabel(assigneeId!)
-                                : 'همه پرسنل',
-                            active: assigneeId != null,
-                            onTap: () async {
-                              final picked = await _pickOption(
-                                c,
-                                title: 'انتخاب پرسنل',
-                                options: personnelIds,
-                                current: assigneeId,
-                                labelBuilder: personnelLabel,
-                              );
-                              if (picked != _sentinel)
-                                setSheetState(() => assigneeId = picked);
-                            },
-                          ),
-                          _filterRow(
-                            c: c,
-                            icon: Icons.flag_outlined,
-                            label: status != null
-                                ? taskStatusFilterLabel(status!)
-                                : 'همه وضعیت‌ها',
-                            active: status != null,
-                            onTap: () async {
-                              final picked = await _pickOption(
-                                c,
-                                title: 'انتخاب وضعیت',
-                                options: statuses,
-                                current: status,
-                                labelBuilder: taskStatusFilterLabel,
-                                groupOf: taskStatusFilterGroup,
-                              );
-                              if (picked != _sentinel)
-                                setSheetState(() => status = picked);
-                            },
-                          ),
-                          _filterRow(
-                            c: c,
-                            icon: Icons.priority_high_rounded,
-                            label: priority != null
-                                ? TaskLabels.priorityLabel(priority)
-                                : 'همه اولویت‌ها',
-                            active: priority != null,
-                            onTap: () async {
-                              final picked = await _pickOption(
-                                c,
-                                title: 'انتخاب اولویت',
-                                options: const ['high', 'medium', 'low'],
-                                current: priority,
-                                labelBuilder: TaskLabels.priorityLabel,
-                              );
-                              if (picked != _sentinel)
-                                setSheetState(() => priority = picked);
-                            },
-                          ),
-                          _filterRow(
-                            c: c,
-                            icon: Icons.grid_view_rounded,
-                            label: taskType == 'periodic'
-                                ? 'مقطعی'
-                                : taskType == 'continuous'
-                                ? 'دوره‌ای'
-                                : 'همه انواع',
-                            active: taskType != null,
-                            onTap: () async {
-                              final picked = await _pickOption(
-                                c,
-                                title: 'انتخاب نوع کار',
-                                options: const ['periodic', 'continuous'],
-                                current: taskType,
-                                labelBuilder: (v) =>
-                                    v == 'periodic' ? 'مقطعی' : 'دوره‌ای',
-                              );
-                              if (picked != _sentinel)
-                                setSheetState(() => taskType = picked);
-                            },
-                          ),
-                          // مثلِ وب: «ارجاعات سابق» — کارهایی که قبلاً واگذار
-                          // کرده‌اید و الان دستِ کسِ دیگری است
-                          if (widget.delegatedMode)
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: ListView(
+                          controller: scrollController,
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                          children: [
                             _filterRow(
                               c: c,
-                              icon: Icons.history_rounded,
-                              label: 'ارجاعات سابق',
-                              active: includePrevious,
-                              trailing: AppSwitch(
-                                value: includePrevious,
-                                activeColor: c.primary,
-                                onChanged: (v) =>
-                                    setSheetState(() => includePrevious = v),
-                              ),
-                              onTap: () => setSheetState(
-                                () => includePrevious = !includePrevious,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    // 🔧 اصلاح: قبلاً هیچ فاصله‌ای از inset سیستمِ گوشی رعایت
-                    // نمی‌شد و دکمه پشتِ دکمه‌های ناوبریِ گوشی می‌رفت —
-                    // علاوه‌بر رعایتِ safe-area، طبقِ درخواست ۳۰٪ ارتفاعِ
-                    // خودِ دکمه هم اضافه‌تر بالا آورده شده
-                    // 🔧 طبق درخواست: «پاک‌سازی» درست زیرِ «اعمال فیلتر» و
-                    // هر دو داخلِ یک بلوک با فاصله‌ی safe-area، تا دیگر
-                    // پشتِ دکمه‌های گوشی نیفتد
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        0,
-                        20,
-                        4 + MediaQuery.of(ctx).padding.bottom,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.of(ctx).pop();
-                                final reload =
-                                    includePrevious != _includePrevious;
-                                setState(() {
-                                  _filterAssigneeId = assigneeId;
-                                  _filterStatus = status;
-                                  _filterPriority = priority;
-                                  _filterTaskType = taskType;
-                                  _includePrevious = includePrevious;
-                                });
-                                if (reload) _loadData();
+                              icon: Icons.person_outline_rounded,
+                              label: assigneeId != null
+                                  ? personnelLabel(assigneeId!)
+                                  : 'همه پرسنل',
+                              active: assigneeId != null,
+                              onTap: () async {
+                                final picked = await _pickOption(
+                                  c,
+                                  title: 'انتخاب پرسنل',
+                                  options: personnelIds,
+                                  current: assigneeId,
+                                  labelBuilder: personnelLabel,
+                                );
+                                if (picked != _sentinel)
+                                  setSheetState(() => assigneeId = picked);
                               },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: c.primary,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: const Text(
-                                'اعمال فیلتر',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
                             ),
-                          ),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setSheetState(() {
-                              assigneeId = null;
-                              status = null;
-                              priority = null;
-                              taskType = null;
-                              includePrevious = false;
-                            }),
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                top: 18,
-                                bottom: 2,
-                              ),
-                              child: Text(
-                                'پاک‌سازی',
-                                style: TextStyle(
-                                  color: c.primary,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
+                            _filterRow(
+                              c: c,
+                              icon: Icons.flag_outlined,
+                              label: status != null
+                                  ? taskStatusFilterLabel(status!)
+                                  : 'همه وضعیت‌ها',
+                              active: status != null,
+                              onTap: () async {
+                                final picked = await _pickOption(
+                                  c,
+                                  title: 'انتخاب وضعیت',
+                                  options: statuses,
+                                  current: status,
+                                  labelBuilder: taskStatusFilterLabel,
+                                  groupOf: taskStatusFilterGroup,
+                                );
+                                if (picked != _sentinel)
+                                  setSheetState(() => status = picked);
+                              },
+                            ),
+                            _filterRow(
+                              c: c,
+                              icon: Icons.priority_high_rounded,
+                              label: priority != null
+                                  ? TaskLabels.priorityLabel(priority)
+                                  : 'همه اولویت‌ها',
+                              active: priority != null,
+                              onTap: () async {
+                                final picked = await _pickOption(
+                                  c,
+                                  title: 'انتخاب اولویت',
+                                  options: const ['high', 'medium', 'low'],
+                                  current: priority,
+                                  labelBuilder: TaskLabels.priorityLabel,
+                                );
+                                if (picked != _sentinel)
+                                  setSheetState(() => priority = picked);
+                              },
+                            ),
+                            _filterRow(
+                              c: c,
+                              icon: Icons.grid_view_rounded,
+                              label: taskType == 'periodic'
+                                  ? 'مقطعی'
+                                  : taskType == 'continuous'
+                                  ? 'دوره‌ای'
+                                  : 'همه انواع',
+                              active: taskType != null,
+                              onTap: () async {
+                                final picked = await _pickOption(
+                                  c,
+                                  title: 'انتخاب نوع کار',
+                                  options: const ['periodic', 'continuous'],
+                                  current: taskType,
+                                  labelBuilder: (v) =>
+                                      v == 'periodic' ? 'مقطعی' : 'دوره‌ای',
+                                );
+                                if (picked != _sentinel)
+                                  setSheetState(() => taskType = picked);
+                              },
+                            ),
+                            // مثلِ وب: «ارجاعات سابق» — کارهایی که قبلاً واگذار
+                            // کرده‌اید و الان دستِ کسِ دیگری است
+                            if (widget.delegatedMode)
+                              _filterRow(
+                                c: c,
+                                icon: Icons.history_rounded,
+                                label: 'ارجاعات سابق',
+                                active: includePrevious,
+                                trailing: AppSwitch(
+                                  value: includePrevious,
+                                  activeColor: c.primary,
+                                  onChanged: (v) =>
+                                      setSheetState(() => includePrevious = v),
+                                ),
+                                onTap: () => setSheetState(
+                                  () => includePrevious = !includePrevious,
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      // 🔧 اصلاح: قبلاً هیچ فاصله‌ای از inset سیستمِ گوشی رعایت
+                      // نمی‌شد و دکمه پشتِ دکمه‌های ناوبریِ گوشی می‌رفت —
+                      // علاوه‌بر رعایتِ safe-area، طبقِ درخواست ۳۰٪ ارتفاعِ
+                      // خودِ دکمه هم اضافه‌تر بالا آورده شده
+                      // 🔧 طبق درخواست: «پاک‌سازی» درست زیرِ «اعمال فیلتر» و
+                      // هر دو داخلِ یک بلوک با فاصله‌ی safe-area، تا دیگر
+                      // پشتِ دکمه‌های گوشی نیفتد
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          0,
+                          20,
+                          4 + MediaQuery.of(ctx).padding.bottom,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  Navigator.of(ctx).pop();
+                                  final reload =
+                                      includePrevious != _includePrevious;
+                                  setState(() {
+                                    _filterAssigneeId = assigneeId;
+                                    _filterStatus = status;
+                                    _filterPriority = priority;
+                                    _filterTaskType = taskType;
+                                    _includePrevious = includePrevious;
+                                  });
+                                  if (reload) _loadData();
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: c.primary,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'اعمال فیلتر',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setSheetState(() {
+                                assigneeId = null;
+                                status = null;
+                                priority = null;
+                                taskType = null;
+                                includePrevious = false;
+                              }),
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 18,
+                                  bottom: 2,
+                                ),
+                                child: Text(
+                                  'پاک‌سازی',
+                                  style: TextStyle(
+                                    color: c.primary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1179,108 +1195,110 @@ class MyTasksPageState extends State<MyTasksPage>
             constraints: BoxConstraints(
               maxHeight: MediaQuery.of(ctx).size.height * 0.7,
             ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: c.surfaceContainerLow,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
+            child: GlassSheet(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.transparent,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
                 ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 10),
-                    Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: c.borderSoft,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                      child: Text(
-                        title,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                          color: c.textStrong,
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 10),
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: c.borderSoft,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                    ),
-                    Flexible(
-                      child: ListView(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-                        children: [
-                          ListTile(
-                            title: Text(
-                              'همه',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                color: c.textStrong,
-                              ),
-                            ),
-                            trailing: current == null
-                                ? Icon(Icons.check_rounded, color: c.primary)
-                                : null,
-                            onTap: () => Navigator.of(ctx).pop(''),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: c.textStrong,
                           ),
-                          ...() {
-                            // 🔧 مثلِ optgroupهایِ وب: عنوانِ گروه (عمومی/کار عادی/روتین)
-                            final rows = <Widget>[];
-                            String? prev;
-                            for (final o in options) {
-                              final g = groupOf?.call(o);
-                              if (g != null && g.isNotEmpty && g != prev) {
-                                rows.add(
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      16,
-                                      12,
-                                      16,
-                                      4,
-                                    ),
-                                    child: Text(
-                                      g,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: c.primary,
+                        ),
+                      ),
+                      Flexible(
+                        child: ListView(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                          children: [
+                            ListTile(
+                              title: Text(
+                                'همه',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: c.textStrong,
+                                ),
+                              ),
+                              trailing: current == null
+                                  ? Icon(Icons.check_rounded, color: c.primary)
+                                  : null,
+                              onTap: () => Navigator.of(ctx).pop(''),
+                            ),
+                            ...() {
+                              // 🔧 مثلِ optgroupهایِ وب: عنوانِ گروه (عمومی/کار عادی/روتین)
+                              final rows = <Widget>[];
+                              String? prev;
+                              for (final o in options) {
+                                final g = groupOf?.call(o);
+                                if (g != null && g.isNotEmpty && g != prev) {
+                                  rows.add(
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        12,
+                                        16,
+                                        4,
+                                      ),
+                                      child: Text(
+                                        g,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: c.primary,
+                                        ),
                                       ),
                                     ),
+                                  );
+                                  prev = g;
+                                }
+                                rows.add(
+                                  ListTile(
+                                    title: Text(
+                                      labelBuilder?.call(o) ?? o,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        color: c.textStrong,
+                                      ),
+                                    ),
+                                    trailing: current == o
+                                        ? Icon(
+                                            Icons.check_rounded,
+                                            color: c.primary,
+                                          )
+                                        : null,
+                                    onTap: () => Navigator.of(ctx).pop(o),
                                   ),
                                 );
-                                prev = g;
                               }
-                              rows.add(
-                                ListTile(
-                                  title: Text(
-                                    labelBuilder?.call(o) ?? o,
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      color: c.textStrong,
-                                    ),
-                                  ),
-                                  trailing: current == o
-                                      ? Icon(
-                                          Icons.check_rounded,
-                                          color: c.primary,
-                                        )
-                                      : null,
-                                  onTap: () => Navigator.of(ctx).pop(o),
-                                ),
-                              );
-                            }
-                            return rows;
-                          }(),
-                        ],
+                              return rows;
+                            }(),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
