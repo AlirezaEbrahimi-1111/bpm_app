@@ -17,6 +17,7 @@ import 'widgets/persian_date_picker_sheet.dart';
 import 'widgets/task_group_management_sheet.dart';
 import 'widgets/attachment_picker.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/glass.dart';
 
 /// صفحه‌ی «تعریف کار جدید» — طبق طرح ارسالی (روشن + تاریک).
 /// 🔧 طبق درخواستِ صریح، ترتیبِ بخش‌ها با خودِ عکس یک تفاوت دارد: چک‌لیست
@@ -400,49 +401,49 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
     final c = AppColors.of(context);
     Get.dialog(
-      AlertDialog(
-        backgroundColor: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'توضیح آیتم چک‌لیست',
-          style: TextStyle(fontSize: 16, color: c.textStrong),
-        ),
-        content: TextField(
-          cursorWidth: 3,
-          controller: controller,
-          autofocus: true,
-          maxLines: 3,
-          textAlign: TextAlign.right,
-          style: TextStyle(color: c.textStrong),
-          decoration: InputDecoration(
-            hintText: 'توضیحات (اختیاری)...',
-            hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-            filled: true,
-            fillColor: c.surfaceContainerLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
+      GlassDialog(
+        child: AlertDialog(
+          title: Text(
+            'توضیح آیتم چک‌لیست',
+            style: TextStyle(fontSize: 16, color: c.textStrong),
+          ),
+          content: TextField(
+            cursorWidth: 3,
+            controller: controller,
+            autofocus: true,
+            maxLines: 3,
+            textAlign: TextAlign.right,
+            style: TextStyle(color: c.textStrong),
+            decoration: InputDecoration(
+              hintText: 'توضیحات (اختیاری)...',
+              hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+              filled: true,
+              fillColor: glassFieldFill(context),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => AppNav.back(),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _checklistItems[index] = (
+                    title: _checklistItems[index].title,
+                    description: controller.text.trim(),
+                  );
+                });
+                AppNav.back();
+              },
+              child: const Text('ذخیره'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => AppNav.back(),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () {
-              setState(() {
-                _checklistItems[index] = (
-                  title: _checklistItems[index].title,
-                  description: controller.text.trim(),
-                );
-              });
-              AppNav.back();
-            },
-            child: const Text('ذخیره'),
-          ),
-        ],
       ),
     );
   }
@@ -481,224 +482,238 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_isLoading) _close();
       },
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            widget.redefineFrom != null ? 'بازتعریف کار' : 'تعریف کار جدید',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                widget.redefineFrom != null ? 'بازتعریف کار' : 'تعریف کار جدید',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi, // 🔧 طبق درخواست: ۱۸۰ درجه چرخید
+                  child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+                ),
+                onPressed: _close,
+              ),
             ),
-          ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi, // 🔧 طبق درخواست: ۱۸۰ درجه چرخید
-              child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
-            ),
-            onPressed: _close,
-          ),
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── این یک کار روتین است؟ — فعلاً غیرفعال (به‌زودی) ──
-              // 🔧 طبق درخواست: بدونِ آیکن و بدونِ کادر/بکگراند — فقط
-              // سوییچ و برچسب، و طبقِ درخواستِ بعدی: سوییچ بلافاصله پشتِ
-              // متن (نه با فاصله‌ی زیاد تا لبه‌ی مقابل) — هر دو با هم
-              // سمتِ راست بچسبند
-              PlanGate(
-                feature: PlanFeature.routineTask,
-                label: 'کار روتین',
-                child: Opacity(
-                  opacity: 0.5,
-                  child: IgnorePointer(
-                    child: Row(
-                      children: [
-                        AppSwitch(
-                          value: false,
-                          onChanged: (_) {},
-                          activeColor: c.primary,
-                        ),
-                        const SizedBox(width: 10),
-                        // Expanded (نه Flexible+Spacer که عرض را نصف می‌کرد و متن
-                        // را دو خطی می‌کرد) — متن یک‌خطی و چسبیده به سوییچ
-                        Expanded(
-                          child: Text(
-                            'این یک کار روتین است (به‌زودی)',
-                            textAlign: TextAlign.right,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 13, color: c.textStrong),
+            body: BackdropGroup(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── این یک کار روتین است؟ — فعلاً غیرفعال (به‌زودی) ──
+                    // 🔧 طبق درخواست: بدونِ آیکن و بدونِ کادر/بکگراند — فقط
+                    // سوییچ و برچسب، و طبقِ درخواستِ بعدی: سوییچ بلافاصله پشتِ
+                    // متن (نه با فاصله‌ی زیاد تا لبه‌ی مقابل) — هر دو با هم
+                    // سمتِ راست بچسبند
+                    PlanGate(
+                      feature: PlanFeature.routineTask,
+                      label: 'کار روتین',
+                      child: Opacity(
+                        opacity: 0.5,
+                        child: IgnorePointer(
+                          child: Row(
+                            children: [
+                              AppSwitch(
+                                value: false,
+                                onChanged: (_) {},
+                                activeColor: c.primary,
+                              ),
+                              const SizedBox(width: 10),
+                              // Expanded (نه Flexible+Spacer که عرض را نصف می‌کرد و متن
+                              // را دو خطی می‌کرد) — متن یک‌خطی و چسبیده به سوییچ
+                              Expanded(
+                                child: Text(
+                                  'این یک کار روتین است (به‌زودی)',
+                                  textAlign: TextAlign.right,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: c.textStrong,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 10),
+
+                    // 🔧 طبق درخواست: عنوان/برچسبِ هر بخش با فیلد/کنترلِ خودش در
+                    // یک خط (به‌جای عنوانِ جدا بالای هر فیلد)
+                    _labeledRow(
+                      c,
+                      highlight: true,
+                      icon: Icons.edit_outlined,
+                      label: 'عنوان کار',
+                      field: _bareTextField(
+                        c,
+                        controller: _titleController,
+                        hint: 'عنوان کار را وارد کنید',
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // 🔧 طبق درخواست: چک‌لیست بلافاصله بعد از عنوان
+                    _labeledRow(
+                      c,
+                      icon: Icons.checklist_rounded,
+                      label: 'چک‌لیست',
+                      trailing: _checklistItems.isEmpty
+                          ? null
+                          : toPersianDigits('${_checklistItems.length} مورد'),
+                      field: _checklistAddField(c),
+                    ),
+                    if (_checklistItems.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _checklistItemsList(c),
+                    ],
+                    const SizedBox(height: 16),
+
+                    _groupPicker(c),
+                    const SizedBox(height: 16),
+
+                    _labeledRow(
+                      c,
+                      icon: Icons.priority_high_rounded,
+                      label: 'اولویت',
+                      labelFontSize: 11.5,
+                      field: _prioritySelector(c),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _labeledRow(
+                      c,
+                      icon: Icons.grid_view_rounded,
+                      label: 'نوع کار',
+                      labelFontSize: 11.5,
+                      field: _typeSelector(c),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // 🔧 طبق درخواست: عنوان/برچسبِ «توضیحات» داخلِ خودِ کادر آمد
+                    // (نه بالای آن، جدا)
+                    _descriptionField(c),
+                    const SizedBox(height: 16),
+
+                    PlanGate(
+                      feature: PlanFeature.assignToOthers,
+                      label: 'واگذاری کار به دیگران',
+                      child: _assigneePicker(c),
+                    ),
+                    const SizedBox(height: 16),
+
+                    if (_taskType == 'periodic') ...[
+                      _dateTile(
+                        c,
+                        highlight: true,
+                        icon: Icons.calendar_today_outlined,
+                        label: _isSelfTask
+                            ? 'موعد انجام (اختیاری)'
+                            : 'موعد انجام',
+                        value: _dueDate != null ? _toShamsi(_dueDate!) : null,
+                        hint: _isSelfTask ? 'بدون موعد' : 'انتخاب تاریخ',
+                        onTap: () async {
+                          final d = await _pickDate();
+                          if (d != null) setState(() => _dueDate = d);
+                        },
+                      ),
+                    ] else ...[
+                      _dateTile(
+                        c,
+                        icon: Icons.play_circle_outline_rounded,
+                        label: 'تاریخ شروع',
+                        value: _startDate != null
+                            ? _toShamsi(_startDate!)
+                            : null,
+                        hint: 'انتخاب تاریخ',
+                        onTap: () async {
+                          final d = await _pickDate();
+                          if (d != null) setState(() => _startDate = d);
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      _dateTile(
+                        c,
+                        icon: Icons.event_busy_rounded,
+                        label: 'تاریخ پایان (اختیاری)',
+                        value: _endDate != null ? _toShamsi(_endDate!) : null,
+                        hint: 'نامحدود',
+                        onTap: () async {
+                          final d = await _pickDate();
+                          if (d != null) setState(() => _endDate = d);
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      _labeledRow(
+                        c,
+                        icon: Icons.repeat_rounded,
+                        label: 'دوره تکرار',
+                        field: _periodSelector(c),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+
+                    // 🔧 طبق درخواست: آیکنِ چشم حذف شد
+                    PlanGate(
+                      feature: PlanFeature.historyForDelegates,
+                      label: 'نمایش تاریخچه برای ارجاع‌شونده',
+                      child: _toggleRow(
+                        c,
+                        label: 'نمایش تاریخچه کار برای کاربران ارجاع‌شونده',
+                        value: _shareHistory,
+                        onChanged: (v) => setState(() => _shareHistory = v),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _labeledRow(
+                      c,
+                      icon: Icons.attach_file_rounded,
+                      label: 'فایل‌های پیوست',
+                      trailing: _pickedFiles.isEmpty
+                          ? null
+                          : toPersianDigits('${_pickedFiles.length} فایل'),
+                      field: _attachmentsAddField(c),
+                    ),
+                    if (_pickedFiles.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _attachmentsList(c),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(height: 10),
-
-              // 🔧 طبق درخواست: عنوان/برچسبِ هر بخش با فیلد/کنترلِ خودش در
-              // یک خط (به‌جای عنوانِ جدا بالای هر فیلد)
-              _labeledRow(
-                c,
-                highlight: true,
-                icon: Icons.edit_outlined,
-                label: 'عنوان کار',
-                field: _bareTextField(
-                  c,
-                  controller: _titleController,
-                  hint: 'عنوان کار را وارد کنید',
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 🔧 طبق درخواست: چک‌لیست بلافاصله بعد از عنوان
-              _labeledRow(
-                c,
-                icon: Icons.checklist_rounded,
-                label: 'چک‌لیست',
-                trailing: _checklistItems.isEmpty
-                    ? null
-                    : toPersianDigits('${_checklistItems.length} مورد'),
-                field: _checklistAddField(c),
-              ),
-              if (_checklistItems.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _checklistItemsList(c),
-              ],
-              const SizedBox(height: 16),
-
-              _groupPicker(c),
-              const SizedBox(height: 16),
-
-              _labeledRow(
-                c,
-                icon: Icons.priority_high_rounded,
-                label: 'اولویت',
-                labelFontSize: 11.5,
-                field: _prioritySelector(c),
-              ),
-              const SizedBox(height: 16),
-
-              _labeledRow(
-                c,
-                icon: Icons.grid_view_rounded,
-                label: 'نوع کار',
-                labelFontSize: 11.5,
-                field: _typeSelector(c),
-              ),
-              const SizedBox(height: 16),
-
-              // 🔧 طبق درخواست: عنوان/برچسبِ «توضیحات» داخلِ خودِ کادر آمد
-              // (نه بالای آن، جدا)
-              _descriptionField(c),
-              const SizedBox(height: 16),
-
-              PlanGate(
-                feature: PlanFeature.assignToOthers,
-                label: 'واگذاری کار به دیگران',
-                child: _assigneePicker(c),
-              ),
-              const SizedBox(height: 16),
-
-              if (_taskType == 'periodic') ...[
-                _dateTile(
-                  c,
-                  highlight: true,
-                  icon: Icons.calendar_today_outlined,
-                  label: _isSelfTask ? 'موعد انجام (اختیاری)' : 'موعد انجام',
-                  value: _dueDate != null ? _toShamsi(_dueDate!) : null,
-                  hint: _isSelfTask ? 'بدون موعد' : 'انتخاب تاریخ',
-                  onTap: () async {
-                    final d = await _pickDate();
-                    if (d != null) setState(() => _dueDate = d);
-                  },
-                ),
-              ] else ...[
-                _dateTile(
-                  c,
-                  icon: Icons.play_circle_outline_rounded,
-                  label: 'تاریخ شروع',
-                  value: _startDate != null ? _toShamsi(_startDate!) : null,
-                  hint: 'انتخاب تاریخ',
-                  onTap: () async {
-                    final d = await _pickDate();
-                    if (d != null) setState(() => _startDate = d);
-                  },
-                ),
-                const SizedBox(height: 10),
-                _dateTile(
-                  c,
-                  icon: Icons.event_busy_rounded,
-                  label: 'تاریخ پایان (اختیاری)',
-                  value: _endDate != null ? _toShamsi(_endDate!) : null,
-                  hint: 'نامحدود',
-                  onTap: () async {
-                    final d = await _pickDate();
-                    if (d != null) setState(() => _endDate = d);
-                  },
-                ),
-                const SizedBox(height: 10),
-                _labeledRow(
-                  c,
-                  icon: Icons.repeat_rounded,
-                  label: 'دوره تکرار',
-                  field: _periodSelector(c),
-                ),
-              ],
-              const SizedBox(height: 16),
-
-              // 🔧 طبق درخواست: آیکنِ چشم حذف شد
-              PlanGate(
-                feature: PlanFeature.historyForDelegates,
-                label: 'نمایش تاریخچه برای ارجاع‌شونده',
-                child: _toggleRow(
-                  c,
-                  label: 'نمایش تاریخچه کار برای کاربران ارجاع‌شونده',
-                  value: _shareHistory,
-                  onChanged: (v) => setState(() => _shareHistory = v),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              _labeledRow(
-                c,
-                icon: Icons.attach_file_rounded,
-                label: 'فایل‌های پیوست',
-                trailing: _pickedFiles.isEmpty
-                    ? null
-                    : toPersianDigits('${_pickedFiles.length} فایل'),
-                field: _attachmentsAddField(c),
-              ),
-              if (_pickedFiles.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _attachmentsList(c),
-              ],
-            ],
+            ),
+            // 🔧 طبق درخواست: دکمه‌ی ذخیره ثابت در پایینِ صفحه (تمام‌عرض)،
+            // به‌جایِ دکمه‌ی گردِ شناور
+            bottomNavigationBar: _saveBar(c),
           ),
-        ),
-        // 🔧 طبق درخواست: دکمه‌ی ذخیره ثابت در پایینِ صفحه (تمام‌عرض)،
-        // به‌جایِ دکمه‌ی گردِ شناور
-        bottomNavigationBar: _saveBar(c),
+        ],
       ),
     );
   }
 
   Widget _saveBar(AppColors c) {
-    return Container(
-      decoration: BoxDecoration(
-        color: c.bgPage,
-        border: Border(top: BorderSide(color: c.borderSoft)),
-      ),
+    // 🔧 طبق درخواست: نوارِ ذخیره شیشه‌ای
+    return GlassBar(
+      topEdge: true,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -752,10 +767,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     padding:
         padding ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
     decoration: BoxDecoration(
-      color: c.surface,
+      color: glassFieldFill(context),
       borderRadius: BorderRadius.circular(14),
       border: Border.all(
-        color: highlight ? c.primary : c.borderSoft,
+        color: highlight ? c.primary : glassFieldBorder(context),
         width: highlight ? 1.4 : 1,
       ),
     ),
@@ -977,7 +992,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: 0.14) : c.surface,
+            color: selected
+                ? color.withValues(alpha: 0.14)
+                : glassFieldFill(context),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: selected ? color : c.borderSoft),
           ),
@@ -1022,7 +1039,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(
-            color: selected ? c.primary : c.surface,
+            color: selected ? c.primary : glassFieldFill(context),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: selected ? c.primary : c.borderSoft),
           ),
@@ -1066,176 +1083,15 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     _dismissKeyboard();
     var picked = _periodType;
     showModalBottomSheet(
+      backgroundColor: Colors.transparent,
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      backgroundColor: c.surfaceContainerLow,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: StatefulBuilder(
-          builder: (ctx, setS) => SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: c.borderSoft,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'دوره تکرار',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                color: c.textStrong,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'این کار چند وقت یکبار تکرار شود؟',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: c.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      InkWell(
-                        onTap: () => Navigator.pop(ctx),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: c.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: c.borderSoft),
-                          ),
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 20,
-                            color: c.textStrong,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  for (final e in _periodOptions.entries) ...[
-                    _periodCard(
-                      c,
-                      label: e.value.$1,
-                      icon: e.value.$2,
-                      selected: e.key == picked,
-                      // روزهای خاص / هر چند روز تنظیمِ بیشتری دارند → فلش
-                      hasMore: e.key == 'weekdays' || e.key == 'interval',
-                      // «روزهای خاص هفته» → باتم‌شیتِ انتخابِ روزها
-                      // «روزهای خاص هفته» / «هر چند روز» → باتم‌شیتِ خودشان
-                      onTap: e.key == 'weekdays'
-                          ? () {
-                              Navigator.pop(ctx);
-                              _showWeekdaysSheet(c);
-                            }
-                          : e.key == 'interval'
-                          ? () {
-                              Navigator.pop(ctx);
-                              _showIntervalSheet(c);
-                            }
-                          : () => setS(() => picked = e.key),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: 52,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF8E57FE), Color(0xFF7C4DFF)],
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () {
-                            setState(() => _periodType = picked);
-                            Navigator.pop(ctx);
-                          },
-                          child: const Center(
-                            child: Text(
-                              'اعمال انتخاب',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
-  static const _weekdayNames = [
-    (6, 'شنبه'),
-    (0, 'یکشنبه'),
-    (1, 'دوشنبه'),
-    (2, 'سه‌شنبه'),
-    (3, 'چهارشنبه'),
-    (4, 'پنجشنبه'),
-  ];
-
-  /// 🔧 طبق درخواست: باتم‌شیتِ «روزهای خاص هفته» مطابقِ طرح (بدونِ بخشِ
-  /// «نوع تکرار»)؛ با دکمه‌ی پایین روزها ثبت و نوعِ دوره «روزهای خاص» می‌شود
-  void _showWeekdaysSheet(AppColors c) {
-    _dismissKeyboard();
-    final picked = {..._periodWeekdays};
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      backgroundColor: c.surfaceContainerLow,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: StatefulBuilder(
-          builder: (ctx, setS) {
-            final names = [
-              for (final d in _weekdayNames)
-                if (picked.contains(d.$1)) d.$2,
-            ];
-            return SafeArea(
+      builder: (ctx) => GlassSheet(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: StatefulBuilder(
+            builder: (ctx, setS) => SafeArea(
               top: false,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -1262,7 +1118,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'روزهای خاص هفته',
+                                'دوره تکرار',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
@@ -1271,7 +1127,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'یک یا چند روز را انتخاب کن',
+                                'این کار چند وقت یکبار تکرار شود؟',
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: c.textMuted,
@@ -1280,148 +1136,121 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                             ],
                           ),
                         ),
-                        _sheetCloseButton(c, () => Navigator.pop(ctx)),
+                        InkWell(
+                          onTap: () => Navigator.pop(ctx),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: dashGlassDecoration(
+                              context,
+                              radius: 12,
+                            ),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 20,
+                              color: c.textStrong,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: c.borderSoft),
+                    for (final e in _periodOptions.entries) ...[
+                      _periodCard(
+                        c,
+                        label: e.value.$1,
+                        icon: e.value.$2,
+                        selected: e.key == picked,
+                        // روزهای خاص / هر چند روز تنظیمِ بیشتری دارند → فلش
+                        hasMore: e.key == 'weekdays' || e.key == 'interval',
+                        // «روزهای خاص هفته» → باتم‌شیتِ انتخابِ روزها
+                        // «روزهای خاص هفته» / «هر چند روز» → باتم‌شیتِ خودشان
+                        onTap: e.key == 'weekdays'
+                            ? () {
+                                Navigator.pop(ctx);
+                                _showWeekdaysSheet(c);
+                              }
+                            : e.key == 'interval'
+                            ? () {
+                                Navigator.pop(ctx);
+                                _showIntervalSheet(c);
+                              }
+                            : () => setS(() => picked = e.key),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (var row = 0; row < 2; row++) ...[
-                            if (row > 0) const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                for (var col = 0; col < 3; col++) ...[
-                                  if (col > 0) const SizedBox(width: 10),
-                                  Expanded(
-                                    child: _weekdayTile(
-                                      c,
-                                      _weekdayNames[row * 3 + col].$2,
-                                      picked.contains(
-                                        _weekdayNames[row * 3 + col].$1,
-                                      ),
-                                      () => setS(() {
-                                        final d =
-                                            _weekdayNames[row * 3 + col].$1;
-                                        if (!picked.remove(d)) picked.add(d);
-                                      }),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ],
-                          const SizedBox(height: 14),
-                          Text(
-                            names.isEmpty
-                                ? 'هنوز روزی انتخاب نشده'
-                                : 'روزهای انتخاب‌شده: ${names.join('، ')}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: c.primary,
-                            ),
+                      const SizedBox(height: 10),
+                    ],
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 52,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF8E57FE), Color(0xFF7C4DFF)],
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'اگر یکی از روزهای انتخاب‌شده تعطیل رسمی باشد، آن روز دوره ندارد.',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: c.textMuted,
-                              height: 1.6,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _sheetPrimaryButton(
-                      c,
-                      picked.isEmpty
-                          ? 'حداقل یک روز را انتخاب کن'
-                          : '${toPersianDigits('${picked.length}')} روز انتخاب شد',
-                      picked.isEmpty
-                          ? null
-                          : () {
-                              setState(() {
-                                _periodType = 'weekdays';
-                                _periodWeekdays
-                                  ..clear()
-                                  ..addAll(picked);
-                              });
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              setState(() => _periodType = picked);
                               Navigator.pop(ctx);
                             },
+                            child: const Center(
+                              child: Text(
+                                'اعمال انتخاب',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
   }
 
-  // هم‌خوان با PE_INTERVAL_MIN / PE_INTERVAL_MAX سرور (period-engine.php)
-  static const _intervalMin = 2;
-  static const _intervalMax = 365;
+  static const _weekdayNames = [
+    (6, 'شنبه'),
+    (0, 'یکشنبه'),
+    (1, 'دوشنبه'),
+    (2, 'سه‌شنبه'),
+    (3, 'چهارشنبه'),
+    (4, 'پنجشنبه'),
+  ];
 
-  /// 🔧 طبق درخواست: باتم‌شیتِ «هر چند روز» مطابقِ طرح (بدونِ «نوع تکرار»)
-  void _showIntervalSheet(AppColors c) {
+  /// 🔧 طبق درخواست: باتم‌شیتِ «روزهای خاص هفته» مطابقِ طرح (بدونِ بخشِ
+  /// «نوع تکرار»)؛ با دکمه‌ی پایین روزها ثبت و نوعِ دوره «روزهای خاص» می‌شود
+  void _showWeekdaysSheet(AppColors c) {
     _dismissKeyboard();
-    var n = int.tryParse(toEnglishDigits(_intervalController.text.trim())) ?? 3;
-    n = n.clamp(_intervalMin, _intervalMax);
-    final field = TextEditingController(text: toPersianDigits('$n'));
+    final picked = {..._periodWeekdays};
     showModalBottomSheet(
+      backgroundColor: Colors.transparent,
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      backgroundColor: c.surfaceContainerLow,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: StatefulBuilder(
-          builder: (ctx, setS) {
-            void setN(int v) => setS(() {
-              n = v.clamp(_intervalMin, _intervalMax);
-              field.text = toPersianDigits('$n');
-            });
-            final typed = int.tryParse(toEnglishDigits(field.text.trim()));
-            final valid =
-                typed != null && typed >= _intervalMin && typed <= _intervalMax;
-            Widget stepBtn(IconData icon, VoidCallback? onTap) => Material(
-              color: c.primary.withValues(alpha: onTap == null ? 0.08 : 0.2),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: c.primary.withValues(alpha: 0.35)),
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: onTap,
-                child: SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: Icon(
-                    icon,
-                    color: onTap == null ? c.textMuted : c.textStrong,
-                  ),
-                ),
-              ),
-            );
-            return Padding(
-              // کیبورد رویِ فیلد نیفتد
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(ctx).bottom,
-              ),
-              child: SafeArea(
+
+      builder: (ctx) => GlassSheet(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: StatefulBuilder(
+            builder: (ctx, setS) {
+              final names = [
+                for (final d in _weekdayNames)
+                  if (picked.contains(d.$1)) d.$2,
+              ];
+              return SafeArea(
                 top: false,
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -1448,7 +1277,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'هر چند روز',
+                                  'روزهای خاص هفته',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
@@ -1457,7 +1286,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'تعداد روز بین دو تکرار را تنظیم کنید.',
+                                  'یک یا چند روز را انتخاب کن',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     color: c.textMuted,
@@ -1472,98 +1301,52 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                       const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: c.surface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: c.borderSoft),
-                        ),
+                        decoration: dashGlassDecoration(context, radius: 16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Row(
-                              children: [
-                                stepBtn(
-                                  Icons.remove_rounded,
-                                  n > _intervalMin ? () => setN(n - 1) : null,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: SizedBox(
-                                    height: 52,
-                                    child: TextField(
-                                      controller: field,
-                                      cursorWidth: 3,
-                                      keyboardType: TextInputType.number,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: c.textStrong,
-                                      ),
-                                      onChanged: (v) => setS(() {
-                                        final t = int.tryParse(
-                                          toEnglishDigits(v.trim()),
-                                        );
-                                        if (t != null) n = t;
-                                      }),
-                                      decoration: InputDecoration(
-                                        filled: true,
-                                        fillColor: c.surfaceContainerLow,
-                                        contentPadding: EdgeInsets.zero,
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: c.borderSoft,
-                                          ),
+                            for (var row = 0; row < 2; row++) ...[
+                              if (row > 0) const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  for (var col = 0; col < 3; col++) ...[
+                                    if (col > 0) const SizedBox(width: 10),
+                                    Expanded(
+                                      child: _weekdayTile(
+                                        c,
+                                        _weekdayNames[row * 3 + col].$2,
+                                        picked.contains(
+                                          _weekdayNames[row * 3 + col].$1,
                                         ),
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: c.borderSoft,
-                                          ),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: c.primary,
-                                          ),
-                                        ),
+                                        () => setS(() {
+                                          final d =
+                                              _weekdayNames[row * 3 + col].$1;
+                                          if (!picked.remove(d)) picked.add(d);
+                                        }),
                                       ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                stepBtn(
-                                  Icons.add_rounded,
-                                  n < _intervalMax ? () => setN(n + 1) : null,
-                                ),
-                              ],
-                            ),
+                                  ],
+                                ],
+                              ),
+                            ],
                             const SizedBox(height: 14),
                             Text(
-                              valid
-                                  ? toPersianDigits('هر $typed روز یکبار')
-                                  : toPersianDigits(
-                                      'عددی بین $_intervalMin تا $_intervalMax وارد کنید',
-                                    ),
+                              names.isEmpty
+                                  ? 'هنوز روزی انتخاب نشده'
+                                  : 'روزهای انتخاب‌شده: ${names.join('، ')}',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: valid ? c.primary : c.danger,
+                                color: c.primary,
                               ),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'تکرار از تاریخ شروع محاسبه می‌شود.',
+                              'اگر یکی از روزهای انتخاب‌شده تعطیل رسمی باشد، آن روز دوره ندارد.',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: c.textMuted,
+                                height: 1.6,
                               ),
                             ),
                           ],
@@ -1572,25 +1355,252 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                       const SizedBox(height: 14),
                       _sheetPrimaryButton(
                         c,
-                        'تأیید فاصله',
-                        valid
-                            ? () {
+                        picked.isEmpty
+                            ? 'حداقل یک روز را انتخاب کن'
+                            : '${toPersianDigits('${picked.length}')} روز انتخاب شد',
+                        picked.isEmpty
+                            ? null
+                            : () {
                                 setState(() {
-                                  _periodType = 'interval';
-                                  _intervalController.text = toPersianDigits(
-                                    '$typed',
-                                  );
+                                  _periodType = 'weekdays';
+                                  _periodWeekdays
+                                    ..clear()
+                                    ..addAll(picked);
                                 });
                                 Navigator.pop(ctx);
-                              }
-                            : null,
+                              },
                       ),
                     ],
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  // هم‌خوان با PE_INTERVAL_MIN / PE_INTERVAL_MAX سرور (period-engine.php)
+  static const _intervalMin = 2;
+  static const _intervalMax = 365;
+
+  /// 🔧 طبق درخواست: باتم‌شیتِ «هر چند روز» مطابقِ طرح (بدونِ «نوع تکرار»)
+  void _showIntervalSheet(AppColors c) {
+    _dismissKeyboard();
+    var n = int.tryParse(toEnglishDigits(_intervalController.text.trim())) ?? 3;
+    n = n.clamp(_intervalMin, _intervalMax);
+    final field = TextEditingController(text: toPersianDigits('$n'));
+    showModalBottomSheet(
+      backgroundColor: Colors.transparent,
+      context: context,
+      isScrollControlled: true,
+
+      builder: (ctx) => GlassSheet(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: StatefulBuilder(
+            builder: (ctx, setS) {
+              void setN(int v) => setS(() {
+                n = v.clamp(_intervalMin, _intervalMax);
+                field.text = toPersianDigits('$n');
+              });
+              final typed = int.tryParse(toEnglishDigits(field.text.trim()));
+              final valid =
+                  typed != null &&
+                  typed >= _intervalMin &&
+                  typed <= _intervalMax;
+              Widget stepBtn(IconData icon, VoidCallback? onTap) => Material(
+                color: c.primary.withValues(alpha: onTap == null ? 0.08 : 0.2),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: c.primary.withValues(alpha: 0.35)),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: onTap,
+                  child: SizedBox(
+                    width: 52,
+                    height: 52,
+                    child: Icon(
+                      icon,
+                      color: onTap == null ? c.textMuted : c.textStrong,
+                    ),
+                  ),
+                ),
+              );
+              return Padding(
+                // کیبورد رویِ فیلد نیفتد
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: c.borderSoft,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'هر چند روز',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: c.textStrong,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'تعداد روز بین دو تکرار را تنظیم کنید.',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: c.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            _sheetCloseButton(c, () => Navigator.pop(ctx)),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: dashGlassDecoration(context, radius: 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  stepBtn(
+                                    Icons.remove_rounded,
+                                    n > _intervalMin ? () => setN(n - 1) : null,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: SizedBox(
+                                      height: 52,
+                                      child: TextField(
+                                        controller: field,
+                                        cursorWidth: 3,
+                                        keyboardType: TextInputType.number,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                          color: c.textStrong,
+                                        ),
+                                        onChanged: (v) => setS(() {
+                                          final t = int.tryParse(
+                                            toEnglishDigits(v.trim()),
+                                          );
+                                          if (t != null) n = t;
+                                        }),
+                                        decoration: InputDecoration(
+                                          filled: true,
+                                          fillColor: glassFieldFill(context),
+                                          contentPadding: EdgeInsets.zero,
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                            borderSide: BorderSide(
+                                              color: c.borderSoft,
+                                            ),
+                                          ),
+                                          enabledBorder: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                            borderSide: BorderSide(
+                                              color: c.borderSoft,
+                                            ),
+                                          ),
+                                          focusedBorder: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                            borderSide: BorderSide(
+                                              color: c.primary,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  stepBtn(
+                                    Icons.add_rounded,
+                                    n < _intervalMax ? () => setN(n + 1) : null,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                valid
+                                    ? toPersianDigits('هر $typed روز یکبار')
+                                    : toPersianDigits(
+                                        'عددی بین $_intervalMin تا $_intervalMax وارد کنید',
+                                      ),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: valid ? c.primary : c.danger,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'تکرار از تاریخ شروع محاسبه می‌شود.',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: c.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        _sheetPrimaryButton(
+                          c,
+                          'تأیید فاصله',
+                          valid
+                              ? () {
+                                  setState(() {
+                                    _periodType = 'interval';
+                                    _intervalController.text = toPersianDigits(
+                                      '$typed',
+                                    );
+                                  });
+                                  Navigator.pop(ctx);
+                                }
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1602,7 +1612,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     bool selected,
     VoidCallback onTap,
   ) => Material(
-    color: selected ? c.primary : c.surfaceContainerLow,
+    color: selected ? c.primary : glassFieldFill(context),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
       side: BorderSide(color: selected ? c.primary : c.borderSoft),
@@ -1647,11 +1657,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     child: Container(
       width: 40,
       height: 40,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.borderSoft),
-      ),
+      decoration: dashGlassDecoration(context, radius: 12),
       child: Icon(Icons.close_rounded, size: 20, color: c.textStrong),
     ),
   );
@@ -1698,7 +1704,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     required bool hasMore,
     required VoidCallback onTap,
   }) => Material(
-    color: selected ? c.primary.withValues(alpha: 0.14) : c.surface,
+    color: selected
+        ? c.primary.withValues(alpha: 0.14)
+        : glassFieldFill(context),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
       side: BorderSide(
@@ -1759,7 +1767,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       // 🔧 طبق درخواست: به‌جایِ لیستِ کشویی، مثلِ بقیه‌ی انتخاب‌گرهایِ همین
       // صفحه (گروه، مسئول) — لمسِ کادر باتم‌شیتِ «نوع دوره» را باز می‌کند
       Material(
-        color: c.surface,
+        color: glassFieldFill(context),
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -1768,7 +1776,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.borderSoft),
+              border: Border.all(color: glassFieldBorder(context)),
             ),
             child: Row(
               children: [
@@ -1847,7 +1855,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? c.primary : c.surface,
+          color: selected ? c.primary : glassFieldFill(context),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: selected ? c.primary : c.borderSoft),
         ),
@@ -1925,112 +1933,112 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   void _showGroupSheet(AppColors c) {
     _dismissKeyboard();
     showModalBottomSheet(
+      backgroundColor: Colors.transparent,
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      backgroundColor: c.surfaceContainerLow,
-      builder: (_) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 12),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: c.borderSoft,
-              borderRadius: BorderRadius.circular(2),
+
+      builder: (_) => GlassSheet(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: c.borderSoft,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'انتخاب گروه',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-              color: c.textStrong,
+            const SizedBox(height: 16),
+            Text(
+              'انتخاب گروه',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: c.textStrong,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                ListTile(
-                  leading: Icon(Icons.block, color: c.textMuted, size: 20),
-                  title: Text(
-                    'بدون گروه',
-                    style: TextStyle(color: c.textStrong),
-                  ),
-                  onTap: () {
-                    setState(() {
-                      _selectedGroupId = null;
-                      _groupLabel = 'بدون گروه';
-                    });
-                    AppNav.back();
-                  },
-                ),
-                ..._groups.map((g) {
-                  final color = _parseGroupColor(c, g['color']);
-                  return ListTile(
-                    leading: Container(
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.block, color: c.textMuted, size: 20),
                     title: Text(
-                      g['name'] ?? '',
+                      'بدون گروه',
                       style: TextStyle(color: c.textStrong),
                     ),
                     onTap: () {
                       setState(() {
-                        _selectedGroupId = g['id'];
-                        _groupLabel = g['name'] ?? '';
+                        _selectedGroupId = null;
+                        _groupLabel = 'بدون گروه';
                       });
                       AppNav.back();
                     },
-                  );
-                }),
-                // 🔧 این میانبر دقیقاً همان شیتِ مدیریتیِ کاملِ گروه‌هاست
-                // (مثلِ منوی کناری) — پس همان دو محورِ نقش+پلن را دارد:
-                // اگر نقش اجازه ندهد، میانبر کاملاً مخفی می‌شود؛ اگر پلن
-                // قفل کند، کم‌رنگ+قفل‌دار می‌ماند
-                if (hasOrgPermission(
-                  _myRole,
-                  OrgPermission.manageTaskGroups,
-                )) ...[
-                  Divider(height: 12, color: c.borderSoft),
-                  PlanGate(
-                    feature: PlanFeature.managementGroups,
-                    label: 'مدیریت گروه‌ها',
-                    child: ListTile(
-                      leading: Icon(
-                        Icons.settings_outlined,
-                        color: c.primary,
-                        size: 20,
+                  ),
+                  ..._groups.map((g) {
+                    final color = _parseGroupColor(c, g['color']);
+                    return ListTile(
+                      leading: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                       title: Text(
-                        'مدیریت گروه‌ها',
-                        style: TextStyle(color: c.primary),
+                        g['name'] ?? '',
+                        style: TextStyle(color: c.textStrong),
                       ),
                       onTap: () {
+                        setState(() {
+                          _selectedGroupId = g['id'];
+                          _groupLabel = g['name'] ?? '';
+                        });
                         AppNav.back();
-                        showTaskGroupManagementSheet(
-                          context,
-                          onChanged: _loadGroups,
-                        );
                       },
+                    );
+                  }),
+                  // 🔧 این میانبر دقیقاً همان شیتِ مدیریتیِ کاملِ گروه‌هاست
+                  // (مثلِ منوی کناری) — پس همان دو محورِ نقش+پلن را دارد:
+                  // اگر نقش اجازه ندهد، میانبر کاملاً مخفی می‌شود؛ اگر پلن
+                  // قفل کند، کم‌رنگ+قفل‌دار می‌ماند
+                  if (hasOrgPermission(
+                    _myRole,
+                    OrgPermission.manageTaskGroups,
+                  )) ...[
+                    Divider(height: 12, color: glassDivider(context)),
+                    PlanGate(
+                      feature: PlanFeature.managementGroups,
+                      label: 'مدیریت گروه‌ها',
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.settings_outlined,
+                          color: c.primary,
+                          size: 20,
+                        ),
+                        title: Text(
+                          'مدیریت گروه‌ها',
+                          style: TextStyle(color: c.primary),
+                        ),
+                        onTap: () {
+                          AppNav.back();
+                          showTaskGroupManagementSheet(
+                            context,
+                            onChanged: _loadGroups,
+                          );
+                        },
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-        ],
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
@@ -2067,17 +2075,17 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   void _showAssigneeSheet(AppColors c) {
     _dismissKeyboard();
     showModalBottomSheet(
+      backgroundColor: Colors.transparent,
       context: context,
       isScrollControlled: true,
-      backgroundColor: c.surfaceContainerLow,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _AssigneeSelectSheet(
-        users: _users,
-        sections: _sections,
-        isSupervisor: _isSupervisor,
-        onSelected: _selectAssignee,
+
+      builder: (_) => GlassSheet(
+        child: _AssigneeSelectSheet(
+          users: _users,
+          sections: _sections,
+          isSupervisor: _isSupervisor,
+          onSelected: _selectAssignee,
+        ),
       ),
     );
   }
@@ -2139,7 +2147,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: c.surfaceContainerLow,
+            color: glassFieldFill(context),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
@@ -2235,7 +2243,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: c.surfaceContainerLow,
+            color: glassFieldFill(context),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
@@ -2399,11 +2407,11 @@ class _AssigneeSelectSheetState extends State<_AssigneeSelectSheet> {
                       )
                     : null,
                 filled: true,
-                fillColor: c.surface,
+                fillColor: glassFieldFill(context),
                 contentPadding: const EdgeInsets.symmetric(vertical: 4),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: c.borderSoft),
+                  borderSide: BorderSide(color: glassFieldBorder(context)),
                 ),
               ),
             ),
@@ -2506,7 +2514,7 @@ class _AssigneeSelectSheetState extends State<_AssigneeSelectSheet> {
   Widget _header(AppColors c, String text) => Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-    color: c.surfaceContainerLow,
+    color: glassFieldFill(context),
     child: Text(
       text,
       style: TextStyle(
