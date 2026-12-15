@@ -7,6 +7,7 @@ import '../../core/widgets/app_snack.dart';
 import 'chat_api.dart';
 import 'chat_conversation_page.dart';
 import 'chat_widgets.dart';
+import '../../core/widgets/glass.dart';
 
 /// گامِ دومِ ساختِ گروه (بعد از انتخابِ اعضا): نام و عکسِ گروه (اختیاری).
 /// api/chat/create-group.php، بعد اگر عکس انتخاب شده upload-group-avatar.php.
@@ -87,85 +88,97 @@ class _GroupCreatePageState extends State<GroupCreatePage> {
     final c = AppColors.of(context);
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          title: const Text('گروه جدید'),
-        ),
-        floatingActionButton: FloatingActionButton(
-          backgroundColor: c.primary,
-          foregroundColor: Colors.white,
-          onPressed: _saving ? null : _create,
-          child: _saving
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              title: const Text('گروه جدید'),
+            ),
+            floatingActionButton: FloatingActionButton(
+              backgroundColor: c.primary,
+              foregroundColor: Colors.white,
+              onPressed: _saving ? null : _create,
+              child: _saving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.check_rounded),
+            ),
+            body: BackdropGroup(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: _pickPhoto,
+                        child: CircleAvatar(
+                          radius: 34,
+                          backgroundColor: c.primary,
+                          backgroundImage: _photo != null
+                              ? MemoryImage(_photo!.bytes)
+                              : null,
+                          child: _photo == null
+                              ? const Icon(
+                                  Icons.add_a_photo_rounded,
+                                  color: Colors.white,
+                                )
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: TextField(
+                          cursorWidth: 3,
+                          controller: _title,
+                          autofocus: true,
+                          maxLength: 100,
+                          decoration: const InputDecoration(
+                            hintText: 'نام گروه',
+                            counterText: '',
+                          ),
+                          onSubmitted: (_) => _create(),
+                        ),
+                      ),
+                    ],
                   ),
-                )
-              : const Icon(Icons.check_rounded),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              children: [
-                GestureDetector(
-                  onTap: _pickPhoto,
-                  child: CircleAvatar(
-                    radius: 34,
-                    backgroundColor: c.primary,
-                    backgroundImage: _photo != null
-                        ? MemoryImage(_photo!.bytes)
-                        : null,
-                    child: _photo == null
-                        ? const Icon(
-                            Icons.add_a_photo_rounded,
-                            color: Colors.white,
-                          )
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: TextField(
-                    cursorWidth: 3,
-                    controller: _title,
-                    autofocus: true,
-                    maxLength: 100,
-                    decoration: const InputDecoration(
-                      hintText: 'نام گروه',
-                      counterText: '',
+                  const SizedBox(height: 22),
+                  Text(
+                    toPersianDigits('${widget.members.length} عضو'),
+                    style: TextStyle(
+                      color: c.primary,
+                      fontWeight: FontWeight.bold,
                     ),
-                    onSubmitted: (_) => _create(),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            Text(
-              toPersianDigits('${widget.members.length} عضو'),
-              style: TextStyle(color: c.primary, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
-            ...widget.members.map(
-              (u) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: ChatAvatar(
-                  name: (u['full_name'] ?? '').toString(),
-                  imageUrl: u['avatar_url']?.toString(),
-                  colorSeed: u['id'],
-                  size: 42,
-                ),
-                title: Text((u['full_name'] ?? '').toString()),
+                  const SizedBox(height: 6),
+                  ...widget.members.map(
+                    (u) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: ChatAvatar(
+                        name: (u['full_name'] ?? '').toString(),
+                        imageUrl: u['avatar_url']?.toString(),
+                        colorSeed: u['id'],
+                        size: 42,
+                      ),
+                      title: Text((u['full_name'] ?? '').toString()),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

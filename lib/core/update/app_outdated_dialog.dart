@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
+import '../widgets/glass.dart';
 
 /// 🔧 وقتی سرور نسخه‌ی اپ را قدیمی اعلام کند (کدِ APP_OUTDATED — سرور:
 /// api/app-outdated.php)، به‌جای اعلانِ کوتاه این پنجره باز می‌شود: بسته
@@ -30,77 +31,75 @@ class AppOutdatedDialog {
         child: Builder(
           builder: (ctx) {
             final c = AppColors.of(ctx);
-            return Dialog(
-              backgroundColor: c.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: c.primary.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.system_update_rounded,
-                        color: c.primary,
-                        size: 30,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'نسخهٔ جدید را نصب کنید',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: c.textStrong,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      text,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.7,
-                        color: c.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 44,
-                      child: ElevatedButton.icon(
-                        onPressed: () => launchUrl(
-                          Uri.parse(link),
-                          mode: LaunchMode.externalApplication,
+            return GlassDialog(
+              child: Dialog(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: c.primary.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
                         ),
-                        icon: const Icon(Icons.download_rounded, size: 20),
-                        label: const Text(
-                          'دانلود نسخهٔ جدید',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                        child: Icon(
+                          Icons.system_update_rounded,
+                          color: c.primary,
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'نسخهٔ جدید را نصب کنید',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: c.textStrong,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.7,
+                          color: c.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 44,
+                        child: ElevatedButton.icon(
+                          onPressed: () => launchUrl(
+                            Uri.parse(link),
+                            mode: LaunchMode.externalApplication,
                           ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: c.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.button,
+                          icon: const Icon(Icons.download_rounded, size: 20),
+                          label: const Text(
+                            'دانلود نسخهٔ جدید',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: c.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.button,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );

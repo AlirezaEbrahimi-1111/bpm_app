@@ -5,6 +5,7 @@ import '../../core/utils/persian_number.dart';
 import '../../core/utils/task_search.dart';
 import 'chat_api.dart';
 import 'chat_widgets.dart';
+import '../../core/widgets/glass.dart';
 
 /// «هدایت به…» — انتخابِ یک یا چند گفتگو (api/chat/forward-message.php برای هر کدام).
 /// خروجی: `List<Map>` گفتگوهای انتخاب‌شده، یا null.
@@ -58,120 +59,146 @@ class _ForwardPickerPageState extends State<ForwardPickerPage> {
           );
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          title: Text(
-            _selected.isEmpty
-                ? widget.title
-                : toPersianDigits('${_selected.length} گفتگو انتخاب شده'),
-          ),
-          bottom: widget.preview == null || widget.preview!.isEmpty
-              ? null
-              : PreferredSize(
-                  preferredSize: const Size.fromHeight(26),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        widget.preview!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: c.textMuted),
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              title: Text(
+                _selected.isEmpty
+                    ? widget.title
+                    : toPersianDigits('${_selected.length} گفتگو انتخاب شده'),
+              ),
+              bottom: widget.preview == null || widget.preview!.isEmpty
+                  ? null
+                  : PreferredSize(
+                      preferredSize: const Size.fromHeight(26),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            widget.preview!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: c.textMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+            floatingActionButton: _selected.isEmpty
+                ? null
+                : FloatingActionButton(
+                    shape: const CircleBorder(),
+                    backgroundColor: c.primary,
+                    foregroundColor: Colors.white,
+                    onPressed: () =>
+                        Navigator.pop(context, _selected.values.toList()),
+                    child: const Icon(
+                      Icons.send_rounded,
+                      textDirection: TextDirection.rtl,
+                    ),
+                  ),
+            body: BackdropGroup(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: TextField(
+                      cursorWidth: 3,
+                      onChanged: (v) => setState(() => _q = v),
+                      decoration: InputDecoration(
+                        hintText: 'جستجو',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        isDense: true,
+                        filled: true,
+                        fillColor: glassFieldFill(context),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide(
+                            color: glassFieldBorder(context),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide(
+                            color: glassFieldBorder(context),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-        ),
-        floatingActionButton: _selected.isEmpty
-            ? null
-            : FloatingActionButton(
-                shape: const CircleBorder(),
-                backgroundColor: c.primary,
-                foregroundColor: Colors.white,
-                onPressed: () =>
-                    Navigator.pop(context, _selected.values.toList()),
-                child: const Icon(
-                  Icons.send_rounded,
-                  textDirection: TextDirection.rtl,
-                ),
-              ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: TextField(
-                cursorWidth: 3,
-                onChanged: (v) => setState(() => _q = v),
-                decoration: InputDecoration(
-                  hintText: 'جستجو',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  isDense: true,
-                  filled: true,
-                  fillColor: c.surface,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 90),
-                      itemCount: items.length,
-                      itemBuilder: (_, i) {
-                        final x = items[i];
-                        final id = (x['conversation_id'] as num).toInt();
-                        final sel = _selected.containsKey(id);
-                        final isGroup = x['type'] != 'direct';
-                        return ListTile(
-                          onTap: () => setState(
-                            () =>
-                                sel ? _selected.remove(id) : _selected[id] = x,
-                          ),
-                          leading: ChatAvatar(
-                            name: (x['title'] ?? '').toString(),
-                            imageUrl: x['avatar_url']?.toString(),
-                            colorSeed: x['other_user_id'] ?? id,
-                            isGroup: isGroup,
-                            size: 46,
-                          ),
-                          title: Text(
-                            (x['title'] ?? '').toString(),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: c.textStrong,
+                  Expanded(
+                    child: GlassBox(
+                      margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                      radius: 22,
+                      child: _loading
+                          ? const Center(child: CircularProgressIndicator())
+                          : ListView.builder(
+                              padding: const EdgeInsets.only(bottom: 90),
+                              itemCount: items.length,
+                              itemBuilder: (_, i) {
+                                final x = items[i];
+                                final id = (x['conversation_id'] as num)
+                                    .toInt();
+                                final sel = _selected.containsKey(id);
+                                final isGroup = x['type'] != 'direct';
+                                return ListTile(
+                                  onTap: () => setState(
+                                    () => sel
+                                        ? _selected.remove(id)
+                                        : _selected[id] = x,
+                                  ),
+                                  leading: ChatAvatar(
+                                    name: (x['title'] ?? '').toString(),
+                                    imageUrl: x['avatar_url']?.toString(),
+                                    colorSeed: x['other_user_id'] ?? id,
+                                    isGroup: isGroup,
+                                    size: 46,
+                                  ),
+                                  title: Text(
+                                    (x['title'] ?? '').toString(),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: c.textStrong,
+                                    ),
+                                  ),
+                                  subtitle: isGroup
+                                      ? Text(
+                                          toPersianDigits(
+                                            '${x['member_count'] ?? ''} عضو',
+                                          ),
+                                          style: TextStyle(
+                                            color: c.textMuted,
+                                            fontSize: 12.5,
+                                          ),
+                                        )
+                                      : null,
+                                  trailing: Icon(
+                                    sel
+                                        ? Icons.check_circle_rounded
+                                        : Icons.radio_button_unchecked_rounded,
+                                    color: sel ? c.primary : c.textMuted,
+                                  ),
+                                );
+                              },
                             ),
-                          ),
-                          subtitle: isGroup
-                              ? Text(
-                                  toPersianDigits(
-                                    '${x['member_count'] ?? ''} عضو',
-                                  ),
-                                  style: TextStyle(
-                                    color: c.textMuted,
-                                    fontSize: 12.5,
-                                  ),
-                                )
-                              : null,
-                          trailing: Icon(
-                            sel
-                                ? Icons.check_circle_rounded
-                                : Icons.radio_button_unchecked_rounded,
-                            color: sel ? c.primary : c.textMuted,
-                          ),
-                        );
-                      },
                     ),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -119,22 +119,24 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: const Text('حذف عکس پروفایل'),
-          content: const Text(
-            'عکس پروفایل شما حذف می‌شود و به‌جای آن حرف اول نامتان نمایش داده می‌شود. ادامه می‌دهید؟',
+        child: GlassDialog(
+          child: AlertDialog(
+            title: const Text('حذف عکس پروفایل'),
+            content: const Text(
+              'عکس پروفایل شما حذف می‌شود و به‌جای آن حرف اول نامتان نمایش داده می‌شود. ادامه می‌دهید؟',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('انصراف'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: const Text('بله، حذف شود'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('انصراف'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('بله، حذف شود'),
-            ),
-          ],
         ),
       ),
     );

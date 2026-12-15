@@ -268,7 +268,7 @@ class GlassBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = glassIsDark(context);
-    final c = Theme.of(context).colorScheme;
+    final c = AppColors.of(context);
     final edge = BorderSide(
       color: dark
           ? Colors.white.withValues(alpha: 0.10)
@@ -289,6 +289,99 @@ class GlassBar extends StatelessWidget {
           ),
           child: child,
         ),
+      ),
+    );
+  }
+}
+
+/// رنگِ پنلِ شیشه‌ای (کمی مات‌تر از کارت‌ها تا متنِ منو/مودال خوانا بماند)
+Color glassPanelColor(BuildContext context, {double alpha = 0.80}) =>
+    glassIsDark(context)
+    ? AppColors.of(context).surfaceContainerLow.withValues(alpha: alpha)
+    : const Color(0xFFFBF9FF).withValues(alpha: alpha);
+
+/// لبه‌ی روشنِ پنل‌های شیشه‌ای
+BorderSide glassEdge(BuildContext context) => BorderSide(
+  color: Colors.white.withValues(alpha: glassIsDark(context) ? 0.16 : 0.9),
+);
+
+/// شکلِ منوهای کشوییِ شیشه‌ای (showMenu / PopupMenuButton) — این منوها
+/// BackdropFilter نمی‌پذیرند، پس رنگِ نیمه‌شفاف + لبه‌ی روشن
+ShapeBorder glassMenuShape(BuildContext context, {double radius = 14}) =>
+    RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: glassEdge(context),
+    );
+
+/// رنگِ منوهای کشوییِ شیشه‌ای
+Color glassMenuColor(BuildContext context) =>
+    glassPanelColor(context, alpha: 0.90);
+
+/// پنلِ شناورِ شیشه‌ای با تاری (مثلِ منوی لمسِ طولانیِ پیام)
+class GlassPopup extends StatelessWidget {
+  const GlassPopup({super.key, required this.child, this.radius = 14});
+
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: r,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Material(
+            color: glassPanelColor(context),
+            shape: RoundedRectangleBorder(
+              borderRadius: r,
+              side: glassEdge(context),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// مودالِ شیشه‌ای: پشتِ مودال تار می‌شود و خودِ کادر نیمه‌شفاف با لبه‌ی روشن —
+/// دورِ هر AlertDialog / Dialog بپیچید (رنگِ صریحِ backgroundColor را بردارید)
+class GlassDialog extends StatelessWidget {
+  const GlassDialog({super.key, required this.child, this.radius = 20});
+
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+      child: Theme(
+        data: t.copyWith(
+          dialogTheme: t.dialogTheme.copyWith(
+            backgroundColor: glassPanelColor(context, alpha: 0.86),
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radius),
+              side: glassEdge(context),
+            ),
+          ),
+        ),
+        child: child,
       ),
     );
   }

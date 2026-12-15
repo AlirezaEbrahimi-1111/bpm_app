@@ -104,39 +104,37 @@ void showTaskQuickActionsSheet(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: Dialog(
-          backgroundColor: c.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  (task['title'] ?? '').toString(),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                    color: c.textStrong,
+        child: GlassDialog(
+          child: Dialog(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    (task['title'] ?? '').toString(),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: c.textStrong,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'عملیاتی موجود نیست',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: c.textMuted, fontSize: 13),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('باشه'),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Text(
+                    'عملیاتی موجود نیست',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.textMuted, fontSize: 13),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('باشه'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -492,91 +490,89 @@ class _QuickActionsSheet extends StatelessWidget {
 
     Get.dialog(
       StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: c.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            'بررسی درخواست تمدید موعد',
-            style: TextStyle(fontSize: 16, color: c.textStrong),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                row(
-                  'درخواست‌دهنده',
-                  request['requester_name']?.toString() ?? '',
-                ),
-                row(
-                  'موعد فعلی',
-                  request['current_deadline_jalali']?.toString() ?? '',
-                ),
-                row(
-                  'موعد درخواستی',
-                  request['requested_new_deadline_jalali']?.toString() ?? '',
-                ),
-                row('دلیل', request['reason']?.toString() ?? ''),
-                const SizedBox(height: 10),
-                TextField(
-                  cursorWidth: 3,
-                  controller: reasonController,
-                  minLines: 1,
-                  maxLines: 3,
-                  keyboardType: TextInputType.multiline,
-                  style: TextStyle(color: c.textStrong),
-                  decoration: InputDecoration(
-                    hintText: 'دلیل رد (فقط برای رد الزامی است)...',
-                    hintStyle: TextStyle(color: c.textMuted, fontSize: 12.5),
-                    filled: true,
-                    fillColor: c.surfaceContainerLow,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+        builder: (ctx, setDialogState) => GlassDialog(
+          child: AlertDialog(
+            title: Text(
+              'بررسی درخواست تمدید موعد',
+              style: TextStyle(fontSize: 16, color: c.textStrong),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  row(
+                    'درخواست‌دهنده',
+                    request['requester_name']?.toString() ?? '',
+                  ),
+                  row(
+                    'موعد فعلی',
+                    request['current_deadline_jalali']?.toString() ?? '',
+                  ),
+                  row(
+                    'موعد درخواستی',
+                    request['requested_new_deadline_jalali']?.toString() ?? '',
+                  ),
+                  row('دلیل', request['reason']?.toString() ?? ''),
+                  const SizedBox(height: 10),
+                  TextField(
+                    cursorWidth: 3,
+                    controller: reasonController,
+                    minLines: 1,
+                    maxLines: 3,
+                    keyboardType: TextInputType.multiline,
+                    style: TextStyle(color: c.textStrong),
+                    decoration: InputDecoration(
+                      hintText: 'دلیل رد (فقط برای رد الزامی است)...',
+                      hintStyle: TextStyle(color: c.textMuted, fontSize: 12.5),
+                      filled: true,
+                      fillColor: c.surfaceContainerLow,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: busy ? null : () => AppNav.back(),
+                child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+              ),
+              // 🔧 طبق درخواست: جایِ «تأیید» و «رد» جابه‌جا شد
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        setDialogState(() => busy = true);
+                        await send(true);
+                        if (ctx.mounted) setDialogState(() => busy = false);
+                      },
+                child: busy
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: c.success,
+                        ),
+                      )
+                    : Text('تأیید', style: TextStyle(color: c.success)),
+              ),
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        setDialogState(() => busy = true);
+                        await send(false);
+                        if (ctx.mounted) setDialogState(() => busy = false);
+                      },
+                child: Text('رد', style: TextStyle(color: c.danger)),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: busy ? null : () => AppNav.back(),
-              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-            ),
-            // 🔧 طبق درخواست: جایِ «تأیید» و «رد» جابه‌جا شد
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      setDialogState(() => busy = true);
-                      await send(true);
-                      if (ctx.mounted) setDialogState(() => busy = false);
-                    },
-              child: busy
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: c.success,
-                      ),
-                    )
-                  : Text('تأیید', style: TextStyle(color: c.success)),
-            ),
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      setDialogState(() => busy = true);
-                      await send(false);
-                      if (ctx.mounted) setDialogState(() => busy = false);
-                    },
-              child: Text('رد', style: TextStyle(color: c.danger)),
-            ),
-          ],
         ),
       ),
     );
@@ -590,87 +586,85 @@ class _QuickActionsSheet extends StatelessWidget {
     var sending = false;
     Get.dialog(
       StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: c.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            'یادآوری به $assignee',
-            style: TextStyle(fontSize: 16, color: c.textStrong),
-          ),
-          content: TextField(
-            cursorWidth: 3,
-            controller: controller,
-            autofocus: true,
-            minLines: 2,
-            maxLines: 4,
-            keyboardType: TextInputType.multiline,
-            style: TextStyle(color: c.textStrong),
-            decoration: InputDecoration(
-              hintText: 'پیام یادآوری...',
-              hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-              filled: true,
-              fillColor: c.surfaceContainerLow,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+        builder: (ctx, setDialogState) => GlassDialog(
+          child: AlertDialog(
+            title: Text(
+              'یادآوری به $assignee',
+              style: TextStyle(fontSize: 16, color: c.textStrong),
+            ),
+            content: TextField(
+              cursorWidth: 3,
+              controller: controller,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 4,
+              keyboardType: TextInputType.multiline,
+              style: TextStyle(color: c.textStrong),
+              decoration: InputDecoration(
+                hintText: 'پیام یادآوری...',
+                hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+                filled: true,
+                fillColor: c.surfaceContainerLow,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => AppNav.back(),
-              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-            ),
-            TextButton(
-              onPressed: sending
-                  ? null
-                  : () async {
-                      final msg = controller.text.trim();
-                      if (msg.isEmpty) {
-                        AppSnack.error('خطا', 'متن یادآوری را بنویسید');
-                        return;
-                      }
-                      setDialogState(() => sending = true);
-                      try {
-                        final res = await ApiClient.dio.post(
-                          '/api/tasks/send-reminder.php',
-                          data: {'task_id': _taskId, 'message': msg},
-                        );
-                        final data = ApiClient.parseResponse(res.data);
-                        AppNav.back();
-                        if (data['success'] == true) {
-                          AppSnack.success(
-                            '✅ ارسال شد',
-                            'یادآوری با موفقیت ارسال شد',
+            actions: [
+              TextButton(
+                onPressed: () => AppNav.back(),
+                child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+              ),
+              TextButton(
+                onPressed: sending
+                    ? null
+                    : () async {
+                        final msg = controller.text.trim();
+                        if (msg.isEmpty) {
+                          AppSnack.error('خطا', 'متن یادآوری را بنویسید');
+                          return;
+                        }
+                        setDialogState(() => sending = true);
+                        try {
+                          final res = await ApiClient.dio.post(
+                            '/api/tasks/send-reminder.php',
+                            data: {'task_id': _taskId, 'message': msg},
                           );
-                        } else {
+                          final data = ApiClient.parseResponse(res.data);
+                          AppNav.back();
+                          if (data['success'] == true) {
+                            AppSnack.success(
+                              '✅ ارسال شد',
+                              'یادآوری با موفقیت ارسال شد',
+                            );
+                          } else {
+                            AppSnack.error(
+                              'خطا',
+                              data['message'] ?? 'خطا در ارسال یادآوری',
+                            );
+                          }
+                        } catch (e) {
+                          AppNav.back();
                           AppSnack.error(
                             'خطا',
-                            data['message'] ?? 'خطا در ارسال یادآوری',
+                            ApiClient.errorMessage(e, 'خطا در ارسال یادآوری'),
                           );
                         }
-                      } catch (e) {
-                        AppNav.back();
-                        AppSnack.error(
-                          'خطا',
-                          ApiClient.errorMessage(e, 'خطا در ارسال یادآوری'),
-                        );
-                      }
-                    },
-              child: sending
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: c.primary,
-                      ),
-                    )
-                  : Text('ارسال', style: TextStyle(color: c.primary)),
-            ),
-          ],
+                      },
+                child: sending
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: c.primary,
+                        ),
+                      )
+                    : Text('ارسال', style: TextStyle(color: c.primary)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -682,68 +676,66 @@ class _QuickActionsSheet extends StatelessWidget {
     var deleting = false;
     Get.dialog(
       StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: c.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            'حذف کار',
-            style: TextStyle(fontSize: 16, color: c.textStrong),
-          ),
-          content: Text(
-            'آیا از حذف این کار اطمینان دارید؟',
-            style: TextStyle(color: c.textMuted),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => AppNav.back(),
-              child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+        builder: (ctx, setDialogState) => GlassDialog(
+          child: AlertDialog(
+            title: Text(
+              'حذف کار',
+              style: TextStyle(fontSize: 16, color: c.textStrong),
             ),
-            TextButton(
-              onPressed: deleting
-                  ? null
-                  : () async {
-                      setDialogState(() => deleting = true);
-                      try {
-                        final res = await ApiClient.dio.post(
-                          '/api/tasks/delete.php',
-                          data: {'task_id': _taskId},
-                        );
-                        final data = ApiClient.parseResponse(res.data);
-                        AppNav.back();
-                        if (data['success'] == true) {
-                          onChanged();
-                          AppSnack.success(
-                            '✅ حذف شد',
-                            data['message'] ?? 'کار حذف شد',
+            content: Text(
+              'آیا از حذف این کار اطمینان دارید؟',
+              style: TextStyle(color: c.textMuted),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => AppNav.back(),
+                child: Text('انصراف', style: TextStyle(color: c.textMuted)),
+              ),
+              TextButton(
+                onPressed: deleting
+                    ? null
+                    : () async {
+                        setDialogState(() => deleting = true);
+                        try {
+                          final res = await ApiClient.dio.post(
+                            '/api/tasks/delete.php',
+                            data: {'task_id': _taskId},
                           );
-                        } else {
+                          final data = ApiClient.parseResponse(res.data);
+                          AppNav.back();
+                          if (data['success'] == true) {
+                            onChanged();
+                            AppSnack.success(
+                              '✅ حذف شد',
+                              data['message'] ?? 'کار حذف شد',
+                            );
+                          } else {
+                            AppSnack.error(
+                              'خطا',
+                              data['message'] ?? 'عملیات ناموفق بود',
+                            );
+                          }
+                        } catch (e) {
+                          AppNav.back();
                           AppSnack.error(
                             'خطا',
-                            data['message'] ?? 'عملیات ناموفق بود',
+                            ApiClient.errorMessage(e, 'خطا در حذف کار'),
                           );
                         }
-                      } catch (e) {
-                        AppNav.back();
-                        AppSnack.error(
-                          'خطا',
-                          ApiClient.errorMessage(e, 'خطا در حذف کار'),
-                        );
-                      }
-                    },
-              child: deleting
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: c.danger,
-                      ),
-                    )
-                  : Text('بله، حذف', style: TextStyle(color: c.danger)),
-            ),
-          ],
+                      },
+                child: deleting
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: c.danger,
+                        ),
+                      )
+                    : Text('بله، حذف', style: TextStyle(color: c.danger)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1279,9 +1271,9 @@ class _ExtendSheetState extends State<_ExtendSheet> {
                   vertical: 13,
                 ),
                 decoration: BoxDecoration(
-                  color: c.surface,
+                  color: glassFieldFill(context),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: c.borderSoft),
+                  border: Border.all(color: glassFieldBorder(context)),
                 ),
                 child: Row(
                   children: [

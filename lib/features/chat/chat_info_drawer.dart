@@ -16,6 +16,7 @@ import 'chat_conversation_page.dart';
 import 'chat_widgets.dart';
 import 'member_picker_page.dart';
 import '../../core/share/share_service.dart';
+import '../../core/widgets/glass.dart';
 
 /// 🔧 طبق درخواست: دراورِ اطلاعاتِ گفتگو — مثلِ تلگرام و عیناً طبقِ دو دراورِ
 /// وب (pages/chat.php): «#groupInfoDrawer» برایِ گروه و «#chatProfileDrawer»
@@ -377,85 +378,87 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
     final save = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: c.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: StatefulBuilder(
-          builder: (ctx, setS) => SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'اختیارات ${m['full_name']}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: c.textStrong,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  if (!_isOwner)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Text(
-                        'فقط سازنده‌ی گروه می‌تواند اختیارات اعضا را تغییر دهد.',
-                        style: TextStyle(fontSize: 13, color: c.textMuted),
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => GlassSheet(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: StatefulBuilder(
+            builder: (ctx, setS) => SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'اختیارات ${m['full_name']}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: c.textStrong,
                       ),
-                    )
-                  else ...[
-                    ...all.map(
-                      (k) => ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          ChatApi.groupPermissionLabels[k] ?? k,
-                          style: TextStyle(fontSize: 13.5, color: c.textStrong),
+                    ),
+                    const SizedBox(height: 6),
+                    if (!_isOwner)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Text(
+                          'فقط سازنده‌ی گروه می‌تواند اختیارات اعضا را تغییر دهد.',
+                          style: TextStyle(fontSize: 13, color: c.textMuted),
                         ),
-                        onTap: () => setS(
-                          () => granted.contains(k)
-                              ? granted.remove(k)
-                              : granted.add(k),
-                        ),
-                        // سوییچِ استانداردِ اپ (AppSwitch)
-                        trailing: AppSwitch(
-                          value: granted.contains(k),
-                          activeColor: c.primary,
-                          onChanged: (v) => setS(
-                            () => v ? granted.add(k) : granted.remove(k),
+                      )
+                    else ...[
+                      ...all.map(
+                        (k) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            ChatApi.groupPermissionLabels[k] ?? k,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: c.textStrong,
+                            ),
+                          ),
+                          onTap: () => setS(
+                            () => granted.contains(k)
+                                ? granted.remove(k)
+                                : granted.add(k),
+                          ),
+                          // سوییچِ استانداردِ اپ (AppSwitch)
+                          trailing: AppSwitch(
+                            value: granted.contains(k),
+                            activeColor: c.primary,
+                            onChanged: (v) => setS(
+                              () => v ? granted.add(k) : granted.remove(k),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const Divider(),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(
-                        'ارتقا به مدیر',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: c.textStrong,
+                      const Divider(),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(
+                          'ارتقا به مدیر',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: c.textStrong,
+                          ),
+                        ),
+                        value: admin,
+                        onChanged: (v) => setS(() => admin = v ?? false),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('ذخیره'),
                         ),
                       ),
-                      value: admin,
-                      onChanged: (v) => setS(() => admin = v ?? false),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('ذخیره'),
-                      ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -479,20 +482,22 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: Text(title, style: const TextStyle(fontSize: 16)),
-          content: Text(body, style: const TextStyle(fontSize: 13.5)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('انصراف'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: Text(yes),
-            ),
-          ],
+        child: GlassDialog(
+          child: AlertDialog(
+            title: Text(title, style: const TextStyle(fontSize: 16)),
+            content: Text(body, style: const TextStyle(fontSize: 13.5)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('انصراف'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: Text(yes),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -508,25 +513,33 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
     return Drawer(
       // 🔧 طبق درخواست: تمام‌صفحه (نه دراورِ باریک) — همچنان مثلِ تلگرام کشویی باز می‌شود
       width: w,
-      backgroundColor: c.bgPage,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Stack(
-          children: [
-            if (_squareCover)
-              _body(c, header: _hero(c))
-            else
-              Column(
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم — همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          BackdropGroup(
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Stack(
                 children: [
-                  _hero(c),
-                  if (_busy) const LinearProgressIndicator(minHeight: 2),
-                  Expanded(child: _body(c)),
+                  if (_squareCover)
+                    _body(c, header: _hero(c))
+                  else
+                    Column(
+                      children: [
+                        _hero(c),
+                        if (_busy) const LinearProgressIndicator(minHeight: 2),
+                        Expanded(child: _body(c)),
+                      ],
+                    ),
+                  if (_editing) Positioned.fill(child: _editView(c)),
                 ],
               ),
-            if (_editing) Positioned.fill(child: _editView(c)),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -564,6 +577,9 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
           ),
         // 🔧 طبق درخواست: سه‌نقطه سمتِ چپ (جابه‌جا با «برگشت»)
         PopupMenuButton<String>(
+          color: glassMenuColor(context),
+          surfaceTintColor: Colors.transparent,
+          shape: glassMenuShape(context),
           icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
           position: PopupMenuPosition.under,
           tooltip: 'گزینه‌های بیشتر',
@@ -909,7 +925,7 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
                 ltr: true,
                 copyHint: true,
               ),
-              Divider(height: 1, indent: 60, color: c.borderSoft),
+              Divider(height: 1, indent: 60, color: glassDivider(context)),
               _infoRow(
                 c,
                 Icons.account_tree_outlined,
@@ -1016,10 +1032,7 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
   }
 
   Widget _card(AppColors c, Widget child) => Container(
-    decoration: BoxDecoration(
-      color: c.surface,
-      borderRadius: BorderRadius.circular(16),
-    ),
+    decoration: dashGlassDecoration(context, radius: 16),
     clipBehavior: Clip.antiAlias,
     child: child,
   );
@@ -1041,8 +1054,11 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
     VoidCallback onTap,
   ) {
     return Material(
-      color: c.surface,
-      borderRadius: BorderRadius.circular(16),
+      color: glassFieldFill(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: glassFieldBorder(context)),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -1155,7 +1171,8 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
       return Column(
         children: [
           for (var i = 0; i < members.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 62, color: c.borderSoft),
+            if (i > 0)
+              Divider(height: 1, indent: 62, color: glassDivider(context)),
             _memberRow(c, members[i], me),
           ],
         ],
@@ -1478,11 +1495,11 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
   Widget _editView(AppColors c) {
     final top = MediaQuery.paddingOf(context).top;
     return Material(
-      color: c.bgPage,
+      color: Colors.transparent,
       child: Column(
         children: [
           Container(
-            color: c.surface,
+            color: glassPanelColor(context),
             padding: EdgeInsets.fromLTRB(4, top + 4, 8, 4),
             child: Row(
               children: [
@@ -1580,7 +1597,7 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
                           ],
                         ),
                       ),
-                      Divider(height: 1, color: c.borderSoft),
+                      Divider(height: 1, color: glassDivider(context)),
                       InkWell(
                         onTap: _changePhoto,
                         child: Padding(

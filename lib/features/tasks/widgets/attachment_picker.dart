@@ -10,6 +10,7 @@ import 'package:record/record.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_snack.dart';
 import '../../../core/navigation/app_nav.dart';
+import '../../../core/widgets/glass.dart';
 
 /// سه‌راهیِ افزودنِ پیوست — طبق درخواست: هم انتخابِ فایلِ موجود، هم
 /// گرفتنِ عکسِ مستقیم با دوربین، هم ضبطِ صدای مستقیم با میکروفون؛ هر
@@ -81,66 +82,68 @@ Future<PlatformFile?> _showAttachmentSourceSheet(
   // دوربین/ضبط) بعد از بسته‌شدنِ شیت اجرا می‌شود — چون ضبطِ صدا خودش
   // یک شیتِ دیگر باز می‌کند و تویِ همدیگر تداخل پیدا می‌کردند
   final choice = await Get.bottomSheet<String>(
-    Container(
-      decoration: BoxDecoration(
-        color: c.surfaceContainerLow,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        0,
-        12,
-        0,
-        12 + MediaQuery.of(context).padding.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: c.borderSoft,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-              'افزودن پیوست',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: c.textStrong,
+    GlassSheet(
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          0,
+          12,
+          0,
+          12 + MediaQuery.of(context).padding.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: c.borderSoft,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: Icon(Icons.folder_outlined, color: c.primary),
-            title: Text(
-              'انتخاب از فایل‌ها',
-              style: TextStyle(fontSize: 14, color: c.textStrong),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                'افزودن پیوست',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: c.textStrong,
+                ),
+              ),
             ),
-            onTap: () => AppNav.back(result: 'file'),
-          ),
-          ListTile(
-            leading: Icon(Icons.camera_alt_outlined, color: c.primary),
-            title: Text(
-              'گرفتن عکس با دوربین',
-              style: TextStyle(fontSize: 14, color: c.textStrong),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: Icon(Icons.folder_outlined, color: c.primary),
+              title: Text(
+                'انتخاب از فایل‌ها',
+                style: TextStyle(fontSize: 14, color: c.textStrong),
+              ),
+              onTap: () => AppNav.back(result: 'file'),
             ),
-            onTap: () => AppNav.back(result: 'camera'),
-          ),
-          ListTile(
-            leading: Icon(Icons.mic_none_rounded, color: c.primary),
-            title: Text(
-              'ضبط صدا',
-              style: TextStyle(fontSize: 14, color: c.textStrong),
+            ListTile(
+              leading: Icon(Icons.camera_alt_outlined, color: c.primary),
+              title: Text(
+                'گرفتن عکس با دوربین',
+                style: TextStyle(fontSize: 14, color: c.textStrong),
+              ),
+              onTap: () => AppNav.back(result: 'camera'),
             ),
-            onTap: () => AppNav.back(result: 'audio'),
-          ),
-        ],
+            ListTile(
+              leading: Icon(Icons.mic_none_rounded, color: c.primary),
+              title: Text(
+                'ضبط صدا',
+                style: TextStyle(fontSize: 14, color: c.textStrong),
+              ),
+              onTap: () => AppNav.back(result: 'audio'),
+            ),
+          ],
+        ),
       ),
     ),
     backgroundColor: Colors.transparent,
@@ -306,99 +309,101 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surfaceContainerLow,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        24 + MediaQuery.of(context).padding.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: _isRecording
-                  ? c.danger.withValues(alpha: 0.12)
-                  : c.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.mic_rounded,
-              size: 30,
-              color: _isRecording ? c.danger : c.primary,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            _fmt(_elapsed),
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: c.textStrong,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _isRecording
-                ? 'در حال ضبط...'
-                : _isStopped
-                ? 'ضبط متوقف شد'
-                : 'برای شروع ضبط، «شروع» را بزنید',
-            style: TextStyle(fontSize: 12.5, color: c.textMuted),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _cancel,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    side: BorderSide(color: c.borderSoft),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text('لغو', style: TextStyle(color: c.textMuted)),
-                ),
+    return GlassSheet(
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          24 + MediaQuery.of(context).padding.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: _isRecording
+                    ? c.danger.withValues(alpha: 0.12)
+                    : c.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _isStarting
-                      ? null
-                      : _isRecording
-                      ? _stop
-                      : (_isStopped ? _send : _start),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: c.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+              child: Icon(
+                Icons.mic_rounded,
+                size: 30,
+                color: _isRecording ? c.danger : c.primary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              _fmt(_elapsed),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: c.textStrong,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _isRecording
+                  ? 'در حال ضبط...'
+                  : _isStopped
+                  ? 'ضبط متوقف شد'
+                  : 'برای شروع ضبط، «شروع» را بزنید',
+              style: TextStyle(fontSize: 12.5, color: c.textMuted),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _cancel,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      side: BorderSide(color: c.borderSoft),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    _isRecording
-                        ? 'توقف'
-                        : _isStopped
-                        ? 'ارسال'
-                        : 'شروع',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    child: Text('لغو', style: TextStyle(color: c.textMuted)),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _isStarting
+                        ? null
+                        : _isRecording
+                        ? _stop
+                        : (_isStopped ? _send : _start),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: c.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      _isRecording
+                          ? 'توقف'
+                          : _isStopped
+                          ? 'ارسال'
+                          : 'شروع',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

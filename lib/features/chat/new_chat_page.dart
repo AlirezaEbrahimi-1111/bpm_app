@@ -9,6 +9,7 @@ import 'chat_conversation_page.dart';
 import 'chat_widgets.dart';
 import 'group_create_page.dart';
 import 'member_picker_page.dart';
+import '../../core/widgets/glass.dart';
 
 /// شروعِ گفتگوی یک‌به‌یک — جستجوی مخاطبانِ هم‌سازمان (api/chat/search-users.php)
 /// و باز کردن/ساختنِ گفتگو (api/chat/start.php). برمی‌گرداند true اگر گفتگو باز شد.
@@ -108,99 +109,124 @@ class _NewChatPageState extends State<NewChatPage> {
     final c = AppColors.of(context);
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          title: const Text('گفتگوی جدید'),
-        ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: TextField(
-                cursorWidth: 3,
-                controller: _ctrl,
-                autofocus: false,
-                onChanged: _onChanged,
-                decoration: InputDecoration(
-                  hintText: 'جستجوی مخاطب…',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  filled: true,
-                  fillColor: c.surface,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              title: const Text('گفتگوی جدید'),
             ),
-            // گروهِ جدید (مرحله‌ی ۲): انتخابِ اعضا → نام و عکس
-            ListTile(
-              leading: CircleAvatar(
-                radius: 23,
-                backgroundColor: c.primary.withValues(alpha: 0.12),
-                child: Icon(Icons.group_add_rounded, color: c.primary),
-              ),
-              title: Text(
-                'گروه جدید',
-                style: TextStyle(color: c.primary, fontWeight: FontWeight.w600),
-              ),
-              onTap: _newGroup,
-            ),
-            Divider(height: 1, color: c.borderSoft),
-            if (_loading || _starting)
-              const LinearProgressIndicator(minHeight: 2),
-            Expanded(
-              child: _users.isEmpty
-                  ? Center(
-                      child: Text(
-                        _loading
-                            ? ''
-                            : (_ctrl.text.trim().isEmpty
-                                  ? 'مخاطبی وجود ندارد'
-                                  : 'مخاطبی پیدا نشد'),
-                        style: TextStyle(color: c.textMuted),
+            body: BackdropGroup(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: TextField(
+                      cursorWidth: 3,
+                      controller: _ctrl,
+                      autofocus: false,
+                      onChanged: _onChanged,
+                      decoration: InputDecoration(
+                        hintText: 'جستجوی مخاطب…',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        filled: true,
+                        fillColor: glassFieldFill(context),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide(
+                            color: glassFieldBorder(context),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide(
+                            color: glassFieldBorder(context),
+                          ),
+                        ),
                       ),
-                    )
-                  : ListView.builder(
-                      itemCount: _users.length,
-                      itemBuilder: (_, i) {
-                        final u = _users[i];
-                        final online = u['is_online'] == true;
-                        final section = (u['section_label'] ?? '').toString();
-                        return ListTile(
-                          onTap: () => _start(u),
-                          leading: ChatAvatar(
-                            name: (u['full_name'] ?? '').toString(),
-                            imageUrl: u['avatar_url']?.toString(),
-                            colorSeed: u['id'],
-                            online: online,
-                            size: 46,
-                          ),
-                          title: Text(
-                            (u['full_name'] ?? '').toString(),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: c.textStrong,
-                            ),
-                          ),
-                          subtitle: Text(
-                            online
-                                ? 'آنلاین'
-                                : (section.isEmpty ? ' ' : section),
-                            style: TextStyle(
-                              color: online ? c.primary : c.textMuted,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        );
-                      },
                     ),
+                  ),
+                  // گروهِ جدید (مرحله‌ی ۲): انتخابِ اعضا → نام و عکس
+                  ListTile(
+                    leading: CircleAvatar(
+                      radius: 23,
+                      backgroundColor: c.primary.withValues(alpha: 0.12),
+                      child: Icon(Icons.group_add_rounded, color: c.primary),
+                    ),
+                    title: Text(
+                      'گروه جدید',
+                      style: TextStyle(
+                        color: c.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onTap: _newGroup,
+                  ),
+                  Divider(height: 1, color: glassDivider(context)),
+                  if (_loading || _starting)
+                    const LinearProgressIndicator(minHeight: 2),
+                  Expanded(
+                    child: GlassBox(
+                      margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                      radius: 22,
+                      child: _users.isEmpty
+                          ? Center(
+                              child: Text(
+                                _loading
+                                    ? ''
+                                    : (_ctrl.text.trim().isEmpty
+                                          ? 'مخاطبی وجود ندارد'
+                                          : 'مخاطبی پیدا نشد'),
+                                style: TextStyle(color: c.textMuted),
+                              ),
+                            )
+                          : ListView.builder(
+                              itemCount: _users.length,
+                              itemBuilder: (_, i) {
+                                final u = _users[i];
+                                final online = u['is_online'] == true;
+                                final section = (u['section_label'] ?? '')
+                                    .toString();
+                                return ListTile(
+                                  onTap: () => _start(u),
+                                  leading: ChatAvatar(
+                                    name: (u['full_name'] ?? '').toString(),
+                                    imageUrl: u['avatar_url']?.toString(),
+                                    colorSeed: u['id'],
+                                    online: online,
+                                    size: 46,
+                                  ),
+                                  title: Text(
+                                    (u['full_name'] ?? '').toString(),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: c.textStrong,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    online
+                                        ? 'آنلاین'
+                                        : (section.isEmpty ? ' ' : section),
+                                    style: TextStyle(
+                                      color: online ? c.primary : c.textMuted,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
