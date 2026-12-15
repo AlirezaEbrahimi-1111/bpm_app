@@ -236,3 +236,8 @@ class GlassSheet extends StatelessWidget {
     );
   }
 }
+
+/// خطِ جداکننده‌ی نرم داخلِ کارت‌هایِ شیشه‌ای
+Color glassDivider(BuildContext context) => glassIsDark(context)
+    ? Colors.white.withValues(alpha: 0.08)
+    : const Color(0xFF8E57FE).withValues(alpha: 0.10);
