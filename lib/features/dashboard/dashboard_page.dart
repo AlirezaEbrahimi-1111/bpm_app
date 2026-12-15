@@ -6,6 +6,7 @@ import '../../core/utils/persian_number.dart';
 import '../tasks/task_detail_page.dart';
 import '../../core/network/connectivity_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/glass.dart';
 import '../../core/plan/plan_access.dart';
 import '../../core/theme/starred_tasks_preference.dart';
 import '../../core/theme/dashboard_filter_pin_preference.dart';
@@ -520,8 +521,18 @@ class DashboardPageState extends State<DashboardPage>
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    // 🔧 طبق درخواست: سبکِ گلس‌مورفیسم (فقط داشبورد) — پس‌زمینه‌ی بنفشِ
+    // کم‌رنگ با لکه‌هایِ رنگیِ نرم که از پشتِ کارت‌هایِ شیشه‌ای مات دیده می‌شوند.
+    // BackdropGroup: همه‌ی blurها یک‌جا حساب می‌شوند (کارایی بهتر در لیست)
+    return BackdropGroup(
+      // پس‌زمینه (DashGlassBackground) را پوسته (main_shell) پشتِ کلِ صفحه می‌کشد
+      child: _buildBody(c),
+    );
+  }
+
+  Widget _buildBody(AppColors c) {
     return Container(
-      color: c.bgPage,
+      color: Colors.transparent,
       child: _isLoading
           ? Center(child: CircularProgressIndicator(color: c.primary))
           : SafeArea(
@@ -686,35 +697,49 @@ class DashboardPageState extends State<DashboardPage>
                         curve: Curves.easeOut,
                       ),
                       behavior: HitTestBehavior.opaque,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            toPersianDigits(j.day),
-                            style: TextStyle(
-                              fontSize: numberSize,
-                              fontWeight: isCenter
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: isCenter
-                                  ? c.textStrong
-                                  : c.textMuted.withValues(alpha: 0.55),
+                      // 🔧 طبق درخواست: روزِ وسط در یک کادرِ سفید با سایه‌ی نرم؛
+                      // با اسکرول، کادر نرم محو/ظاهر می‌شود
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: dashGlassDecoration(
+                          context,
+                          radius: 18,
+                          opacity: (1 - distance).clamp(0.0, 1.0),
+                          small: true,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              toPersianDigits(j.day),
+                              style: TextStyle(
+                                fontSize: numberSize,
+                                fontWeight: isCenter
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: isCenter
+                                    ? c.textStrong
+                                    : c.textMuted.withValues(alpha: 0.55),
+                              ),
                             ),
-                          ),
-                          // const SizedBox(height: 1),
-                          Text(
-                            _weekdays[j.weekDay - 1],
-                            style: TextStyle(
-                              fontSize: weekdaySize,
-                              fontWeight: isCenter
-                                  ? FontWeight.w600
-                                  : FontWeight.normal,
-                              color: isCenter
-                                  ? (isToday ? c.primary : c.textStrong)
-                                  : c.textMuted.withValues(alpha: 0.5),
+                            // const SizedBox(height: 1),
+                            Text(
+                              _weekdays[j.weekDay - 1],
+                              style: TextStyle(
+                                fontSize: weekdaySize,
+                                fontWeight: isCenter
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                                color: isCenter
+                                    ? (isToday ? c.primary : c.textStrong)
+                                    : c.textMuted.withValues(alpha: 0.5),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -804,12 +829,10 @@ class DashboardPageState extends State<DashboardPage>
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: GlassBox(
+        radius: 20,
+        tint: color,
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-        ),
         child: Column(
           children: [
             Stack(
@@ -986,13 +1009,12 @@ class DashboardPageState extends State<DashboardPage>
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? Colors.transparent : Colors.transparent,
-          border: Border.all(
-            color: selected ? c.primary : c.borderSoft,
-            width: 1.3,
-          ),
-          borderRadius: BorderRadius.circular(12),
+        decoration: dashGlassDecoration(
+          context,
+          radius: 12,
+          small: true,
+          borderColor: selected ? c.primary : null,
+          tint: selected ? c.primary : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1055,13 +1077,10 @@ class DashboardPageState extends State<DashboardPage>
       },
       // 🔧 طبق درخواست: ناحیه‌ی لمسِ ستاره و سه‌نقطه بزرگ‌تر (۳۶×۴۰). فاصله‌ی
       // داخلیِ کارت به‌همان اندازه کم شده تا ظاهرِ کارت تغییری نکند
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
+      child: GlassBox(
+        margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-        ),
+        radius: 18,
         // 🔧 طبق درخواست: عنوان + نشان‌ها + سه‌نقطه همه در ردیفِ اول؛
         // موعدِ انجام زیرِ همین ردیف، سمتِ چپ (زیرِ بج‌هایِ وضعیت) می‌آید —
         // دقیقاً هم‌راستا با کارتِ صفحه‌ی «کارها»

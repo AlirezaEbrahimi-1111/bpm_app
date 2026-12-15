@@ -23,7 +23,12 @@ const _noRefreshPaths = [
 ];
 
 class ApiClient {
-  static const String baseUrl = 'https://bpm.itmalek.com';
+  // پیش‌فرض: سرورِ اصلی. فقط برایِ پیش‌نمایشِ وب رویِ همین سیستم
+  // (--dart-define=API_BASE=http://127.0.0.1:8090 + پروکسیِ محلی) عوض می‌شود
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE',
+    defaultValue: 'https://bpm.itmalek.com',
+  );
   static const _storage = FlutterSecureStorage();
 
   // ════════════════════════════════════════════════════════
