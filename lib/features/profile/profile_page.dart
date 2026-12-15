@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/theme_controller.dart';
+import '../../core/widgets/glass.dart';
 import '../../main.dart';
 import 'change_password_page.dart';
 import 'support_contact_dialog.dart';
@@ -40,282 +41,297 @@ class ProfilePage extends StatelessWidget {
     final fullName = '$firstName $lastName'.trim();
 
     return AppShellOverlays(
-      child: Scaffold(
-        backgroundColor: c.bgPage,
-        appBar: AppBar(
-          backgroundColor: c.bgPage,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: c.textStrong),
-          title: Text(
-            'پروفایل',
-            style: TextStyle(
-              color: c.textStrong,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          leading: IconButton(
-            icon: Transform.rotate(
-              angle: math.pi, // 🔧 طبق درخواست: ۱۸۰ درجه چرخید
-              child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
-            ),
-            onPressed: () => AppNav.back(),
-          ),
-        ),
-        body: SingleChildScrollView(
-          // 🔧 اصلاح: قبلاً فاصله‌ی پایین ثابت (۳۲) بود و inset سیستمِ گوشی
-          // (دکمه‌های ناوبری) را رعایت نمی‌کرد — دکمه‌ی «خروج از حساب» که
-          // آخرین/پایین‌ترین عنصر است، پشتِ آن‌ها می‌رفت
-          padding: EdgeInsets.fromLTRB(
-            16,
-            8,
-            16,
-            32 + navBarFootprint(context),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── کارت اطلاعات کاربر ──
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: c.borderSoft),
+      child: Stack(
+        children: [
+          // 🔧 طبق درخواست: سبکِ گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
+          const Positioned.fill(child: DashGlassBackground()),
+          Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              iconTheme: IconThemeData(color: c.textStrong),
+              title: Text(
+                'پروفایل',
+                style: TextStyle(
+                  color: c.textStrong,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
                 ),
-                // 🔧 طبق درخواست: عکس سمتِ راست، نام/سِمت سمتِ چپ
-                child: Row(
+              ),
+              leading: IconButton(
+                icon: Transform.rotate(
+                  angle: math.pi, // 🔧 طبق درخواست: ۱۸۰ درجه چرخید
+                  child: const Icon(Icons.arrow_forward_ios_rounded, size: 20),
+                ),
+                onPressed: () => AppNav.back(),
+              ),
+            ),
+            body: BackdropGroup(
+              child: SingleChildScrollView(
+                // 🔧 اصلاح: قبلاً فاصله‌ی پایین ثابت (۳۲) بود و inset سیستمِ گوشی
+                // (دکمه‌های ناوبری) را رعایت نمی‌کرد — دکمه‌ی «خروج از حساب» که
+                // آخرین/پایین‌ترین عنصر است، پشتِ آن‌ها می‌رفت
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  32 + navBarFootprint(context),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _avatarCircle(
-                      c,
-                      firstName,
-                      user['avatar_path']?.toString(),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    // ── کارت اطلاعات کاربر ──
+                    GlassBox(
+                      radius: 18,
+                      padding: const EdgeInsets.all(20),
+                      // 🔧 طبق درخواست: عکس سمتِ راست، نام/سِمت سمتِ چپ
+                      child: Row(
                         children: [
-                          Text(
-                            fullName.isEmpty ? 'کاربر' : fullName,
-                            style: TextStyle(
-                              color: c.textStrong,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                          _avatarCircle(
+                            c,
+                            firstName,
+                            user['avatar_path']?.toString(),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  fullName.isEmpty ? 'کاربر' : fullName,
+                                  style: TextStyle(
+                                    color: c.textStrong,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  _roleLabel(
+                                    user['role'],
+                                    user['activity_section'],
+                                  ),
+                                  style: TextStyle(
+                                    color: c.textMuted,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                if ((user['organization_name'] ?? '')
+                                    .toString()
+                                    .isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    user['organization_name'].toString(),
+                                    style: TextStyle(
+                                      color: c.textMuted,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _roleLabel(user['role'], user['activity_section']),
-                            style: TextStyle(color: c.textMuted, fontSize: 13),
-                          ),
-                          if ((user['organization_name'] ?? '')
-                              .toString()
-                              .isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              user['organization_name'].toString(),
-                              style: TextStyle(
-                                color: c.textMuted,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
 
-              _sectionTitle(c, 'اطلاعات حساب'),
-              _card(
-                c: c,
-                children: [
-                  _settingsRow(
-                    c: c,
-                    icon: Icons.person_outline_rounded,
-                    label: 'اطلاعات شخصی',
-                    subtitle: 'نام، شماره تماس، سازمان',
-                    onTap: () => Get.to(() => PersonalInfoPage(user: user)),
-                  ),
-                  _settingsRow(
-                    c: c,
-                    icon: Icons.lock_outline_rounded,
-                    label: 'تغییر رمز عبور',
-                    onTap: () => Get.to(() => const ChangePasswordPage()),
-                    isLast: true,
-                  ),
-                ],
-              ),
-
-              _sectionTitle(c, 'اشتراک و پرداخت'),
-              // 🔧 این اپ سازمانی است و بک‌اند اشتراک/پرداختی ندارد — این
-              // بخش فعلاً به‌صورت غیرفعال («به‌زودی») نمایش داده می‌شود.
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [c.primaryLight, c.primary],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.diamond_outlined,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Text(
-                            'اشتراک حرفه‌ای',
-                            style: TextStyle(color: Colors.white, fontSize: 12),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    GestureDetector(
-                      onTap: () => Get.to(() => const SubscriptionPage()),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Text(
-                          'خرید یا تمدید اشتراک',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Opacity(
-                opacity: 0.55,
-                child: IgnorePointer(
-                  child: _card(
-                    c: c,
-                    children: [
-                      _settingsRow(
-                        c: c,
-                        icon: Icons.credit_card_rounded,
-                        label: 'مدیریت اشتراک',
-                        onTap: () {},
-                      ),
-                      _settingsRow(
-                        c: c,
-                        icon: Icons.history_rounded,
-                        label: 'تاریخچه پرداخت‌ها',
-                        onTap: () {},
-                      ),
-                      _settingsRow(
-                        c: c,
-                        icon: Icons.confirmation_number_outlined,
-                        label: 'کد تخفیف',
-                        onTap: () {},
-                        isLast: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              _sectionTitle(c, 'پشتیبانی'),
-              _card(
-                c: c,
-                children: [
-                  FutureBuilder<String>(
-                    future: AppUpdater.installedLabel(),
-                    builder: (_, snap) => _settingsRow(
+                    _sectionTitle(c, 'اطلاعات حساب'),
+                    _card(
                       c: c,
-                      icon: Icons.system_update_rounded,
-                      label: 'بررسی به‌روزرسانی',
-                      subtitle: snap.hasData
-                          ? 'نسخهٔ نصب‌شده: ${snap.data}'
-                          : null,
-                      onTap: () => AppUpdater.check(context, manual: true),
-                    ),
-                  ),
-                  _settingsRow(
-                    c: c,
-                    icon: Icons.support_agent_rounded,
-                    label: 'تماس با پشتیبانی',
-                    onTap: SupportContactDialog.show,
-                    isLast: true,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 8),
-              // ── دکمه خروج ──
-              Container(
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: c.borderSoft),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: _confirmLogout,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
-                    ),
-                    child: Row(
                       children: [
-                        Icon(Icons.logout_rounded, size: 20, color: c.danger),
-                        const SizedBox(width: 12),
-                        Text(
-                          'خروج از حساب',
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                            color: c.danger,
-                          ),
+                        _settingsRow(
+                          c: c,
+                          icon: Icons.person_outline_rounded,
+                          label: 'اطلاعات شخصی',
+                          subtitle: 'نام، شماره تماس، سازمان',
+                          onTap: () =>
+                              Get.to(() => PersonalInfoPage(user: user)),
+                        ),
+                        _settingsRow(
+                          c: c,
+                          icon: Icons.lock_outline_rounded,
+                          label: 'تغییر رمز عبور',
+                          onTap: () => Get.to(() => const ChangePasswordPage()),
+                          isLast: true,
                         ),
                       ],
                     ),
-                  ),
+
+                    _sectionTitle(c, 'اشتراک و پرداخت'),
+                    // 🔧 این اپ سازمانی است و بک‌اند اشتراک/پرداختی ندارد — این
+                    // بخش فعلاً به‌صورت غیرفعال («به‌زودی») نمایش داده می‌شود.
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [c.primaryLight, c.primary],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.diamond_outlined,
+                                color: Colors.white,
+                                size: 28,
+                              ),
+                              const SizedBox(width: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Text(
+                                  'اشتراک حرفه‌ای',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          GestureDetector(
+                            onTap: () => Get.to(() => const SubscriptionPage()),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text(
+                                'خرید یا تمدید اشتراک',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Opacity(
+                      opacity: 0.55,
+                      child: IgnorePointer(
+                        child: _card(
+                          c: c,
+                          children: [
+                            _settingsRow(
+                              c: c,
+                              icon: Icons.credit_card_rounded,
+                              label: 'مدیریت اشتراک',
+                              onTap: () {},
+                            ),
+                            _settingsRow(
+                              c: c,
+                              icon: Icons.history_rounded,
+                              label: 'تاریخچه پرداخت‌ها',
+                              onTap: () {},
+                            ),
+                            _settingsRow(
+                              c: c,
+                              icon: Icons.confirmation_number_outlined,
+                              label: 'کد تخفیف',
+                              onTap: () {},
+                              isLast: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    _sectionTitle(c, 'پشتیبانی'),
+                    _card(
+                      c: c,
+                      children: [
+                        FutureBuilder<String>(
+                          future: AppUpdater.installedLabel(),
+                          builder: (_, snap) => _settingsRow(
+                            c: c,
+                            icon: Icons.system_update_rounded,
+                            label: 'بررسی به‌روزرسانی',
+                            subtitle: snap.hasData
+                                ? 'نسخهٔ نصب‌شده: ${snap.data}'
+                                : null,
+                            onTap: () =>
+                                AppUpdater.check(context, manual: true),
+                          ),
+                        ),
+                        _settingsRow(
+                          c: c,
+                          icon: Icons.support_agent_rounded,
+                          label: 'تماس با پشتیبانی',
+                          onTap: SupportContactDialog.show,
+                          isLast: true,
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 8),
+                    // ── دکمه خروج ──
+                    GlassBox(
+                      radius: 16,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: _confirmLogout,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 16,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.logout_rounded,
+                                size: 20,
+                                color: c.danger,
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                'خروج از حساب',
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.danger,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
+            // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
+            // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
+            floatingActionButton: const AppCreateTaskFab(),
+            floatingActionButtonLocation: const LoweredDockedFabLocation(),
+            // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
+            extendBody: true,
+            bottomNavigationBar: const AppBottomNav(),
           ),
-        ),
-        // 🔧 طبق درخواست: نوارِ ناوبرییِ پایین در همه‌ی صفحاتِ اپ — چون این صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند
-        // 🔧 طبق درخواست: دکمهِ شناورِ افزودنِ کار هم مثلِ پوستهِ اصلی
-        floatingActionButton: const AppCreateTaskFab(),
-        floatingActionButtonLocation: const LoweredDockedFabLocation(),
-        // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-        extendBody: true,
-        bottomNavigationBar: const AppBottomNav(),
+        ],
       ),
     );
   }
@@ -369,14 +385,7 @@ class ProfilePage extends StatelessWidget {
   );
 
   Widget _card({required AppColors c, required List<Widget> children}) =>
-      Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: c.borderSoft),
-        ),
-        child: Column(children: children),
-      );
+      GlassBox(radius: 16, child: Column(children: children));
 
   Widget _settingsRow({
     required AppColors c,
@@ -393,7 +402,7 @@ class ProfilePage extends StatelessWidget {
         decoration: BoxDecoration(
           border: isLast
               ? null
-              : Border(bottom: BorderSide(color: c.borderSoft)),
+              : Border(bottom: BorderSide(color: glassDivider(Get.context!))),
         ),
         child: Row(
           children: [
@@ -429,11 +438,13 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-
-
   void _confirmLogout() {
     Get.dialog(
       AlertDialog(
+        backgroundColor: ThemeController.isDark
+            ? const Color(0xFF1E1B2E).withValues(alpha: 0.92)
+            : const Color(0xFFFBF9FF).withValues(alpha: 0.94),
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('خروج از حساب', style: TextStyle(fontSize: 16)),
         content: const Text('آیا می‌خواهید از حساب خود خارج شوید؟'),
