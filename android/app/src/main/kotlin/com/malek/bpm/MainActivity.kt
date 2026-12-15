@@ -59,9 +59,16 @@ class MainActivity : FlutterActivity() {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = mime
                         putExtra(Intent.EXTRA_STREAM, uri)
+                        // 🔧 طبق درخواست: پنجره‌ی اشتراک‌گذاریِ خودِ گوشی با همه‌ی اپ‌ها
+                        // (گالری، درایو، بلوتوث، Nearby و …) — ClipData لازم است تا
+                        // اجازه‌ی خواندنِ فایل به هر اپی که انتخاب شود هم برسد
+                        clipData = android.content.ClipData.newRawUri("", uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    startActivity(Intent.createChooser(send, null))
+                    val chooser = Intent.createChooser(send, "اشتراک‌گذاری").apply {
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(chooser)
                     result.success(true)
                 } catch (e: Throwable) {
                     result.error("share", e.message, null)

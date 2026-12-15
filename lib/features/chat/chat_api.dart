@@ -694,6 +694,10 @@ class ChatUpload {
     'mp3' => 'audio/mpeg',
     'm4a' => 'audio/mp4',
     'ogg' => 'audio/ogg',
+    'mp4' => 'video/mp4',
+    'mov' => 'video/quicktime',
+    '3gp' => 'video/3gpp',
+    'webm' => 'video/webm',
     _ => 'application/octet-stream',
   };
 
@@ -711,5 +715,9 @@ class ChatUpload {
     'mp3',
     'm4a',
     'ogg',
+    'mp4',
+    'mov',
+    '3gp',
+    'webm',
   ];
 }
