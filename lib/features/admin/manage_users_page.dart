@@ -113,6 +113,17 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
     return s == null ? key : (s['section_label']?.toString() ?? key);
   }
 
+  /// نام همهٔ واحدهای کاربر — واحد اصلی اول (سرور همین ترتیب را می‌دهد)
+  List<String> _userSectionLabels(dynamic u) {
+    final list = u['bpm_sections'];
+    if (list is List && list.isNotEmpty) {
+      return list
+          .map((s) => _sectionLabel(s['section_key']?.toString()))
+          .toList();
+    }
+    return [_sectionLabel(u['activity_section']?.toString())];
+  }
+
   List<dynamic> get _filtered {
     var list = _users;
     if (_statusFilter == 'active') {
@@ -406,8 +417,8 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
                           _infoRow(c, 'نقش', _roleLabels[role] ?? role),
                           _infoRow(
                             c,
-                            'واحد فعالیت',
-                            _sectionLabel(u['activity_section']?.toString()),
+                            'واحدها',
+                            _userSectionLabels(u).join('، '),
                           ),
                           _infoRow(c, 'مدیر مستقیم', managerName),
                           _infoRow(
@@ -807,11 +818,8 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
                     runSpacing: 6,
                     children: [
                       _tag(c, _roleLabels[role] ?? role, c.primary),
-                      _tag(
-                        c,
-                        _sectionLabel(u['activity_section']?.toString()),
-                        c.info,
-                      ),
+                      for (final label in _userSectionLabels(u))
+                        _tag(c, label, c.info),
                     ],
                   ),
                 ],
@@ -894,7 +902,9 @@ class _UserFormSheetState extends State<_UserFormSheet> {
   late final TextEditingController _email;
   late final TextEditingController _password;
   late final TextEditingController _salary;
-  String? _section;
+  String? _section; // در ویرایش: کلید واحد اصلی
+  /// همهٔ واحدهای کاربر (فقط در ویرایش)
+  List<String> _userSections = [];
   late String _role;
 
   // شیفت‌کاری
@@ -950,6 +960,19 @@ class _UserFormSheetState extends State<_UserFormSheet> {
     _password = TextEditingController();
     _section = u?['activity_section']?.toString();
     if (_section == null || _section!.isEmpty) _section = null;
+    final bpm = u?['bpm_sections'];
+    if (bpm is List) {
+      for (final s in bpm) {
+        final key = s['section_key']?.toString() ?? '';
+        if (key.isEmpty) continue;
+        _userSections.add(key);
+        if (s['is_primary'].toString() == '1') _section = key;
+      }
+    }
+    if (_userSections.isEmpty && _section != null) _userSections = [_section!];
+    if (_userSections.isNotEmpty && !_userSections.contains(_section)) {
+      _section = _userSections.first;
+    }
     _role = u?['role']?.toString() ?? 'employee';
 
     if (_isEdit) {
@@ -1055,6 +1078,10 @@ class _UserFormSheetState extends State<_UserFormSheet> {
             'phone': _phone.text.trim(),
             'email': _email.text.trim(),
             'activity_section': _section ?? 'public',
+            if (_userSections.isNotEmpty) ...{
+              'sections': _userSections,
+              'primary_section': _section,
+            },
             // همیشه ارسال شود؛ اگر نیاید سرور به employee برمی‌گرداند
             'role': _role,
             if (_password.text.isNotEmpty) 'password': _password.text,
@@ -1375,27 +1402,30 @@ class _UserFormSheetState extends State<_UserFormSheet> {
           decoration: _dec(c, _isEdit ? 'رمز عبور جدید (اختیاری)' : 'رمز عبور'),
         ),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          initialValue: _section,
-          isExpanded: true,
-          decoration: _dec(c, 'واحد فعالیت'),
-          dropdownColor: glassFieldFill(context),
-          style: TextStyle(
-            fontFamily: 'Vazir',
-            color: c.textStrong,
-            fontSize: 14,
-          ),
-          items: [
-            const DropdownMenuItem(value: null, child: Text('عمومی')),
-            ...widget.sections.map(
-              (s) => DropdownMenuItem(
-                value: s['section_key']?.toString(),
-                child: Text(s['section_label']?.toString() ?? ''),
-              ),
+        if (_isEdit)
+          _sectionsPicker(c)
+        else
+          DropdownButtonFormField<String>(
+            initialValue: _section,
+            isExpanded: true,
+            decoration: _dec(c, 'واحد فعالیت'),
+            dropdownColor: glassFieldFill(context),
+            style: TextStyle(
+              fontFamily: 'Vazir',
+              color: c.textStrong,
+              fontSize: 14,
             ),
-          ],
-          onChanged: (v) => setState(() => _section = v),
-        ),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('عمومی')),
+              ...widget.sections.map(
+                (s) => DropdownMenuItem(
+                  value: s['section_key']?.toString(),
+                  child: Text(s['section_label']?.toString() ?? ''),
+                ),
+              ),
+            ],
+            onChanged: (v) => setState(() => _section = v),
+          ),
         if (!_isEdit) ...[
           const SizedBox(height: 12),
           Container(
@@ -1411,6 +1441,128 @@ class _UserFormSheetState extends State<_UserFormSheet> {
           ),
         ],
       ],
+    );
+  }
+
+  String _labelOf(String key) {
+    for (final s in widget.sections) {
+      if (s['section_key']?.toString() == key) {
+        return s['section_label']?.toString() ?? key;
+      }
+    }
+    return key;
+  }
+
+  /// انتخاب چند واحد، هم‌رفتار با pages/users.php: ستاره = واحد اصلی،
+  /// ضربدر = حذف (واحد اصلی ضربدر ندارد تا کاربر بی‌واحد نماند)
+  Widget _sectionsPicker(AppColors c) {
+    final available = widget.sections.where((s) {
+      final key = s['section_key']?.toString() ?? '';
+      return key.isNotEmpty &&
+          key != 'management' &&
+          key != 'supervisor' &&
+          !_userSections.contains(key);
+    }).toList();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: dashGlassDecoration(context, radius: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'واحدها (روی ستاره بزنید تا واحد اصلی شود)',
+            style: TextStyle(fontSize: 11.5, color: c.textMuted),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final key in _userSections) _sectionChip(c, key),
+              if (available.isNotEmpty)
+                PopupMenuButton<String>(
+                  tooltip: 'افزودن واحد',
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  onSelected: (key) => setState(() {
+                    _userSections.add(key);
+                    _section ??= key;
+                  }),
+                  itemBuilder: (_) => [
+                    for (final s in available)
+                      PopupMenuItem(
+                        value: s['section_key'].toString(),
+                        child: Text(_labelOf(s['section_key'].toString())),
+                      ),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: c.primary),
+                    ),
+                    child: Text(
+                      '+ افزودن واحد',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: c.primary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionChip(AppColors c, String key) {
+    final isPrimary = key == _section;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.primary.withValues(alpha: isPrimary ? 0.2 : 0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: isPrimary ? null : () => setState(() => _section = key),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(
+                isPrimary ? Icons.star_rounded : Icons.star_border_rounded,
+                size: 20,
+                color: c.warning,
+              ),
+            ),
+          ),
+          Flexible(
+            child: Text(
+              _labelOf(key),
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: c.primary,
+              ),
+            ),
+          ),
+          if (isPrimary)
+            const SizedBox(width: 12)
+          else
+            InkWell(
+              onTap: () => setState(() => _userSections.remove(key)),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Icon(Icons.close_rounded, size: 18, color: c.textMuted),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
