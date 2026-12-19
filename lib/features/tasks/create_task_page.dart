@@ -31,11 +31,15 @@ class CreateTaskPage extends StatefulWidget {
   // می‌شود (دقیقاً مثل نسخهٔ دسکتاپ — فیلد ویژه‌ای برایِ «بازتعریف» در
   // بک‌اند وجود ندارد).
   final Map<String, dynamic>? redefineFrom;
+
+  /// «تعریف کار» از رویِ پیامِ چت: متنِ پیام در توضیحات می‌نشیند (مثلِ وب)
+  final String? initialDescription;
   const CreateTaskPage({
     super.key,
     this.userRole = '',
     this.currentUserId,
     this.redefineFrom,
+    this.initialDescription,
   });
 
   @override
@@ -97,6 +101,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   void initState() {
     super.initState();
     _loadAssigneeData();
+    _descController.text = widget.initialDescription ?? '';
     final rf = widget.redefineFrom;
     if (rf != null) {
       _titleController.text = (rf['title'] ?? '').toString();

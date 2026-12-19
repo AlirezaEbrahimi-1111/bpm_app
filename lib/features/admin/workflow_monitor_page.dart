@@ -716,8 +716,22 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
                 ),
               ),
             ),
-            trailing ??
-                Icon(Icons.expand_more_rounded, size: 18, color: c.textMuted),
+            // سوییچ بلندتر از آیکن است و ردیف را بلندتر از بقیه می‌کرد؛ جای
+            // ثابت می‌گیرد تا کادرِ همه‌ی ردیف‌ها هم‌اندازه بماند
+            if (trailing != null)
+              SizedBox(
+                width: 38,
+                height: 18,
+                child: OverflowBox(
+                  minWidth: 0,
+                  minHeight: 0,
+                  maxWidth: 60,
+                  maxHeight: 48,
+                  child: trailing,
+                ),
+              )
+            else
+              Icon(Icons.expand_more_rounded, size: 18, color: c.textMuted),
           ],
         ),
       ),

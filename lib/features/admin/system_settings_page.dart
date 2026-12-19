@@ -39,6 +39,11 @@ class SystemSettingsPage extends StatefulWidget {
 }
 
 class _SystemSettingsPageState extends State<SystemSettingsPage> {
+  static const double _saveButtonHeight = 50;
+
+  /// دکمه‌ی ذخیره بالای دکمه‌ی گردِ جستجوی سراسری می‌نشیند تا روی هم نیفتند
+  static const double _saveButtonLift = 48;
+
   bool _isLoading = true;
   String? _error;
   Map<String, dynamic> _groups = {};
@@ -195,7 +200,8 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
           _settingsScaffold(c),
           Positioned(
             left: 16,
-            bottom: navBarFootprint(context) + 12,
+            right: 16,
+            bottom: navBarFootprint(context) + _saveButtonLift,
             child: _saveActionButton(c),
           ),
         ],
@@ -267,7 +273,10 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                       16,
                       12,
                       16,
-                      88 + navBarFootprint(context),
+                      navBarFootprint(context) +
+                          _saveButtonLift +
+                          _saveButtonHeight +
+                          16,
                     ),
                     children: _groups.entries
                         .map((e) => _groupCard(c, e.key, e.value))
@@ -286,22 +295,35 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     );
   }
 
+  /// 🔧 طبق درخواست: هم‌شکلِ دکمه‌ی «ذخیره»ی صفحه‌ی کار جدید (تمام‌عرض)
   Widget _saveActionButton(AppColors c) {
-    return GestureDetector(
-      onTap: _isSaving ? null : _save,
-      child: Container(
-        width: 62,
-        height: 62,
-        decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle),
+    return SizedBox(
+      height: _saveButtonHeight,
+      child: ElevatedButton(
+        onPressed: _isSaving || _isLoading || _error != null ? null : _save,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: c.primary,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: c.primary.withValues(alpha: 0.6),
+          disabledForegroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
         child: _isSaving
-            ? const Padding(
-                padding: EdgeInsets.all(18),
+            ? const SizedBox(
+                width: 22,
+                height: 22,
                 child: CircularProgressIndicator(
                   color: Colors.white,
                   strokeWidth: 2.4,
                 ),
               )
-            : const Icon(Icons.check_rounded, color: Colors.white, size: 30),
+            : const Text(
+                'ذخیره',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              ),
       ),
     );
   }
@@ -311,7 +333,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     final collapsed = _collapsed.contains(groupKey);
     final color = _groupColors[groupKey] ?? c.primary;
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 8),
       decoration: dashGlassDecoration(context, radius: 16),
       child: Column(
         children: [
@@ -325,19 +347,19 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
               }
             }),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: [
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
                       color: color,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(9),
                     ),
                     child: Icon(
                       _groupIcons[groupKey] ?? Icons.settings_outlined,
-                      size: 18,
+                      size: 16,
                       color: Colors.white,
                     ),
                   ),
@@ -347,7 +369,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                       (group['title'] ?? '').toString(),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                        fontSize: 13.5,
                         color: c.textStrong,
                       ),
                     ),
@@ -384,7 +406,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     final key = s['key'].toString();
     final isBoolean = s['type'] == 'boolean';
     return Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -395,16 +417,16 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                 Text(
                   (s['label'] ?? '').toString(),
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: c.textStrong,
                   ),
                 ),
                 if ((s['help'] ?? '').toString().isNotEmpty) ...[
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     (s['help']).toString(),
-                    style: TextStyle(fontSize: 11, color: c.textMuted),
+                    style: TextStyle(fontSize: 10.5, color: c.textMuted),
                     maxLines: 3,
                   ),
                 ],
@@ -413,14 +435,23 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
           ),
           const SizedBox(width: 10),
           if (isBoolean)
-            AppSwitch(
-              value: _boolValues[key] ?? false,
-              onChanged: (v) => setState(() => _boolValues[key] = v),
-              activeColor: c.primary,
+            // فضای نامرئیِ دورِ سوییچ ردیف را بلند می‌کرد؛ ارتفاعِ ثابت
+            SizedBox(
+              width: 60,
+              height: 30,
+              child: OverflowBox(
+                minHeight: 0,
+                maxHeight: 48,
+                child: AppSwitch(
+                  value: _boolValues[key] ?? false,
+                  onChanged: (v) => setState(() => _boolValues[key] = v),
+                  activeColor: c.primary,
+                ),
+              ),
             )
           else ...[
             SizedBox(
-              width: 90,
+              width: 84,
               child: TextField(
                 cursorWidth: 3,
                 controller: _controllers[key],
@@ -438,13 +469,13 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                 style: TextStyle(
                   color: c.textStrong,
                   fontWeight: FontWeight.bold,
-                  fontSize: 15,
+                  fontSize: 13.5,
                 ),
                 decoration: InputDecoration(
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 10,
+                    horizontal: 6,
+                    vertical: 6,
                   ),
                   filled: true,
                   fillColor: glassFieldFill(context),

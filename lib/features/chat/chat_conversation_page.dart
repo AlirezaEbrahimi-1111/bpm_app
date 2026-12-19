@@ -7,10 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../core/network/api_client.dart';
+import '../../core/notifications/notification_tray.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/glass.dart';
 import '../../core/utils/persian_number.dart';
 import '../../core/widgets/app_snack.dart';
+import '../tasks/create_task_page.dart';
 import 'chat_api.dart';
 import 'chat_widgets.dart';
 import 'forward_picker_page.dart';
@@ -70,6 +72,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   bool _sending = false;
 
   Timer? _pollTimer, _receiptTimer, _pingTimer, _infoTimer;
+  late final AppLifecycleListener _lifecycle;
 
   // جستجو در گفتگو (منوی سه‌نقطه)
   bool _searching = false;
@@ -109,6 +112,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   void initState() {
     super.initState();
     ChatConversationPage.openConversationId = _cid;
+    _lifecycle = AppLifecycleListener(onResume: _clearPushes);
     _conv = Map<String, dynamic>.from(widget.initial ?? {});
     _scroll.addListener(_onScroll);
     _input.addListener(_onInputChanged);
@@ -350,6 +354,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _selFocus.dispose();
     if (ChatConversationPage.openConversationId == _cid)
       ChatConversationPage.openConversationId = null;
@@ -382,6 +387,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       if (me != null && mounted) {
         setState(() => _conv = me);
         if (_isGroup && _groupMembers.isEmpty) _loadGroupMembers();
+        _clearPushes();
       }
     } catch (_) {}
   }
@@ -409,6 +415,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
         _loading = false;
       });
       if (_lastId > 0) ChatApi.markRead(_cid, upToId: _lastId);
+      _clearPushes();
       _loadReceipts();
     } catch (e) {
       if (mounted) {
@@ -435,7 +442,38 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
         _messages.addAll(list.where((m) => !known.contains(m['id'])));
         _messages.sort((a, b) => (a['id'] as num).compareTo(b['id'] as num));
       });
+      _clearPushes();
     } catch (_) {}
+  }
+
+  /// 🔧 طبق درخواست: پیامی که در گفتگو دیده شد، اعلانش هم از نوارِ گوشی برود.
+  /// عنوان و متن باید عیناً مثلِ پوشِ api/chat/send.php ساخته شوند.
+  Future<void> _clearPushes() async {
+    if (!mounted || !await NotificationTray.hasActive() || !mounted) return;
+    final group = (_conv['title'] ?? '').toString();
+    await NotificationTray.cancelMatching([
+      for (final m in _messages)
+        if (m['is_own'] != true)
+          ...() {
+            final sender = (m['user_name'] ?? '').toString();
+            final text = (m['message'] ?? '').toString();
+            final body = text.isEmpty
+                ? '📎 فایل'
+                : String.fromCharCodes(text.runes.take(120));
+            return [
+              {'title': sender, 'message': body},
+              {
+                'title': _isGroup && group.isNotEmpty ? group : 'گروه',
+                'message': '$sender: $body',
+              },
+              if (text.contains('@'))
+                {
+                  'title': 'منشن شدید در چت',
+                  'message': '$sender شما را در یک پیام صدا زد',
+                },
+            ];
+          }(),
+    ]);
   }
 
   Future<void> _loadOlder() async {
@@ -811,6 +849,20 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
     final items =
         <({IconData icon, String label, VoidCallback onTap, bool danger})>[
+          // 🔧 طبق درخواست: همان گزینه‌ها و ترتیبِ منوی وب (chatCtxMenu)
+          if (text.isNotEmpty)
+            (
+              icon: Icons.checklist_rounded,
+              label: 'تعریف کار',
+              onTap: () => Get.to(
+                () => CreateTaskPage(
+                  userRole: (ApiClient.currentUser?['role'] ?? '').toString(),
+                  currentUserId: ApiClient.currentUserId,
+                  initialDescription: text,
+                ),
+              ),
+              danger: false,
+            ),
           (
             icon: Icons.reply_rounded,
             label: 'پاسخ',
@@ -823,6 +875,16 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
             onTap: () => _forward(m),
             danger: false,
           ),
+          if (text.isNotEmpty)
+            (
+              icon: Icons.copy_rounded,
+              label: 'کپی',
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: text));
+                AppSnack.success('کپی شد', 'متن پیام کپی شد');
+              },
+              danger: false,
+            ),
           if (_canPin)
             (_pinned != null && _pinned!['id'] == m['id'])
                 ? (
@@ -833,27 +895,10 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                   )
                 : (
                     icon: Icons.push_pin_rounded,
-                    label: 'سنجاق',
+                    label: 'سنجاق کردن',
                     onTap: () => _pinMessage(m),
                     danger: false,
                   ),
-          if (text.isNotEmpty)
-            (
-              icon: Icons.copy_rounded,
-              label: 'کپی متن',
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: text));
-                AppSnack.success('کپی شد', 'متن پیام کپی شد');
-              },
-              danger: false,
-            ),
-          if (text.isNotEmpty)
-            (
-              icon: Icons.text_fields_rounded,
-              label: 'انتخاب متن',
-              onTap: () => _showSelectText(text),
-              danger: false,
-            ),
           if (own && text.isNotEmpty)
             (
               icon: Icons.edit_rounded,

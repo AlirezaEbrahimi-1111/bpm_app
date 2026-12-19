@@ -150,8 +150,10 @@ class _NotificationsPageState extends State<NotificationsPage>
       final res = await ApiClient.dio.get('/api/notifications/list.php');
       final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
-        final notifications = data['notifications'] ?? [];
+        var notifications = data['notifications'] as List? ?? [];
         final unreadCount = data['unread_count'] ?? 0;
+        notifications = await _withOlderUnread(notifications, unreadCount);
+        if (!mounted) return;
         setState(() {
           _notifications = notifications;
           _unreadCount = unreadCount;
@@ -192,6 +194,34 @@ class _NotificationsPageState extends State<NotificationsPage>
     }
   }
 
+  /// 🔧 رفعِ باگ «زنگوله عدد دارد ولی خوانده‌نشده خالی است»: عدد همه‌ی
+  /// خوانده‌نشده‌ها را می‌شمارد ولی فهرست فقط ۲۰ اعلانِ آخر است. اگر خوانده‌نشده‌ای
+  /// بیرون مانده باشد، خودِ خوانده‌نشده‌ها (تا ۵۰) هم گرفته و اضافه می‌شوند.
+  Future<List<dynamic>> _withOlderUnread(
+    List<dynamic> latest,
+    dynamic unreadCount,
+  ) async {
+    final total = int.tryParse(unreadCount.toString()) ?? 0;
+    bool unread(dynamic n) => !(n['is_read'] == 1 || n['is_read'] == true);
+    if (total <= latest.where(unread).length) return latest;
+    try {
+      final res = await ApiClient.dio.get(
+        '/api/notifications/list.php',
+        queryParameters: {'unread_only': 1, 'limit': 50},
+      );
+      final data = ApiClient.parseResponse(res.data);
+      final known = {for (final n in latest) n['id'].toString()};
+      return [
+        ...latest,
+        // ترتیبِ سرور جدید به قدیم است و این‌ها همه قدیمی‌تر از فهرست‌اند
+        for (final n in (data['notifications'] as List? ?? []))
+          if (!known.contains(n['id'].toString())) n,
+      ];
+    } catch (_) {
+      return latest;
+    }
+  }
+
   Future<void> _markAsRead(int notifId) async {
     try {
       // 🔧 رفعِ باگ: بک‌اند (api/notifications/mark-read.php) کلیدِ
@@ -206,6 +236,15 @@ class _NotificationsPageState extends State<NotificationsPage>
     } catch (_) {}
   }
 
+  /// اعلانِ خوانده‌شده از نوارِ اعلانِ گوشی هم برداشته شود
+  void _clearTray(List<dynamic> notifs) => NotificationTray.cancelMatching([
+    for (final n in notifs)
+      {
+        'title': (n['title'] ?? '').toString(),
+        'message': (n['message'] ?? '').toString(),
+      },
+  ]);
+
   Future<void> _markAllRead() async {
     try {
       final res = await ApiClient.dio.post(
@@ -213,6 +252,7 @@ class _NotificationsPageState extends State<NotificationsPage>
       );
       final data = ApiClient.parseResponse(res.data);
       if (data['success'] == true) {
+        _clearTray(_notifications);
         _loadNotifications();
         AppSnack.success('✅ موفق', 'همه اعلان‌ها خوانده شد');
       }
@@ -225,6 +265,7 @@ class _NotificationsPageState extends State<NotificationsPage>
     final isRead = notif['is_read'] == 1 || notif['is_read'] == true;
     if (!isRead) {
       _markAsRead(notif['id']);
+      _clearTray([notif]);
       setState(() {
         notif['is_read'] = 1;
         if (_unreadCount > 0) _unreadCount--;
