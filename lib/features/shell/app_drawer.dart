@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/connectivity_service.dart';
 import '../profile/profile_page.dart';
+import '../profile/support_contact_dialog.dart';
 import '../tasks/delegated_tasks_page.dart';
 import '../tasks/manage_tasks_page.dart';
 import '../admin/manage_users_page.dart';
@@ -509,7 +510,17 @@ class _AppDrawerState extends State<AppDrawer> {
                     },
                   ),
 
-                  // «پشتیبانی» (تیکت) موقتاً برداشته شد
+                  // 🔧 طبق درخواست: «پشتیبانی» بدونِ تیکت — همان مودالِ تماسِ
+                  // تلفنی و پیام‌رسان‌ها که در پروفایل هم هست
+                  _drawerItem(
+                    c: c,
+                    icon: Icons.support_agent_rounded,
+                    label: 'پشتیبانی',
+                    onTap: () {
+                      AppNav.back();
+                      SupportContactDialog.show();
+                    },
+                  ),
                   Divider(
                     height: 24,
                     indent: 20,
