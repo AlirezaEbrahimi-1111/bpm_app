@@ -46,6 +46,7 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final pageBg = glassIsDark(context) ? c.bgPage : dashBgTop;
     // 🔧 طبق درخواست: نوار در همه‌ی صفحه‌ها همان نوارِ شیشه‌ایِ داشبورد است
     // (قبلاً صفحه‌های منوی کناری نوارِ خاکستریِ مات داشتند)
     // 🔧 رفعِ باگ: بدونِ alignment، Stack فرزندش را به ابتدایِ سطر (در RTL
@@ -55,6 +56,25 @@ class AppBottomNav extends StatelessWidget {
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
+          // 🔧 طبق درخواست (مثلِ تلگرام): محتوایِ زیرِ نوار آرام در رنگِ صفحه محو
+          // می‌شود — در همه‌ی صفحه‌ها، با همان رنگِ DashGlassBackground
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      pageBg.withValues(alpha: 0),
+                      pageBg.withValues(alpha: navFadeStrength),
+                    ],
+                    stops: const [0, 0.6],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(top: navFadeAbove, bottom: 4),
             child: SafeArea(

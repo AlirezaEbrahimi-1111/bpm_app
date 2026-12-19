@@ -8,6 +8,187 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/widgets/app_snack.dart';
 import '../../subscription/plan_gate.dart';
 
+// 🔧 طبق درخواست: تأیید و رد در تمامِ صفحه‌ها باتم‌شیت و یک‌شکل است. هر سه شیتِ
+// این فایل (تأیید کار، رد، بررسی درخواست) از همین بدنه و دکمه‌ها ساخته می‌شوند؛
+// برای تأیید/ردِ تازه هم همین‌ها را صدا بزنید، نه یک پنجره‌ی جدا.
+
+/// یک دکمه‌ی فوترِ شیت
+Widget _sheetButton({
+  required String label,
+  IconData? icon,
+  required Color background,
+  required Color foreground,
+  Color? border,
+  required VoidCallback onTap,
+}) {
+  return SizedBox(
+    height: 38,
+    child: TextButton.icon(
+      onPressed: onTap,
+      icon: icon == null
+          ? const SizedBox.shrink()
+          : Icon(icon, size: 16, color: foreground),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: foreground,
+        ),
+      ),
+      style: TextButton.styleFrom(
+        backgroundColor: background,
+        padding: EdgeInsets.symmetric(horizontal: icon == null ? 14 : 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.button + 3),
+          side: border == null ? BorderSide.none : BorderSide(color: border),
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _cancelButton() => _sheetButton(
+  label: 'انصراف',
+  background: const Color(0xFF6C757D),
+  foreground: Colors.white,
+  onTap: () => AppNav.back(),
+);
+
+/// برچسب + فیلدِ چندخطیِ توضیح/دلیل
+List<Widget> _notesField(
+  AppColors c, {
+  required String label,
+  required String hint,
+  required TextEditingController controller,
+  required Color focusColor,
+}) => [
+  Text(label, style: TextStyle(fontSize: 13, color: c.textStrong)),
+  const SizedBox(height: 6),
+  TextField(
+    cursorWidth: 3,
+    controller: controller,
+    minLines: 3,
+    maxLines: 5,
+    keyboardType: TextInputType.multiline,
+    style: TextStyle(color: c.textStrong, fontSize: 15),
+    decoration: InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+      contentPadding: const EdgeInsets.all(12),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: c.borderSoft),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: focusColor),
+      ),
+    ),
+  ),
+];
+
+/// بدنه‌ی مشترک: دستگیره، سربرگ با آیکن و بستن، عنوانِ کار، محتوا، دکمه‌ها.
+/// فاصله‌ی صفحه‌کلید را خودِ Get.bottomSheet اضافه می‌کند (اینجا دوباره نه).
+void _openSheet({
+  required IconData icon,
+  required Color Function(AppColors c) iconColor,
+  required String title,
+  required dynamic task,
+  required List<Widget> Function(AppColors c) body,
+  required List<Widget> Function(AppColors c) buttons,
+}) {
+  final taskTitle = (task == null ? '' : (task['title'] ?? '')).toString();
+
+  Get.bottomSheet(
+    Builder(
+      builder: (ctx) {
+        final c = AppColors.of(ctx);
+        return GlassSheet(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.only(
+              bottom: 8 + MediaQuery.viewPaddingOf(ctx).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 10),
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.borderSoft,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                // سربرگ
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+                  child: Row(
+                    children: [
+                      Icon(icon, color: iconColor(c), size: 20),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: c.textStrong,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => AppNav.back(),
+                        icon: Icon(Icons.close_rounded, color: c.textMuted),
+                        tooltip: 'بستن',
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, color: c.borderSoft),
+                // بدنه
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (taskTitle.isNotEmpty) ...[
+                        Text(
+                          taskTitle,
+                          style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      ...body(c),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, color: c.borderSoft),
+                // دکمه‌ها — مثلِ فوترِ وب، چسبیده به سمتِ چپ
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [_cancelButton(), ...buttons(c)],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+  );
+}
+
 /// 🔧 طبق درخواست: ظاهرِ «تأیید کار» عیناً مثلِ مودالِ مشترکِ داشبوردِ وب
 /// (assets/js/approve-dialog.js): سربرگ با آیکنِ سبز و بستن، عنوانِ کار،
 /// «توضیحات تأیید (اختیاری)» و ردیفِ دکمه‌ها: انصراف، تأیید و ارجاع، تأیید و
@@ -26,219 +207,55 @@ void showApproveSheet({
   final canDelegate = !isWorkflow;
   final controller = TextEditingController();
 
-  Get.bottomSheet(
-    Builder(
-      builder: (ctx) {
-        final c = AppColors.of(ctx);
-        void run(void Function(String) action) {
-          final notes = controller.text.trim();
-          AppNav.back();
-          action(notes);
-        }
+  void run(void Function(String) action) {
+    final notes = controller.text.trim();
+    AppNav.back();
+    action(notes);
+  }
 
-        Widget button({
-          required String label,
-          IconData? icon,
-          required Color background,
-          required Color foreground,
-          Color? border,
-          required VoidCallback onTap,
-        }) {
-          return SizedBox(
-            height: 38,
-            child: TextButton.icon(
-              onPressed: onTap,
-              icon: icon == null
-                  ? const SizedBox.shrink()
-                  : Icon(icon, size: 16, color: foreground),
-              label: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: foreground,
-                ),
-              ),
-              style: TextButton.styleFrom(
-                backgroundColor: background,
-                padding: EdgeInsets.symmetric(
-                  horizontal: icon == null ? 14 : 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.button + 3),
-                  side: border == null
-                      ? BorderSide.none
-                      : BorderSide(color: border),
-                ),
-              ),
-            ),
-          );
-        }
-
-        return GlassSheet(
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadius.sheet),
-              ),
-            ),
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                bottom: 8 + MediaQuery.viewPaddingOf(ctx).bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 10),
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: c.borderSoft,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  // سربرگ
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.check_circle_outline_rounded,
-                          color: c.success,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Text(
-                            'تأیید کار',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: c.textStrong,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => AppNav.back(),
-                          icon: Icon(Icons.close_rounded, color: c.textMuted),
-                          tooltip: 'بستن',
-                        ),
-                      ],
-                    ),
-                  ),
-                  Divider(height: 1, color: c.borderSoft),
-                  // بدنه
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if ((task['title'] ?? '').toString().isNotEmpty) ...[
-                          Text(
-                            task['title'].toString(),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: c.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                        Text(
-                          'توضیحات تأیید (اختیاری)',
-                          style: TextStyle(fontSize: 13, color: c.textStrong),
-                        ),
-                        const SizedBox(height: 6),
-                        TextField(
-                          cursorWidth: 3,
-                          controller: controller,
-                          minLines: 3,
-                          maxLines: 5,
-                          keyboardType: TextInputType.multiline,
-                          style: TextStyle(color: c.textStrong, fontSize: 15),
-                          decoration: InputDecoration(
-                            hintText: 'توضیحات خود را وارد کنید...',
-                            hintStyle: TextStyle(
-                              color: c.textMuted,
-                              fontSize: 13,
-                            ),
-                            contentPadding: const EdgeInsets.all(12),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: c.borderSoft),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: c.primary),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Divider(height: 1, color: c.borderSoft),
-                  // دکمه‌ها — مثلِ فوترِ وب، چسبیده به سمتِ چپ
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
-                    child: Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        button(
-                          label: 'انصراف',
-                          background: const Color(0xFF6C757D),
-                          foreground: Colors.white,
-                          onTap: () => AppNav.back(),
-                        ),
-                        if (canDelegate)
-                          button(
-                            label: 'تأیید و ارجاع',
-                            icon: Icons.arrow_circle_right_outlined,
-                            background: const Color(0xFFFFC107),
-                            foreground: const Color(0xFF212529),
-                            onTap: () {
-                              if (!checkPlanAccess(
-                                PlanFeature.delegate,
-                                label: 'ارجاع کار',
-                              )) {
-                                return;
-                              }
-                              run(onDelegate);
-                            },
-                          ),
-                        if (canKeep)
-                          button(
-                            label: 'تأیید و نگهداری کار',
-                            icon: Icons.bookmark_added_outlined,
-                            background: Colors.transparent,
-                            foreground: c.primary,
-                            border: c.primary,
-                            onTap: () => run(onKeep),
-                          ),
-                        button(
-                          label: 'تأیید',
-                          icon: Icons.check_circle_outline_rounded,
-                          background: c.success,
-                          foreground: Colors.white,
-                          onTap: () => run(onApprove),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+  _openSheet(
+    icon: Icons.check_circle_outline_rounded,
+    iconColor: (c) => c.success,
+    title: 'تأیید کار',
+    task: task,
+    body: (c) => _notesField(
+      c,
+      label: 'توضیحات تأیید (اختیاری)',
+      hint: 'توضیحات خود را وارد کنید...',
+      controller: controller,
+      focusColor: c.primary,
     ),
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    buttons: (c) => [
+      if (canDelegate)
+        _sheetButton(
+          label: 'تأیید و ارجاع',
+          icon: Icons.arrow_circle_right_outlined,
+          background: const Color(0xFFFFC107),
+          foreground: const Color(0xFF212529),
+          onTap: () {
+            if (!checkPlanAccess(PlanFeature.delegate, label: 'ارجاع کار')) {
+              return;
+            }
+            run(onDelegate);
+          },
+        ),
+      if (canKeep)
+        _sheetButton(
+          label: 'تأیید و نگهداری کار',
+          icon: Icons.bookmark_added_outlined,
+          background: Colors.transparent,
+          foreground: c.primary,
+          border: c.primary,
+          onTap: () => run(onKeep),
+        ),
+      _sheetButton(
+        label: 'تأیید',
+        icon: Icons.check_circle_outline_rounded,
+        background: c.success,
+        foreground: Colors.white,
+        onTap: () => run(onApprove),
+      ),
+    ],
   );
 }
 
@@ -256,12 +273,25 @@ void showRejectSheet({
 }) {
   final controller = TextEditingController();
 
-  Get.bottomSheet(
-    Builder(
-      builder: (ctx) {
-        final c = AppColors.of(ctx);
-
-        void submit() {
+  _openSheet(
+    icon: Icons.cancel_outlined,
+    iconColor: (c) => c.danger,
+    title: title,
+    task: task,
+    body: (c) => _notesField(
+      c,
+      label: reasonRequired ? 'دلیل رد (الزامی)' : 'دلیل رد (اختیاری)',
+      hint: 'دلیل رد را بنویسید...',
+      controller: controller,
+      focusColor: c.danger,
+    ),
+    buttons: (c) => [
+      _sheetButton(
+        label: 'رد کردن',
+        icon: Icons.cancel_outlined,
+        background: c.danger,
+        foreground: Colors.white,
+        onTap: () {
           final notes = controller.text.trim();
           if (reasonRequired && notes.isEmpty) {
             AppSnack.error('خطا', 'دلیل رد الزامی است');
@@ -269,189 +299,84 @@ void showRejectSheet({
           }
           AppNav.back();
           onReject(notes);
-        }
+        },
+      ),
+    ],
+  );
+}
 
-        Widget button({
-          required String label,
-          IconData? icon,
-          required Color background,
-          required Color foreground,
-          required VoidCallback onTap,
-        }) {
-          return SizedBox(
-            height: 38,
-            child: TextButton.icon(
-              onPressed: onTap,
-              icon: icon == null
-                  ? const SizedBox.shrink()
-                  : Icon(icon, size: 16, color: foreground),
-              label: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: foreground,
+/// بررسیِ یک درخواست (تمدید موعد، رفع تأخیر، تمدید دوره، اتمام کار):
+/// اطلاعاتِ درخواست + انصراف / تأیید / رد. «رد» شیتِ [showRejectSheet] را با
+/// [rejectTitle] باز می‌کند. سطرهایِ خالیِ [info] نمایش داده نمی‌شوند.
+void showReviewRequestSheet({
+  required dynamic task,
+  required String title,
+  required List<(String, String)> info,
+  required VoidCallback onApprove,
+  required String rejectTitle,
+  required void Function(String reason) onReject,
+  bool reasonRequired = true,
+}) {
+  _openSheet(
+    icon: Icons.hourglass_bottom_rounded,
+    iconColor: (c) => const Color(0xFFF59E0B),
+    title: title,
+    task: task,
+    body: (c) => [
+      for (final (label, value) in info)
+        if (value.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 110,
+                  child: Text(
+                    label,
+                    style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                  ),
                 ),
-              ),
-              style: TextButton.styleFrom(
-                backgroundColor: background,
-                padding: EdgeInsets.symmetric(
-                  horizontal: icon == null ? 14 : 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.button + 3),
-                ),
-              ),
-            ),
-          );
-        }
-
-        final taskTitle = (task == null ? '' : (task['title'] ?? ''))
-            .toString();
-
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-          child: GlassSheet(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.transparent,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(AppRadius.sheet),
-                ),
-              ),
-              child: SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  bottom: 8 + MediaQuery.viewPaddingOf(ctx).bottom,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 10),
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: c.borderSoft,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
+                Expanded(
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.textStrong,
                     ),
-                    // سربرگ
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.cancel_outlined,
-                            color: c.danger,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: c.textStrong,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () => AppNav.back(),
-                            icon: Icon(Icons.close_rounded, color: c.textMuted),
-                            tooltip: 'بستن',
-                          ),
-                        ],
-                      ),
-                    ),
-                    Divider(height: 1, color: c.borderSoft),
-                    // بدنه
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (taskTitle.isNotEmpty) ...[
-                            Text(
-                              taskTitle,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: c.textMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-                          Text(
-                            reasonRequired
-                                ? 'دلیل رد (الزامی)'
-                                : 'دلیل رد (اختیاری)',
-                            style: TextStyle(fontSize: 13, color: c.textStrong),
-                          ),
-                          const SizedBox(height: 6),
-                          TextField(
-                            cursorWidth: 3,
-                            controller: controller,
-                            minLines: 3,
-                            maxLines: 5,
-                            keyboardType: TextInputType.multiline,
-                            style: TextStyle(color: c.textStrong, fontSize: 15),
-                            decoration: InputDecoration(
-                              hintText: 'دلیل رد کار را بنویسید...',
-                              hintStyle: TextStyle(
-                                color: c.textMuted,
-                                fontSize: 13,
-                              ),
-                              contentPadding: const EdgeInsets.all(12),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: c.borderSoft),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: c.danger),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Divider(height: 1, color: c.borderSoft),
-                    // دکمه‌ها — مثلِ شیتِ تأیید، چسبیده به سمتِ چپ
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
-                      child: Wrap(
-                        alignment: WrapAlignment.end,
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          button(
-                            label: 'انصراف',
-                            background: const Color(0xFF6C757D),
-                            foreground: Colors.white,
-                            onTap: () => AppNav.back(),
-                          ),
-                          button(
-                            label: 'رد کردن',
-                            icon: Icons.cancel_outlined,
-                            background: c.danger,
-                            foreground: Colors.white,
-                            onTap: submit,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-        );
-      },
-    ),
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    ],
+    buttons: (c) => [
+      _sheetButton(
+        label: 'تأیید',
+        icon: Icons.check_circle_outline_rounded,
+        background: c.success,
+        foreground: Colors.white,
+        onTap: () {
+          AppNav.back();
+          onApprove();
+        },
+      ),
+      _sheetButton(
+        label: 'رد',
+        icon: Icons.cancel_outlined,
+        background: c.danger,
+        foreground: Colors.white,
+        onTap: () {
+          AppNav.back();
+          showRejectSheet(
+            task: task,
+            title: rejectTitle,
+            reasonRequired: reasonRequired,
+            onReject: onReject,
+          );
+        },
+      ),
+    ],
   );
 }

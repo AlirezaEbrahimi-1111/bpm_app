@@ -346,18 +346,11 @@ class _QuickActionsSheet extends StatelessWidget {
         'task_id': _taskId,
         if (notes.isNotEmpty) 'notes': notes,
       }),
-      onDelegate: (notes) => showModalBottomSheet(
-        context: root,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => GlassSheet(
-          child: _DelegateSheet(
-            taskId: _taskId,
-            c: c,
-            onChanged: onChanged,
-            approveNotes: notes,
-          ),
-        ),
+      onDelegate: (notes) => showApproveAndDelegateSheet(
+        root,
+        taskId: _taskId,
+        notes: notes,
+        onChanged: onChanged,
       ),
     );
   }
@@ -429,36 +422,8 @@ class _QuickActionsSheet extends StatelessWidget {
       return;
     }
     final request = req;
-    final reasonController = TextEditingController();
-    var busy = false;
 
-    Widget row(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 90,
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 12.5, color: c.textMuted),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value.isEmpty ? '—' : value,
-              style: TextStyle(fontSize: 13, color: c.textStrong),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    Future<void> send(bool approve) async {
-      if (!approve && reasonController.text.trim().isEmpty) {
-        AppSnack.error('خطا', 'دلیل رد را بنویسید');
-        return;
-      }
+    Future<void> send(bool approve, [String reason = '']) async {
       try {
         final res = await ApiClient.dio.post(
           approve
@@ -466,11 +431,10 @@ class _QuickActionsSheet extends StatelessWidget {
               : '/api/tasks/reject-deadline.php',
           data: {
             'request_id': request['id'],
-            if (!approve) 'rejection_reason': reasonController.text.trim(),
+            if (!approve) 'rejection_reason': reason,
           },
         );
         final data = ApiClient.parseResponse(res.data);
-        AppNav.back();
         if (data['success'] == true) {
           onChanged();
           ApiClient.markTaskNotificationsRead(_taskId);
@@ -483,98 +447,26 @@ class _QuickActionsSheet extends StatelessWidget {
           AppSnack.error('خطا', data['message'] ?? 'خطا در عملیات');
         }
       } catch (e) {
-        AppNav.back();
         AppSnack.error('خطا', ApiClient.errorMessage(e, 'خطا در عملیات'));
       }
     }
 
-    Get.dialog(
-      StatefulBuilder(
-        builder: (ctx, setDialogState) => GlassDialog(
-          child: AlertDialog(
-            title: Text(
-              'بررسی درخواست تمدید موعد',
-              style: TextStyle(fontSize: 16, color: c.textStrong),
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  row(
-                    'درخواست‌دهنده',
-                    request['requester_name']?.toString() ?? '',
-                  ),
-                  row(
-                    'موعد فعلی',
-                    request['current_deadline_jalali']?.toString() ?? '',
-                  ),
-                  row(
-                    'موعد درخواستی',
-                    request['requested_new_deadline_jalali']?.toString() ?? '',
-                  ),
-                  row('دلیل', request['reason']?.toString() ?? ''),
-                  const SizedBox(height: 10),
-                  TextField(
-                    cursorWidth: 3,
-                    controller: reasonController,
-                    minLines: 1,
-                    maxLines: 3,
-                    keyboardType: TextInputType.multiline,
-                    style: TextStyle(color: c.textStrong),
-                    decoration: InputDecoration(
-                      hintText: 'دلیل رد (فقط برای رد الزامی است)...',
-                      hintStyle: TextStyle(color: c.textMuted, fontSize: 12.5),
-                      filled: true,
-                      fillColor: c.surfaceContainerLow,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: busy ? null : () => AppNav.back(),
-                child: Text('انصراف', style: TextStyle(color: c.textMuted)),
-              ),
-              // 🔧 طبق درخواست: جایِ «تأیید» و «رد» جابه‌جا شد
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        setDialogState(() => busy = true);
-                        await send(true);
-                        if (ctx.mounted) setDialogState(() => busy = false);
-                      },
-                child: busy
-                    ? SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: c.success,
-                        ),
-                      )
-                    : Text('تأیید', style: TextStyle(color: c.success)),
-              ),
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        setDialogState(() => busy = true);
-                        await send(false);
-                        if (ctx.mounted) setDialogState(() => busy = false);
-                      },
-                child: Text('رد', style: TextStyle(color: c.danger)),
-              ),
-            ],
-          ),
+    // 🔧 طبق درخواست: همان باتم‌شیتِ بررسیِ صفحه‌ی جزئیاتِ کار
+    showReviewRequestSheet(
+      task: task,
+      title: 'بررسی درخواست تمدید موعد',
+      info: [
+        ('درخواست‌دهنده', request['requester_name']?.toString() ?? ''),
+        ('موعد فعلی', request['current_deadline_jalali']?.toString() ?? ''),
+        (
+          'موعد پیشنهادی',
+          request['requested_new_deadline_jalali']?.toString() ?? '',
         ),
-      ),
+        ('دلیل', request['reason']?.toString() ?? ''),
+      ],
+      onApprove: () => send(true),
+      rejectTitle: 'رد درخواست تمدید موعد',
+      onReject: (reason) => send(false, reason),
     );
   }
 
@@ -827,17 +719,45 @@ bool _handleOverdueDelegateBlock(
   return true;
 }
 
+/// 🔧 طبق درخواست: شیتِ «تأیید و ارجاع به» — یک‌شکل در منوی لیست‌ها و جزئیاتِ کار.
+/// [onSubmit] اگر داده شود، ارسال را خودِ صفحه انجام می‌دهد (شیت قبلش بسته می‌شود)
+void showApproveAndDelegateSheet(
+  BuildContext context, {
+  required int taskId,
+  required String notes,
+  VoidCallback? onChanged,
+  void Function(int userId, String notes)? onSubmit,
+}) {
+  if (!checkPlanAccess(PlanFeature.delegate, label: 'ارجاع کار')) return;
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => GlassSheet(
+      child: _DelegateSheet(
+        taskId: taskId,
+        c: AppColors.of(context),
+        onChanged: onChanged ?? () {},
+        approveNotes: notes,
+        onSubmit: onSubmit,
+      ),
+    ),
+  );
+}
+
 class _DelegateSheet extends StatefulWidget {
   final int taskId;
   final AppColors c;
   final VoidCallback onChanged;
   // اگر مقدار داشته باشد، این ارجاع همان «تأیید و ارجاع» است
   final String? approveNotes;
+  final void Function(int userId, String notes)? onSubmit;
   const _DelegateSheet({
     required this.taskId,
     required this.c,
     required this.onChanged,
     this.approveNotes,
+    this.onSubmit,
   });
 
   bool get _isApproval => approveNotes != null;
@@ -885,8 +805,13 @@ class _DelegateSheetState extends State<_DelegateSheet> {
 
   Future<void> _delegate(dynamic user) async {
     if (_isSubmitting) return;
-    setState(() => _isSubmitting = true);
     final notes = _notesController.text.trim();
+    if (widget.onSubmit != null) {
+      Navigator.of(context).pop();
+      widget.onSubmit!(int.parse(user['id'].toString()), notes);
+      return;
+    }
+    setState(() => _isSubmitting = true);
     try {
       final res = await ApiClient.dio.post(
         widget._isApproval
@@ -943,12 +868,16 @@ class _DelegateSheetState extends State<_DelegateSheet> {
   Widget build(BuildContext context) {
     final c = widget.c;
     final q = _query.trim().toLowerCase();
+    List<String> fields(dynamic u) => [
+      _userLabel(u),
+      (u['phone'] ?? '').toString(),
+    ];
     final filtered = q.isEmpty
         ? _users
         : rankBySearch<dynamic>(
-            _users.where((u) => searchMatches(_query, [_userLabel(u)])),
+            _users.where((u) => searchMatches(_query, fields(u))),
             _query,
-            (u) => [_userLabel(u)],
+            fields,
           );
 
     final mq = MediaQuery.of(context);
@@ -993,7 +922,7 @@ class _DelegateSheetState extends State<_DelegateSheet> {
                 onChanged: (v) => setState(() => _query = v),
                 style: TextStyle(color: c.textStrong, fontSize: 14.5),
                 decoration: InputDecoration(
-                  hintText: 'جستجوی نام...',
+                  hintText: 'جستجوی نام یا شماره...',
                   hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
                   prefixIcon: Icon(
                     Icons.search_rounded,

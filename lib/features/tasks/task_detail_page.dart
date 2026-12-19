@@ -30,6 +30,7 @@ import '../shell/main_shell.dart';
 import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/refresh/app_refresh.dart';
 import 'widgets/approve_sheet.dart';
+import 'widgets/task_quick_actions_sheet.dart';
 import '../../core/widgets/glass.dart';
 
 class TaskDetailPage extends StatefulWidget {
@@ -2854,7 +2855,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
               subtitle:
                   '${r['requester_name'] ?? ''} — تا ${r['requested_new_deadline_jalali'] ?? ''}',
               isApprover: r['is_approver'] == true,
-              onReview: () => _showDeadlineReviewDialog(r),
+              onReview: () => _showDeadlineReviewSheet(r),
             ),
           ),
           ..._overdueClearRequests.map(
@@ -2864,7 +2865,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
               subtitle:
                   '${r['requester_name'] ?? ''} — ${toPersianDigits(r['periods_count']?.toString() ?? '0')} دوره',
               isApprover: r['is_approver'] == true,
-              onReview: () => _showOverdueClearReviewDialog(r),
+              onReview: () => _showOverdueClearReviewSheet(r),
             ),
           ),
           if (_renewalRequest != null)
@@ -2877,7 +2878,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   _currentUserId != null &&
                   _renewalRequest!['current_approver_id']?.toString() ==
                       _currentUserId.toString(),
-              onReview: () => _showRenewalReviewDialog(_renewalRequest!),
+              onReview: () => _showRenewalReviewSheet(_renewalRequest!),
             ),
           if (_terminationRequest != null)
             _requestBanner(
@@ -2889,8 +2890,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   _currentUserId != null &&
                   _terminationRequest!['reviewer_id']?.toString() ==
                       _currentUserId.toString(),
-              onReview: () =>
-                  _showTerminationReviewDialog(_terminationRequest!),
+              onReview: () => _showTerminationReviewSheet(_terminationRequest!),
             ),
           // ── کارت اطلاعات ──
           // 🔧 طبق درخواست: شماره تسک، ایجادکننده، مسئول انجام، گروه،
@@ -3974,57 +3974,23 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     );
   }
 
-  void _showDeadlineReviewDialog(Map<String, dynamic> request) {
-    final c = AppColors.of(context);
-    Get.dialog(
-      GlassDialog(
-        child: AlertDialog(
-          title: Text(
-            'بررسی درخواست تمدید موعد',
-            style: TextStyle(fontSize: 16, color: c.textStrong),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _reviewInfoRow(
-                'درخواست‌دهنده',
-                request['requester_name']?.toString() ?? '',
-              ),
-              _reviewInfoRow(
-                'موعد فعلی',
-                request['current_deadline_jalali']?.toString() ?? '',
-              ),
-              _reviewInfoRow(
-                'موعد پیشنهادی',
-                request['requested_new_deadline_jalali']?.toString() ?? '',
-              ),
-              _reviewInfoRow('دلیل', request['reason']?.toString() ?? ''),
-            ],
-          ),
-          actions: [
-            // 🔧 طبق درخواست: جایِ «تأیید» و «رد» جابه‌جا شد
-            TextButton(
-              onPressed: () {
-                AppNav.back();
-                _approveDeadlineRequest(request['id']);
-              },
-              child: Text('تأیید', style: TextStyle(color: c.success)),
-            ),
-            TextButton(
-              onPressed: () {
-                AppNav.back();
-                _showRejectionReasonDialog(
-                  title: 'رد درخواست تمدید موعد',
-                  onSubmit: (reason) =>
-                      _rejectDeadlineRequest(request['id'], reason),
-                );
-              },
-              child: Text('رد', style: TextStyle(color: c.danger)),
-            ),
-          ],
+  void _showDeadlineReviewSheet(Map<String, dynamic> request) {
+    showReviewRequestSheet(
+      task: _task,
+      title: 'بررسی درخواست تمدید موعد',
+      info: [
+        ('درخواست‌دهنده', request['requester_name']?.toString() ?? ''),
+        ('موعد فعلی', request['current_deadline_jalali']?.toString() ?? ''),
+        (
+          'موعد پیشنهادی',
+          request['requested_new_deadline_jalali']?.toString() ?? '',
         ),
-      ),
+        ('دلیل', request['reason']?.toString() ?? ''),
+      ],
+      onApprove: () => _approveDeadlineRequest(request['id']),
+      rejectTitle: 'رد درخواست تمدید موعد',
+      reasonRequired: true,
+      onReject: (reason) => _rejectDeadlineRequest(request['id'], reason),
     );
   }
 
@@ -4072,53 +4038,22 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     );
   }
 
-  void _showOverdueClearReviewDialog(Map<String, dynamic> request) {
-    final c = AppColors.of(context);
-    Get.dialog(
-      GlassDialog(
-        child: AlertDialog(
-          title: Text(
-            'بررسی درخواست رفع تأخیر',
-            style: TextStyle(fontSize: 16, color: c.textStrong),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _reviewInfoRow(
-                'درخواست‌دهنده',
-                request['requester_name']?.toString() ?? '',
-              ),
-              _reviewInfoRow(
-                'تعداد دوره‌های معوقه',
-                toPersianDigits(request['periods_count']?.toString() ?? '0'),
-              ),
-              if ((request['reason'] ?? '').toString().isNotEmpty)
-                _reviewInfoRow('دلیل', request['reason'].toString()),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                AppNav.back();
-                _showRejectionReasonDialog(
-                  title: 'رد درخواست رفع تأخیر',
-                  onSubmit: (reason) =>
-                      _rejectOverdueClear(request['id'], reason),
-                );
-              },
-              child: Text('رد', style: TextStyle(color: c.danger)),
-            ),
-            TextButton(
-              onPressed: () {
-                AppNav.back();
-                _approveOverdueClear(request['id']);
-              },
-              child: Text('تأیید', style: TextStyle(color: c.success)),
-            ),
-          ],
+  void _showOverdueClearReviewSheet(Map<String, dynamic> request) {
+    showReviewRequestSheet(
+      task: _task,
+      title: 'بررسی درخواست رفع تأخیر',
+      info: [
+        ('درخواست‌دهنده', request['requester_name']?.toString() ?? ''),
+        (
+          'دوره‌های معوقه',
+          toPersianDigits(request['periods_count']?.toString() ?? '0'),
         ),
-      ),
+        ('دلیل', request['reason']?.toString() ?? ''),
+      ],
+      onApprove: () => _approveOverdueClear(request['id']),
+      rejectTitle: 'رد درخواست رفع تأخیر',
+      reasonRequired: false,
+      onReject: (reason) => _rejectOverdueClear(request['id'], reason),
     );
   }
 
@@ -4280,107 +4215,44 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     );
   }
 
-  void _showRenewalReviewDialog(Map<String, dynamic> request) {
-    final c = AppColors.of(context);
-    Get.dialog(
-      GlassDialog(
-        child: AlertDialog(
-          title: Text(
-            'بررسی درخواست تمدید دوره',
-            style: TextStyle(fontSize: 16, color: c.textStrong),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _reviewInfoRow(
-                'درخواست‌دهنده',
-                request['requester_name']?.toString() ?? '',
-              ),
-              _reviewInfoRow(
-                'شروع جدید',
-                toPersianDigits(request['new_start_date']?.toString() ?? ''),
-              ),
-              _reviewInfoRow(
-                'پایان جدید',
-                toPersianDigits(
-                  (request['new_end_date'] ?? 'نامحدود').toString(),
-                ),
-              ),
-              if ((request['reason'] ?? '').toString().isNotEmpty)
-                _reviewInfoRow('دلیل', request['reason'].toString()),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                AppNav.back();
-                _showRejectionReasonDialog(
-                  title: 'رد درخواست تمدید دوره',
-                  reasonRequired: true,
-                  onSubmit: (reason) => _rejectRenewal(request['id'], reason),
-                );
-              },
-              child: Text('رد', style: TextStyle(color: c.danger)),
-            ),
-            TextButton(
-              onPressed: () {
-                AppNav.back();
-                _approveRenewal(request['id']);
-              },
-              child: Text('تأیید', style: TextStyle(color: c.success)),
-            ),
-          ],
+  void _showRenewalReviewSheet(Map<String, dynamic> request) {
+    showReviewRequestSheet(
+      task: _task,
+      title: 'بررسی درخواست تمدید دوره',
+      info: [
+        ('درخواست‌دهنده', request['requester_name']?.toString() ?? ''),
+        (
+          'شروع جدید',
+          toPersianDigits(request['new_start_date']?.toString() ?? ''),
         ),
-      ),
+        (
+          'پایان جدید',
+          toPersianDigits((request['new_end_date'] ?? 'نامحدود').toString()),
+        ),
+        ('دلیل', request['reason']?.toString() ?? ''),
+      ],
+      onApprove: () => _approveRenewal(request['id']),
+      rejectTitle: 'رد درخواست تمدید دوره',
+      reasonRequired: true,
+      onReject: (reason) => _rejectRenewal(request['id'], reason),
     );
   }
 
-  void _showTerminationReviewDialog(Map<String, dynamic> request) {
-    final c = AppColors.of(context);
-    Get.dialog(
-      GlassDialog(
-        child: AlertDialog(
-          title: Text(
-            'بررسی درخواست اتمام کار',
-            style: TextStyle(fontSize: 16, color: c.textStrong),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _reviewInfoRow(
-                'درخواست‌دهنده',
-                request['requester_name']?.toString() ?? '',
-              ),
-              _reviewInfoRow('دلیل', request['reason']?.toString() ?? ''),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                AppNav.back();
-                _showRejectionReasonDialog(
-                  title: 'رد درخواست اتمام کار',
-                  reasonRequired: true,
-                  onSubmit: (reason) => _reviewTermination(
-                    request['id'],
-                    approve: false,
-                    rejectionReason: reason,
-                  ),
-                );
-              },
-              child: Text('رد', style: TextStyle(color: c.danger)),
-            ),
-            TextButton(
-              onPressed: () {
-                AppNav.back();
-                _reviewTermination(request['id'], approve: true);
-              },
-              child: Text('تأیید', style: TextStyle(color: c.success)),
-            ),
-          ],
-        ),
+  void _showTerminationReviewSheet(Map<String, dynamic> request) {
+    showReviewRequestSheet(
+      task: _task,
+      title: 'بررسی درخواست اتمام کار',
+      info: [
+        ('درخواست‌دهنده', request['requester_name']?.toString() ?? ''),
+        ('دلیل', request['reason']?.toString() ?? ''),
+      ],
+      onApprove: () => _reviewTermination(request['id'], approve: true),
+      rejectTitle: 'رد درخواست اتمام کار',
+      reasonRequired: true,
+      onReject: (reason) => _reviewTermination(
+        request['id'],
+        approve: false,
+        rejectionReason: reason,
       ),
     );
   }
@@ -4443,50 +4315,6 @@ class _TaskDetailPageState extends State<TaskDetailPage>
         'کار تازه ساخته شد — این کار همچنان دست‌نخورده باقی می‌ماند',
       );
     }
-  }
-
-  Widget _reviewInfoRow(String label, String value) {
-    final c = AppColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 90,
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 12.5, color: c.textMuted),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: c.textStrong,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 🔧 طبق درخواست: ردِ درخواست‌ها هم مثلِ «تأیید کار» / «رد کار» به‌صورتِ
-  /// باتم‌شیت (همان showRejectSheet در approve_sheet.dart)، نه مودال
-  void _showRejectionReasonDialog({
-    required String title,
-    required ValueChanged<String> onSubmit,
-    bool reasonRequired = false,
-  }) {
-    showRejectSheet(
-      task: _task,
-      title: title,
-      reasonRequired: reasonRequired,
-      onReject: onSubmit,
-    );
   }
 
   void _showManageViewersSheet() {
@@ -5029,266 +4857,13 @@ class _TaskDetailPageState extends State<TaskDetailPage>
     );
   }
 
+  /// همان شیتِ انتخابِ همکارِ منوی سه‌نقطه‌ی لیست‌ها، تا همه‌جا یک‌شکل باشد
   void _showApproveAndDelegatePicker({String initialNotes = ''}) {
-    if (!checkPlanAccess(PlanFeature.delegate, label: 'ارجاع کار')) return;
-    if (_users.isEmpty) {
-      AppSnack.warning('توجه', 'کاربری برای ارجاع یافت نشد');
-      return;
-    }
-    String searchQuery = '';
-    final searchController = TextEditingController();
-    // توضیحی که در دیالوگِ تأیید نوشته شده، همین‌جا ادامه پیدا می‌کند
-    final notesController = TextEditingController(text: initialNotes);
-    dynamic selectedUserId;
-    String? selectedUserName;
-    final c = AppColors.of(context);
-
-    String userDisplay(dynamic u) {
-      final name = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
-      return name.isEmpty ? (u['phone']?.toString() ?? 'بدون نام') : name;
-    }
-
-    Get.bottomSheet(
-      StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final q = searchQuery.trim().toLowerCase();
-          List<String> userFields(dynamic u) => [
-            userDisplay(u),
-            (u['phone'] ?? '').toString(),
-          ];
-          final filteredUsers = q.isEmpty
-              ? _users
-              : rankBySearch<dynamic>(
-                  _users.where(
-                    (u) => searchMatches(searchQuery, userFields(u)),
-                  ),
-                  searchQuery,
-                  userFields,
-                );
-
-          // 🔧 رفعِ باگِ «تا بالای صفحه می‌رود»: دیگر اینجا padding برایِ
-          // صفحه‌کلید اضافه نمی‌شود — Get.bottomSheet خودش این فاصله را
-          // دورِ کل محتوا می‌کشد
-          return ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(ctx).size.height * 0.8,
-            ),
-            child: GlassSheet(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.transparent,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(20),
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 12),
-                    Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: c.borderSoft,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'تأیید و ارجاع به',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: c.textStrong,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: TextField(
-                        cursorWidth: 3,
-                        controller: searchController,
-                        onChanged: (v) => setSheetState(() => searchQuery = v),
-                        style: TextStyle(color: c.textStrong),
-                        decoration: InputDecoration(
-                          hintText: 'جستجوی نام یا شماره...',
-                          hintStyle: TextStyle(
-                            color: c.textMuted,
-                            fontSize: 13,
-                          ),
-                          prefixIcon: Icon(
-                            Icons.search_rounded,
-                            color: c.textMuted,
-                            size: 20,
-                          ),
-                          filled: true,
-                          fillColor: glassFieldFill(context),
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 4,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: glassFieldBorder(context),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: glassFieldBorder(context),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: c.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Flexible(
-                      child: filteredUsers.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 24),
-                              child: Text(
-                                'نتیجه‌ای یافت نشد',
-                                style: TextStyle(
-                                  color: c.textMuted,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            )
-                          : ListView(
-                              shrinkWrap: true,
-                              children: filteredUsers.map((u) {
-                                final display = userDisplay(u);
-                                final selected = selectedUserId == u['id'];
-                                return ListTile(
-                                  leading: CircleAvatar(
-                                    radius: 16,
-                                    backgroundColor: c.primary.withValues(
-                                      alpha: 0.12,
-                                    ),
-                                    child: Text(
-                                      display.toString().isNotEmpty
-                                          ? display.toString()[0]
-                                          : '?',
-                                      style: TextStyle(
-                                        color: c.primary,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                  title: Text(
-                                    display,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: c.textStrong,
-                                    ),
-                                  ),
-                                  trailing: selected
-                                      ? Icon(
-                                          Icons.check_circle,
-                                          color: c.primary,
-                                        )
-                                      : null,
-                                  onTap: () => setSheetState(() {
-                                    selectedUserId = u['id'];
-                                    selectedUserName = display;
-                                  }),
-                                );
-                              }).toList(),
-                            ),
-                    ),
-
-                    // توضیح
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: TextField(
-                        cursorWidth: 3,
-                        controller: notesController,
-                        // 🔧 رفعِ باگ: توضیحِ ارجاع چندخطی — قبلاً تک‌خطی بود و Enter خطِ جدید نمی‌ساخت
-                        minLines: 1,
-                        maxLines: 4,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        style: TextStyle(color: c.textStrong, fontSize: 15),
-                        decoration: InputDecoration(
-                          hintText: 'توضیح (اختیاری)...',
-                          hintStyle: TextStyle(
-                            color: c.textMuted,
-                            fontSize: 13,
-                          ),
-                          filled: true,
-                          fillColor: glassFieldFill(context),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: glassFieldBorder(context),
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        12,
-                        16,
-                        12 + MediaQuery.of(ctx).padding.bottom,
-                      ),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: selectedUserId == null
-                              ? null
-                              : () {
-                                  AppNav.back();
-                                  _approveAndDelegate(
-                                    selectedUserId,
-                                    notes: notesController.text.trim(),
-                                  );
-                                },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: c.primary,
-                            disabledBackgroundColor: c.primary.withValues(
-                              alpha: 0.4,
-                            ),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            selectedUserName == null
-                                ? 'یک نفر را انتخاب کنید'
-                                : 'تأیید و ارجاع به $selectedUserName',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-      backgroundColor: Colors.transparent,
+    showApproveAndDelegateSheet(
+      context,
+      taskId: widget.taskId,
+      notes: initialNotes,
+      onSubmit: (userId, notes) => _approveAndDelegate(userId, notes: notes),
     );
   }
 
