@@ -297,7 +297,7 @@ class UpdateDialog extends StatelessWidget {
           // 🔧 طبق درخواست: کارتِ شیشه‌ای (نیمه‌شفاف؛ پشتش را GlassDialog تار می‌کند)
           colors: dark
               ? const [Color(0xD92A1F4A), Color(0xCC17122A)]
-              : const [Color(0xE0F3EDFF), Color(0xD1FFFFFF)],
+              : const [Color(0xF5F3EDFF), Color(0xF2FFFFFF)],
         ),
         border: Border.all(
           color: _purple.withValues(alpha: dark ? 0.35 : 0.25),
@@ -384,6 +384,8 @@ class UpdateDialog extends StatelessWidget {
       child: Dialog(
         // راکت بالای کارت بیرون می‌زند — خودِ Dialog شفاف، کارت شیشه‌ای است
         backgroundColor: Colors.transparent,
+        // بدونِ لبه — وگرنه لبه‌ی GlassDialog قابِ خالی دورِ موشک می‌کشد
+        shape: const RoundedRectangleBorder(),
         elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
         child: ConstrainedBox(
