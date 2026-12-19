@@ -505,47 +505,46 @@ class _NotificationsPageState extends State<NotificationsPage>
     );
   }
 
-  // وسطِ عمودیِ صفحه (نه پایین، زیرِ دکمه‌ی جستجو) — همچنان قابلِ
-  // کشیدن برای تازه‌سازی
-  Widget _buildEmpty(AppColors c) => LayoutBuilder(
-    builder: (_, box) => ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: _offlineNoCache
-                        ? c.borderSoft.withValues(alpha: 0.4)
-                        : c.primary.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    _offlineNoCache
-                        ? Icons.wifi_off_rounded
-                        : Icons.notifications_none_rounded,
-                    size: 48,
-                    color: _offlineNoCache ? c.textMuted : c.primary,
-                  ),
+  // وسطِ صفحه و ثابت: 🔧 طبق درخواست پیام با کشیدن جابه‌جا نمی‌شود. لیستِ خالیِ
+  // رویش فقط حرکتِ «کشیدن برای تازه‌سازی» را می‌گیرد
+  Widget _buildEmpty(AppColors c) => Stack(
+    children: [
+      Positioned.fill(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: _offlineNoCache
+                      ? c.borderSoft.withValues(alpha: 0.4)
+                      : c.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 16),
-                Text(
+                child: Icon(
                   _offlineNoCache
-                      ? 'هنوز داده‌ای برای نمایش آفلاین ذخیره نشده'
-                      : 'اعلانی وجود ندارد',
-                  style: TextStyle(color: c.textMuted, fontSize: 15),
+                      ? Icons.wifi_off_rounded
+                      : Icons.notifications_none_rounded,
+                  size: 48,
+                  color: _offlineNoCache ? c.textMuted : c.primary,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _offlineNoCache
+                    ? 'هنوز داده‌ای برای نمایش آفلاین ذخیره نشده'
+                    : 'اعلانی وجود ندارد',
+                style: TextStyle(color: c.textMuted, fontSize: 15),
+              ),
+            ],
           ),
         ),
-      ],
-    ),
+      ),
+      Positioned.fill(
+        child: ListView(physics: const AlwaysScrollableScrollPhysics()),
+      ),
+    ],
   );
 
   Widget _buildNotifCard(AppColors c, Map<String, dynamic> notif) {
