@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/task_labels.dart';
 import '../../../core/utils/task_search.dart';
 import '../../tasks/task_detail_page.dart';
+import '../../tasks/widgets/task_quick_actions_sheet.dart';
+import '../../../core/widgets/app_snack.dart';
 import '../../../core/widgets/glass.dart';
 
 /// کادرِ جستجویِ سراسری — با دکمه‌ی «فلش رو به بالا»ی شناور در همه‌ی
@@ -218,6 +220,60 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
       }
     } catch (_) {}
     return [];
+  }
+
+  /// شناسه‌ی کاری که اطلاعاتش برای باز شدنِ منویِ سه‌نقطه در حالِ دریافت است
+  int? _menuLoadingId;
+
+  /// 🔧 طبق درخواست: سه‌نقطه‌ی هر کار همان منویِ داشبورد را باز می‌کند.
+  /// نتیجه‌ی جستجویِ سرور فقط عنوان دارد و گزینه‌های منو به وضعیت و مسئولِ کار
+  /// وابسته‌اند؛ پس ردیفِ کاملِ همان کار از منبعِ داشبورد (my-tasks) گرفته
+  /// می‌شود. اگر کار در فهرستِ کاربر نباشد، منو «عملیاتی موجود نیست» می‌گوید.
+  Future<void> _openTaskMenu(dynamic task) async {
+    if (_menuLoadingId != null) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final id = int.tryParse(task['id']?.toString() ?? '');
+    if (id == null) return;
+    bool same(dynamic t) => t['id']?.toString() == id.toString();
+
+    dynamic full = task['status'] != null
+        ? task
+        : _tasks.where(same).firstOrNull;
+    if (full == null) {
+      setState(() => _menuLoadingId = id);
+      try {
+        final res = await ApiClient.dio.get(
+          '/api/tasks/my-tasks.php',
+          queryParameters: {'task_id': id},
+        );
+        final data = ApiClient.parseResponse(res.data);
+        if (data['success'] != true) throw Exception();
+        final list = data['data']?['tasks'];
+        full = (list is List ? list.where(same).firstOrNull : null) ?? task;
+      } catch (e) {
+        AppSnack.error(
+          'خطا',
+          ApiClient.errorMessage(e, 'خطا در اتصال به سرور'),
+        );
+        return;
+      } finally {
+        if (mounted) setState(() => _menuLoadingId = null);
+      }
+    }
+    if (!mounted) return;
+    showTaskQuickActionsSheet(
+      context,
+      task: full,
+      onChanged: _reloadAfterAction,
+    );
+  }
+
+  /// پس از عملیات از منو، نتیجه‌های همین کادر هم تازه شوند
+  void _reloadAfterAction() {
+    if (!mounted) return;
+    _load();
+    final query = _query.trim();
+    if (query.length >= 2) _searchTasksOnServer(query);
   }
 
   List<String> _notifFields(dynamic n) => [
@@ -526,6 +582,10 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
         Navigator.of(context).pop();
         Get.to(() => TaskDetailPage(taskId: task['id']));
       },
+      onMore: () => _openTaskMenu(task),
+      moreLoading:
+          _menuLoadingId != null &&
+          _menuLoadingId.toString() == task['id']?.toString(),
     );
   }
 
@@ -566,12 +626,16 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    VoidCallback? onMore,
+    bool moreLoading = false,
   }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        // ناحیه‌ی لمسِ سه‌نقطه (۳۶×۴۰) تا نزدیکِ لبه‌ی ردیف می‌آید؛ فاصله‌ها
+        // به‌همان اندازه کم شده‌اند تا ظاهرِ ردیف عوض نشود
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 5, 8),
         decoration: BoxDecoration(
           color: glassFieldFill(context),
           borderRadius: BorderRadius.circular(14),
@@ -589,34 +653,60 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: c.textStrong,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 3),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      subtitle,
-                      style: TextStyle(fontSize: 11, color: c.textMuted),
-                      // گزیده‌ی متنِ منطبق دو خط جا دارد (مثلِ نتایجِ گوگل)
-                      maxLines: 2,
+                      title,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: c.textStrong,
+                      ),
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        style: TextStyle(fontSize: 11, color: c.textMuted),
+                        // گزیده‌ی متنِ منطبق دو خط جا دارد (مثلِ نتایجِ گوگل)
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-            const SizedBox(width: 10),
-            Icon(Icons.more_vert_rounded, color: c.textMuted, size: 18),
+            const SizedBox(width: 1),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onMore ?? onTap,
+              child: SizedBox(
+                width: 36,
+                height: 40,
+                child: Center(
+                  child: moreLoading
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: c.primary,
+                          ),
+                        )
+                      : Icon(
+                          Icons.more_vert_rounded,
+                          color: c.textMuted,
+                          size: 18,
+                        ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
