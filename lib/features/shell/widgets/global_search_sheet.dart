@@ -682,31 +682,35 @@ class _GlobalSearchSheetState extends State<_GlobalSearchSheet> {
                 ),
               ),
             ),
-            const SizedBox(width: 1),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onMore ?? onTap,
-              child: SizedBox(
-                width: 36,
-                height: 40,
-                child: Center(
-                  child: moreLoading
-                      ? SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: c.primary,
+            // فقط کارها منو دارند؛ ردیفِ اطلاعیه سه‌نقطه ندارد
+            if (onMore != null) ...[
+              const SizedBox(width: 1),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onMore,
+                child: SizedBox(
+                  width: 36,
+                  height: 40,
+                  child: Center(
+                    child: moreLoading
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: c.primary,
+                            ),
+                          )
+                        : Icon(
+                            Icons.more_vert_rounded,
+                            color: c.textMuted,
+                            size: 18,
                           ),
-                        )
-                      : Icon(
-                          Icons.more_vert_rounded,
-                          color: c.textMuted,
-                          size: 18,
-                        ),
+                  ),
                 ),
               ),
-            ),
+            ] else
+              const SizedBox(width: 9),
           ],
         ),
       ),

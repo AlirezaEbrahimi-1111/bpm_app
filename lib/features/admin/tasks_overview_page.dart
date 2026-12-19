@@ -646,12 +646,9 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
                       ),
                     ),
                     Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        0,
-                        20,
-                        4 + MediaQuery.of(ctx).padding.bottom,
-                      ),
+                      // فاصله‌ی دکمه‌های گوشی را SafeAreaیِ بالا می‌دهد؛ قبلاً این‌جا هم
+                      // دوباره اضافه می‌شد و پایینِ شیت خالی می‌ماند
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
