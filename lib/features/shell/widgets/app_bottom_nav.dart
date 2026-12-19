@@ -46,14 +46,8 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    // 🔧 طبق درخواست: رویِ داشبورد نوار شیشه‌ای (گلس‌مورفیسم) است؛
-    // تب‌ها/صفحه‌هایِ دیگر مثلِ قبل
-    final glass = MainShell.glassTabs.contains(selectedIndex);
-    // 🔧 طبق درخواست: پشتِ خودِ نوار هیچ چیز دیده نمی‌شود (پس‌زمینه‌ی نوار
-    // کاملاً مات). دورِ نوار فقط یک گرادیانِ پیوسته است که دقیقاً از لبه‌ی بالایِ
-    // نوار شروع می‌شود و تا پایینِ صفحه به رنگِ صفحه می‌رسد — بدونِ پله و بدونِ
-    // مرز. تاریِ واقعی (BackdropFilter) عمداً حذف شد: فلاتر تاریِ تدریجی ندارد و
-    // هر لایه‌ی تار لبه‌ی تیز می‌سازد
+    // 🔧 طبق درخواست: نوار در همه‌ی صفحه‌ها همان نوارِ شیشه‌ایِ داشبورد است
+    // (قبلاً صفحه‌های منوی کناری نوارِ خاکستریِ مات داشتند)
     // 🔧 رفعِ باگ: بدونِ alignment، Stack فرزندش را به ابتدایِ سطر (در RTL
     // سمتِ راست) می‌چسباند و نوار از وسط جابه‌جا می‌شد
     return SizedBox(
@@ -61,32 +55,14 @@ class AppBottomNav extends StatelessWidget {
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      c.bgPage.withValues(alpha: 0),
-                      c.bgPage.withValues(alpha: glass ? 0 : navFadeStrength),
-                    ],
-                    stops: const [0, 0.6],
-                  ),
-                ),
-              ),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.only(top: navFadeAbove, bottom: 4),
             child: SafeArea(
               top: false,
               child: FractionallySizedBox(
                 widthFactor: 0.9,
-                child: _navShell(
-                  c: c,
-                  glass: glass,
+                child: GlassSurface(
+                  borderRadius: BorderRadius.circular(30),
                   child: SizedBox(
                     height: 70,
                     child: Padding(
@@ -141,20 +117,6 @@ class AppBottomNav extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  /// بدنه‌ی نوار: رویِ داشبورد شیشه‌ای، وگرنه همان رنگِ ماتِ navBarBg
-  Widget _navShell({
-    required AppColors c,
-    required bool glass,
-    required Widget child,
-  }) {
-    final r = BorderRadius.circular(30);
-    if (glass) return GlassSurface(borderRadius: r, child: child);
-    return ClipRRect(
-      borderRadius: r,
-      child: ColoredBox(color: c.navBarBg, child: child),
     );
   }
 
