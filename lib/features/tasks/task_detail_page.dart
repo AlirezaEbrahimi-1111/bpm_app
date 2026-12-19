@@ -2604,20 +2604,27 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   // هرگز از کادر بیرون نمی‌زنند.
   Widget _floatingBar({required Widget child}) {
     final c = AppColors.of(context);
+    // 🔧 طبق درخواست: در تمِ تاریک کادر پررنگ (۸۵٪) و بدونِ سایه است تا
+    // نوشته‌های زیرش دیده نشوند؛ تمِ روشن مثلِ قبل شیشه‌ای می‌ماند
+    final dark = glassIsDark(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
-        color: glassFieldFill(context),
+        color: dark
+            ? c.surfaceContainerHigh.withValues(alpha: 0.85)
+            : glassFieldFill(context),
         borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: c.primary.withValues(alpha: 0.28),
-            blurRadius: 20,
-            spreadRadius: -2,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: dark
+            ? null
+            : [
+                BoxShadow(
+                  color: c.primary.withValues(alpha: 0.28),
+                  blurRadius: 20,
+                  spreadRadius: -2,
+                  offset: const Offset(0, 8),
+                ),
+              ],
       ),
       child: child,
     );
