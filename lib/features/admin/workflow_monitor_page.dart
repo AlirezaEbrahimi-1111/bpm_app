@@ -96,6 +96,17 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
   bool _onlyMine = false;
   String _query = '';
 
+  // 🔧 سرعت: اول فقط موارد باز می‌آیند (۹۴٪ داده بسته‌شده است)؛ بسته‌شده‌ها
+  // فقط وقتی کاربر فیلترش را بزند
+  bool _closedLoaded = false;
+  bool _closedLoading = false;
+  bool _closedFailed = false;
+  int _loadSeq = 0;
+  Map? _stats; // آمار کل از سرور (همه، نه فقط جاری‌ها)
+  List<dynamic> _creatorRows = []; // ایجادکننده‌های همه‌ی روتین‌ها
+
+  bool get _needsClosed => _filter != 'active' && _filter != 'delayed';
+
   @override
   void initState() {
     super.initState();
@@ -103,21 +114,32 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
   }
 
   Future<void> _load() async {
+    final seq = ++_loadSeq;
     setState(() {
       _isLoading = true;
+      _closedLoaded = _closedLoading = _closedFailed = false;
       _error = null;
     });
     try {
       final results = await Future.wait([
-        ApiClient.dio.get('/api/workflows/list.php'),
+        ApiClient.dio.get(
+          '/api/workflows/list.php',
+          queryParameters: {'scope': 'open'},
+        ),
         ApiClient.dio.get('/api/workflows/routines-list.php'),
       ]);
+      if (!mounted || seq != _loadSeq) return;
       final data = results[0].data;
       if (data['success'] == true) {
         setState(() {
           _workflows = data['workflows'] as List? ?? [];
+          _stats = data['stats'] as Map?;
+          _creatorRows = data['creators'] as List? ?? [];
           _isLoading = false;
+          // سرورِ قدیمی scope را نمی‌شناسد و همه را می‌دهد
+          _closedLoaded = data['scope'] == null;
         });
+        _ensureClosed();
       } else {
         setState(() {
           _error = data['message']?.toString() ?? 'خطا در دریافت روتین‌ها';
@@ -130,11 +152,87 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
       }
       _loadSections();
     } catch (e) {
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _error = ApiClient.errorMessage(e, 'خطا در اتصال به سرور');
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _loadClosed() async {
+    if (_closedLoaded || _closedLoading) return;
+    final seq = _loadSeq;
+    setState(() {
+      _closedLoading = true;
+      _closedFailed = false;
+    });
+    try {
+      final res = await ApiClient.dio.get(
+        '/api/workflows/list.php',
+        queryParameters: {'scope': 'closed'},
+      );
+      if (!mounted || seq != _loadSeq) return;
+      if (res.data['success'] != true) throw Exception('closed');
+      final closed = res.data['workflows'] as List? ?? [];
+      final openIds = {for (final x in _workflows) x['id'].toString()};
+      setState(() {
+        _workflows = [
+          ..._workflows,
+          ...closed.where((x) => !openIds.contains(x['id'].toString())),
+        ];
+        _closedLoaded = true;
+        _closedLoading = false;
+      });
+    } catch (_) {
+      if (!mounted || seq != _loadSeq) return;
+      setState(() {
+        _closedLoading = false;
+        _closedFailed = true;
+      });
+    }
+  }
+
+  /// بعد از تغییر فیلتر: اگر فیلتر موارد بسته‌شده را هم می‌خواهد، بیاورشان
+  void _ensureClosed() {
+    if (_needsClosed) _loadClosed();
+  }
+
+  /// خطِ وضعیتِ موارد بسته‌شده (در حال آمدن / خطا)؛ null = چیزی برای نمایش نیست
+  Widget? _closedHint(AppColors c) {
+    if (!_needsClosed || (!_closedLoading && !_closedFailed)) return null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: _closedLoading
+            ? [
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: c.primary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'در حال بارگذاری روتین‌های بسته‌شده…',
+                  style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                ),
+              ]
+            : [
+                Text(
+                  'روتین‌های بسته‌شده بارگذاری نشد',
+                  style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                ),
+                TextButton(
+                  onPressed: _loadClosed,
+                  child: const Text('تلاش دوباره'),
+                ),
+              ],
+      ),
+    );
   }
 
   // جدا و بی‌صدا — اگر نیامد، فقط فیلترِ «واحد» نمایش داده نمی‌شود
@@ -199,6 +297,10 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
 
   int _countStatus(String status) =>
       _workflows.where((w) => w['status'] == status).length;
+
+  /// عددِ کارت‌ها از آمارِ سرور؛ fallback فقط برای سرورِ قدیمی (فهرستِ کامل)
+  int _stat(String key, int Function() fallback) =>
+      int.tryParse(_stats?[key]?.toString() ?? '') ?? fallback();
 
   // مثلِ وب: parseInt(w.progress) || 0 — پیشرفت ممکن است رشته باشد
   int get _avgProgress {
@@ -363,162 +465,189 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
                   : RefreshIndicator(
                       color: c.primary,
                       onRefresh: _load,
-                      child: ListView(
-                        padding: EdgeInsets.fromLTRB(
-                          16,
-                          12,
-                          16,
-                          24 + navBarFootprint(context),
-                        ),
-                        children: [
-                          // 🔧 طبق درخواست (مثلِ وب — stats-grid): چهار کارت، آمار از
-                          // روی همان فهرستِ کامل (loadStats/updateAvgProgress وب)
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _statCard(
-                                  c,
-                                  icon: Icons.timelapse_rounded,
-                                  tint: const Color(0xFF2563EB),
-                                  label: 'جاری',
-                                  // همان فرمول فیلتر «جاری»
-                                  value: toPersianDigits(
-                                    _countStatus('in_progress') +
-                                        _countStatus('delayed'),
+                      child: Builder(
+                        builder: (context) {
+                          final items = _filtered;
+                          final hint = _closedHint(c);
+                          final header = <Widget>[
+                            // 🔧 طبق درخواست (مثلِ وب — stats-grid): چهار کارت، آمار از
+                            // روی همان فهرستِ کامل (loadStats/updateAvgProgress وب)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _statCard(
+                                    c,
+                                    icon: Icons.timelapse_rounded,
+                                    tint: const Color(0xFF2563EB),
+                                    label: 'جاری',
+                                    // همان فرمول فیلتر «جاری»
+                                    value: toPersianDigits(
+                                      _stat(
+                                        'active',
+                                        () =>
+                                            _countStatus('in_progress') +
+                                            _countStatus('delayed'),
+                                      ),
+                                    ),
+                                    filterKey: 'active',
                                   ),
-                                  filterKey: 'active',
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: _statCard(
-                                  c,
-                                  icon: Icons.warning_amber_rounded,
-                                  tint: const Color(0xFFEF4444),
-                                  label: 'دارای تأخیر',
-                                  value: toPersianDigits(
-                                    _countStatus('delayed'),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _statCard(
+                                    c,
+                                    icon: Icons.warning_amber_rounded,
+                                    tint: const Color(0xFFEF4444),
+                                    label: 'دارای تأخیر',
+                                    value: toPersianDigits(
+                                      _stat(
+                                        'delayed',
+                                        () => _countStatus('delayed'),
+                                      ),
+                                    ),
+                                    filterKey: 'delayed',
                                   ),
-                                  filterKey: 'delayed',
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _statCard(
-                                  c,
-                                  icon: Icons.check_circle_outline_rounded,
-                                  tint: const Color(0xFF1B7B39),
-                                  label: 'تکمیل شده',
-                                  value: toPersianDigits(
-                                    _countStatus('completed'),
-                                  ),
-                                  filterKey: 'completed',
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: _statCard(
-                                  c,
-                                  icon: Icons.trending_up_rounded,
-                                  tint: const Color(0xFFF59E0B),
-                                  label: 'میانگین پیشرفت',
-                                  value: toPersianDigits('$_avgProgress٪'),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          TextField(
-                            cursorWidth: 3,
-                            onChanged: (v) => setState(() => _query = v),
-                            style: TextStyle(color: c.textStrong, fontSize: 15),
-                            decoration: InputDecoration(
-                              hintText: 'جستجو بر اساس عنوان یا شناسه...',
-                              hintStyle: TextStyle(
-                                color: c.textMuted,
-                                fontSize: 13,
-                              ),
-                              prefixIcon: Icon(
-                                Icons.search_rounded,
-                                color: c.textMuted,
-                              ),
-                              filled: true,
-                              fillColor: glassFieldFill(context),
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 4,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: glassFieldBorder(context),
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: glassFieldBorder(context),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: c.primary,
-                                  width: 1.5,
-                                ),
-                              ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          // 🔧 طبق درخواست (مثلِ صفحه‌ی «کارها»): همه‌ی فیلترها داخلِ
-                          // یک bottom sheet — وضعیت، روتین، واحد، ایجادکننده، روتین‌های من
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: () => _showFilterSheet(c),
-                              icon: Icon(
-                                Icons.tune_rounded,
-                                size: 18,
-                                color: c.primary,
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _statCard(
+                                    c,
+                                    icon: Icons.check_circle_outline_rounded,
+                                    tint: const Color(0xFF1B7B39),
+                                    label: 'تکمیل شده',
+                                    value: toPersianDigits(
+                                      _stat(
+                                        'completed',
+                                        () => _countStatus('completed'),
+                                      ),
+                                    ),
+                                    filterKey: 'completed',
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _statCard(
+                                    c,
+                                    icon: Icons.trending_up_rounded,
+                                    tint: const Color(0xFFF59E0B),
+                                    label: 'میانگین پیشرفت',
+                                    value: toPersianDigits(
+                                      '${_stat('avg_progress', () => _avgProgress)}٪',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            TextField(
+                              cursorWidth: 3,
+                              onChanged: (v) => setState(() => _query = v),
+                              style: TextStyle(
+                                color: c.textStrong,
+                                fontSize: 15,
                               ),
-                              label: Text(
-                                _hasActiveFilters ? 'فیلتر (فعال)' : 'فیلتر',
-                                style: TextStyle(
-                                  color: c.primary,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13.5,
+                              decoration: InputDecoration(
+                                hintText: 'جستجو بر اساس عنوان یا شناسه...',
+                                hintStyle: TextStyle(
+                                  color: c.textMuted,
+                                  fontSize: 13,
                                 ),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                side: BorderSide(
-                                  color: c.primary.withValues(alpha: 0.5),
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  color: c.textMuted,
                                 ),
-                                minimumSize: const Size.fromHeight(
-                                  _buttonHeight,
+                                filled: true,
+                                fillColor: glassFieldFill(context),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 4,
                                 ),
-                                shape: RoundedRectangleBorder(
+                                border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                    color: glassFieldBorder(context),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                    color: glassFieldBorder(context),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                    color: c.primary,
+                                    width: 1.5,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 14),
-                          if (_filtered.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 60),
-                              child: Center(
-                                child: Text(
-                                  'روتینی یافت نشد',
-                                  style: TextStyle(color: c.textMuted),
+                            const SizedBox(height: 10),
+                            // 🔧 طبق درخواست (مثلِ صفحه‌ی «کارها»): همه‌ی فیلترها داخلِ
+                            // یک bottom sheet — وضعیت، روتین، واحد، ایجادکننده، روتین‌های من
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: () => _showFilterSheet(c),
+                                icon: Icon(
+                                  Icons.tune_rounded,
+                                  size: 18,
+                                  color: c.primary,
+                                ),
+                                label: Text(
+                                  _hasActiveFilters ? 'فیلتر (فعال)' : 'فیلتر',
+                                  style: TextStyle(
+                                    color: c.primary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(
+                                    color: c.primary.withValues(alpha: 0.5),
+                                  ),
+                                  minimumSize: const Size.fromHeight(
+                                    _buttonHeight,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
                                 ),
                               ),
-                            )
-                          else
-                            ..._filtered.map((w) => _workflowCard(c, w)),
-                        ],
+                            ),
+                            const SizedBox(height: 14),
+                            ?hint,
+                            if (items.isEmpty && hint == null)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 60,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'روتینی یافت نشد',
+                                    style: TextStyle(color: c.textMuted),
+                                  ),
+                                ),
+                              ),
+                          ];
+                          // فقط کارت‌های روی صفحه ساخته می‌شوند
+                          return ListView.builder(
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              12,
+                              16,
+                              24 + navBarFootprint(context),
+                            ),
+                            itemCount: header.length + items.length,
+                            itemBuilder: (_, i) => i < header.length
+                                ? header[i]
+                                : _workflowCard(c, items[i - header.length]),
+                          );
+                        },
                       ),
                     ),
             ),
@@ -882,6 +1011,7 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
                                   _creatorId = creatorId;
                                   _onlyMine = onlyMine;
                                 });
+                                _ensureClosed();
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: c.primary,
@@ -919,7 +1049,7 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
   /// ایجادکننده‌های روتین‌های همین فهرست: id → نام (مرتب بر اساس نام)
   Map<String, String> get _creators {
     final m = <String, String>{};
-    for (final w in _workflows) {
+    for (final w in [..._workflows, ..._creatorRows]) {
       final id = w['created_by']?.toString();
       if (id == null || id.isEmpty) continue;
       final name =
@@ -952,7 +1082,10 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
     );
     if (filterKey == null) return card;
     return GestureDetector(
-      onTap: () => setState(() => _filter = filterKey),
+      onTap: () {
+        setState(() => _filter = filterKey);
+        _ensureClosed();
+      },
       child: card,
     );
   }

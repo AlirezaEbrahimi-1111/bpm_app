@@ -40,6 +40,33 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
   // 🔧 طبق درخواست: این وضعیت‌ها به‌صورتِ پیش‌فرض نمایش داده نشوند
   static const _hiddenByDefaultStatuses = {'completed', 'rejected', 'stopped'};
 
+  // 🔧 سرعت: اول فقط موارد باز می‌آیند (۹۴٪ داده بسته‌شده است)؛ بسته‌شده‌ها
+  // فقط وقتی کاربر فیلترش را بزند
+  bool _closedLoaded = false;
+  bool _closedLoading = false;
+  bool _closedFailed = false;
+  int _loadSeq = 0;
+
+  /// فیلترهایی که هیچ کارِ بسته‌شده‌ای نشان نمی‌دهند
+  static const _openOnlyFilters = {
+    'open',
+    't_not_started',
+    't_in_progress',
+    't_deleg_by_me',
+    't_deleg_to_me',
+    't_pending',
+    't_termination',
+    't_period_today',
+    't_approved',
+    'wf_not_started',
+    'wf_active',
+    'wf_pending',
+    'wf_approved',
+  };
+
+  bool get _needsClosed =>
+      _filterStatus != null && !_openOnlyFilters.contains(_filterStatus);
+
   @override
   void initState() {
     super.initState();
@@ -47,18 +74,24 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
   }
 
   Future<void> _load() async {
+    final seq = ++_loadSeq;
     setState(() {
       _isLoading = true;
+      _closedLoaded = _closedLoading = _closedFailed = false;
       _error = null;
     });
     try {
       final results = await Future.wait([
         ApiClient.dio.get(
           '/api/tasks/overview.php',
-          queryParameters: {'include_my_tasks': _includeMyTasks ? '1' : '0'},
+          queryParameters: {
+            'include_my_tasks': _includeMyTasks ? '1' : '0',
+            'scope': 'open',
+          },
         ),
         ApiClient.dio.get('/api/users/list.php'),
       ]);
+      if (!mounted || seq != _loadSeq) return;
       final data = results[0].data;
       if (data['success'] == true) {
         setState(() {
@@ -68,7 +101,10 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
               ? data['subordinates_count']
               : null;
           _isLoading = false;
+          // سرورِ قدیمی scope را نمی‌شناسد و همه را می‌دهد
+          _closedLoaded = data['scope'] == null;
         });
+        _ensureClosed();
       } else {
         setState(() {
           _error = data['message']?.toString() ?? 'خطا در دریافت کارها';
@@ -80,11 +116,90 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
         _users = usersData['users'] as List? ?? [];
       }
     } catch (e) {
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _error = ApiClient.errorMessage(e, 'خطا در اتصال به سرور');
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _loadClosed() async {
+    if (_closedLoaded || _closedLoading) return;
+    final seq = _loadSeq;
+    setState(() {
+      _closedLoading = true;
+      _closedFailed = false;
+    });
+    try {
+      final res = await ApiClient.dio.get(
+        '/api/tasks/overview.php',
+        queryParameters: {
+          'include_my_tasks': _includeMyTasks ? '1' : '0',
+          'scope': 'closed',
+        },
+      );
+      if (!mounted || seq != _loadSeq) return;
+      if (res.data['success'] != true) throw Exception('closed');
+      final closed = res.data['tasks'] as List? ?? [];
+      final openIds = {for (final x in _tasks) x['id'].toString()};
+      setState(() {
+        _tasks = [
+          ..._tasks,
+          ...closed.where((x) => !openIds.contains(x['id'].toString())),
+        ];
+        _closedLoaded = true;
+        _closedLoading = false;
+      });
+    } catch (_) {
+      if (!mounted || seq != _loadSeq) return;
+      setState(() {
+        _closedLoading = false;
+        _closedFailed = true;
+      });
+    }
+  }
+
+  /// بعد از تغییر فیلتر: اگر فیلتر موارد بسته‌شده را هم می‌خواهد، بیاورشان
+  void _ensureClosed() {
+    if (_needsClosed) _loadClosed();
+  }
+
+  /// خطِ وضعیتِ موارد بسته‌شده (در حال آمدن / خطا)؛ null = چیزی برای نمایش نیست
+  Widget? _closedHint(AppColors c) {
+    if (!_needsClosed || (!_closedLoading && !_closedFailed)) return null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: _closedLoading
+            ? [
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: c.primary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'در حال بارگذاری کارهای بسته‌شده…',
+                  style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                ),
+              ]
+            : [
+                Text(
+                  'کارهای بسته‌شده بارگذاری نشد',
+                  style: TextStyle(fontSize: 12.5, color: c.textMuted),
+                ),
+                TextButton(
+                  onPressed: _loadClosed,
+                  child: const Text('تلاش دوباره'),
+                ),
+              ],
+      ),
+    );
   }
 
   String _userLabel(dynamic u) {
@@ -205,159 +320,174 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
                   : RefreshIndicator(
                       color: c.primary,
                       onRefresh: _load,
-                      child: ListView(
-                        padding: EdgeInsets.fromLTRB(
-                          16,
-                          12,
-                          16,
-                          24 + navBarFootprint(context),
-                        ),
-                        children: [
-                          if (_userRole == 'manager')
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: Text(
-                                _subordinatesCount == null
-                                    ? 'کارهای زیردستان شما'
-                                    : 'کارهای زیردستان شما — $_subordinatesCount نفر',
-                                style: TextStyle(
-                                  fontSize: 12,
+                      child: Builder(
+                        builder: (context) {
+                          final items = _filtered;
+                          final hint = _closedHint(c);
+                          final header = <Widget>[
+                            if (_userRole == 'manager')
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Text(
+                                  _subordinatesCount == null
+                                      ? 'کارهای زیردستان شما'
+                                      : 'کارهای زیردستان شما — $_subordinatesCount نفر',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: c.textMuted,
+                                  ),
+                                ),
+                              ),
+                            TextField(
+                              cursorWidth: 3,
+                              onChanged: (v) => setState(() => _query = v),
+                              style: TextStyle(
+                                color: c.textStrong,
+                                fontSize: 15,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'جستجو در عنوان، توضیحات، شناسه...',
+                                hintStyle: TextStyle(
+                                  color: c.textMuted,
+                                  fontSize: 13,
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
                                   color: c.textMuted,
                                 ),
-                              ),
-                            ),
-                          TextField(
-                            cursorWidth: 3,
-                            onChanged: (v) => setState(() => _query = v),
-                            style: TextStyle(color: c.textStrong, fontSize: 15),
-                            decoration: InputDecoration(
-                              hintText: 'جستجو در عنوان، توضیحات، شناسه...',
-                              hintStyle: TextStyle(
-                                color: c.textMuted,
-                                fontSize: 13,
-                              ),
-                              prefixIcon: Icon(
-                                Icons.search_rounded,
-                                color: c.textMuted,
-                              ),
-                              filled: true,
-                              fillColor: glassFieldFill(context),
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 4,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: glassFieldBorder(context),
+                                filled: true,
+                                fillColor: glassFieldFill(context),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 4,
                                 ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: glassFieldBorder(context),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: c.primary,
-                                  width: 1.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: () => _showFilterSheet(c),
-                              icon: Icon(
-                                _hasActiveFilters
-                                    ? Icons.filter_alt_rounded
-                                    : Icons.filter_alt_outlined,
-                                size: 18,
-                                color: c.primary,
-                              ),
-                              label: Text(
-                                _hasActiveFilters ? 'فیلتر (فعال)' : 'فیلتر',
-                                style: TextStyle(
-                                  color: c.primary,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13.5,
-                                ),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                side: BorderSide(
-                                  color: c.primary.withValues(alpha: 0.5),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 13,
-                                ),
-                                shape: RoundedRectangleBorder(
+                                border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                    color: glassFieldBorder(context),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                    color: glassFieldBorder(context),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                    color: c.primary,
+                                    width: 1.5,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          // 🔧 طبق وب: فقط برایِ manager معنا دارد (supervisor خودش
-                          // همه‌چیز را می‌بیند)
-                          if (_userRole == 'manager') ...[
                             const SizedBox(height: 10),
-                            GestureDetector(
-                              onTap: () {
-                                setState(
-                                  () => _includeMyTasks = !_includeMyTasks,
-                                );
-                                _load();
-                              },
-                              child: Row(
-                                children: [
-                                  Checkbox(
-                                    value: _includeMyTasks,
-                                    onChanged: (v) {
-                                      setState(
-                                        () => _includeMyTasks = v ?? true,
-                                      );
-                                      _load();
-                                    },
-                                    activeColor: c.primary,
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: () => _showFilterSheet(c),
+                                icon: Icon(
+                                  _hasActiveFilters
+                                      ? Icons.filter_alt_rounded
+                                      : Icons.filter_alt_outlined,
+                                  size: 18,
+                                  color: c.primary,
+                                ),
+                                label: Text(
+                                  _hasActiveFilters ? 'فیلتر (فعال)' : 'فیلتر',
+                                  style: TextStyle(
+                                    color: c.primary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13.5,
                                   ),
-                                  Text(
-                                    'نمایش کارهای من',
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(
+                                    color: c.primary.withValues(alpha: 0.5),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 13,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // 🔧 طبق وب: فقط برایِ manager معنا دارد (supervisor خودش
+                            // همه‌چیز را می‌بیند)
+                            if (_userRole == 'manager') ...[
+                              const SizedBox(height: 10),
+                              GestureDetector(
+                                onTap: () {
+                                  setState(
+                                    () => _includeMyTasks = !_includeMyTasks,
+                                  );
+                                  _load();
+                                },
+                                child: Row(
+                                  children: [
+                                    Checkbox(
+                                      value: _includeMyTasks,
+                                      onChanged: (v) {
+                                        setState(
+                                          () => _includeMyTasks = v ?? true,
+                                        );
+                                        _load();
+                                      },
+                                      activeColor: c.primary,
+                                    ),
+                                    Text(
+                                      'نمایش کارهای من',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: c.textStrong,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            ?hint,
+                            if (items.isEmpty && hint == null)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 60,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'کاری یافت نشد',
                                     style: TextStyle(
-                                      fontSize: 13,
-                                      color: c.textStrong,
+                                      color: c.textMuted,
+                                      fontSize: 14,
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 12),
-                          if (_filtered.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 60),
-                              child: Center(
-                                child: Text(
-                                  'کاری یافت نشد',
-                                  style: TextStyle(
-                                    color: c.textMuted,
-                                    fontSize: 14,
-                                  ),
                                 ),
                               ),
-                            )
-                          else
-                            ..._filtered.map(
-                              (t) => TaskListCard(
+                          ];
+                          // فقط کارت‌های روی صفحه ساخته می‌شوند
+                          return ListView.builder(
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              12,
+                              16,
+                              24 + navBarFootprint(context),
+                            ),
+                            itemCount: header.length + items.length,
+                            itemBuilder: (_, i) {
+                              if (i < header.length) return header[i];
+                              final t = items[i - header.length];
+                              return TaskListCard(
                                 task: t,
                                 showPeople: true,
                                 overview: true,
                                 onTap: () => _openDetail(t),
                                 onChanged: _load,
-                              ),
-                            ),
-                        ],
+                              );
+                            },
+                          );
+                        },
                       ),
                     ),
             ),
@@ -536,6 +666,7 @@ class _TasksOverviewPageState extends State<TasksOverviewPage> {
                                   _filterStatus = status;
                                   _filterType = type;
                                 });
+                                _ensureClosed();
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: c.primary,
