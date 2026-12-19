@@ -13,9 +13,9 @@ import '../../core/widgets/app_snack.dart';
 import '../../core/widgets/app_switch.dart';
 import 'chat_api.dart';
 import 'chat_conversation_page.dart';
+import 'chat_image_viewer.dart';
 import 'chat_widgets.dart';
 import 'member_picker_page.dart';
-import '../../core/share/share_service.dart';
 import '../../core/widgets/glass.dart';
 
 /// 🔧 طبق درخواست: دراورِ اطلاعاتِ گفتگو — مثلِ تلگرام و عیناً طبقِ دو دراورِ
@@ -40,12 +40,20 @@ class ChatInfoDrawer extends StatefulWidget {
   /// کاربر از گروه خارج شد یا گفتگو را حذف کرد — صفحه‌ی گفتگو بسته شود
   final VoidCallback onClosedConversation;
 
+  /// «نمایش در گفتگو» از منوی عکس: دراور بسته شود و گفتگو روی پیام برود
+  final void Function(int messageId) onShowMessage;
+
+  /// «حذف» از منوی عکس → true یعنی پیام حذف شد
+  final Future<bool> Function(int messageId, bool forEveryone) onDeleteMessage;
+
   const ChatInfoDrawer({
     super.key,
     required this.conversationId,
     required this.conv,
     required this.onChanged,
     required this.onClosedConversation,
+    required this.onShowMessage,
+    required this.onDeleteMessage,
   });
 
   @override
@@ -1254,7 +1262,7 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
           return ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: GestureDetector(
-              onTap: () => isImage ? _openImage(url) : openChatAttachment(f),
+              onTap: () => isImage ? _openImage(url, f) : openChatAttachment(f),
               child: !isImage
                   ? Container(
                       color: Colors.black87,
@@ -1327,31 +1335,40 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
     return toPersianDigits(dt.substring(5, 10).replaceAll('-', '/'));
   }
 
-  void _openImage(String url) {
+  void _openImage(String url, Map<String, dynamic> f) {
+    final id = int.tryParse('${f['message_id']}');
     Get.to(
-      () => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          actions: [
-            if (ShareService.supported)
-              IconButton(
-                icon: const Icon(Icons.share_rounded),
-                tooltip: 'اشتراک‌گذاری',
-                onPressed: () => ShareService.shareNetworkImage(url, _headers),
-              ),
-          ],
-        ),
-        body: Center(
-          child: InteractiveViewer(
-            maxScale: 5,
-            child: Image.network(url, headers: _headers),
-          ),
-        ),
+      () => ChatImageViewer(
+        url: url,
+        headers: _headers,
+        onShowInChat: id == null ? null : () => widget.onShowMessage(id),
+        onDelete: id == null ? null : (ctx) => _deleteImage(ctx, f, id),
       ),
     );
+  }
+
+  Future<bool> _deleteImage(
+    BuildContext ctx,
+    Map<String, dynamic> f,
+    int id,
+  ) async {
+    bool same(Map<String, dynamic> x) => '${x['message_id']}' == '$id';
+    final mine =
+        f['user_id'] != null &&
+        '${f['user_id']}' == '${ApiClient.currentUserId}';
+    final everyone = await showChatDeleteDialog(
+      ctx,
+      canEveryone: mine || _isOwner || widget.conv['is_owner'] == true,
+      isGroup: _isGroup,
+      name: _title,
+      warnWhole:
+          '${f['has_text'] ?? 0}' == '1' ||
+          (_files ?? []).where(same).length > 1,
+    );
+    if (everyone == null) return false;
+    final ok = await widget.onDeleteMessage(id, everyone);
+    if (ok && mounted) setState(() => _files?.removeWhere(same));
+    return ok;
   }
 
   Widget _memberRow(AppColors c, Map<String, dynamic> m, int? me) {

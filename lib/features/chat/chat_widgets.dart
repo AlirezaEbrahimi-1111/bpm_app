@@ -5,8 +5,10 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/network/api_client.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/utils/persian_number.dart';
 import '../../core/widgets/app_snack.dart';
+import '../../core/widgets/glass.dart';
 import 'chat_api.dart';
 
 /// رنگ‌های تلگرام‌مانندِ چت (روشن/تاریک)
@@ -233,4 +235,72 @@ String chatFileSize(int bytes) {
   if (bytes < 1024 * 1024)
     return toPersianDigits('${(bytes / 1024).toStringAsFixed(0)} کیلوبایت');
   return toPersianDigits('${(bytes / 1024 / 1024).toStringAsFixed(1)} مگابایت');
+}
+
+/// پنجره‌ی تأییدِ حذفِ پیام → null: انصراف، true: برای همه، false: فقط برای من.
+/// [warnWhole]: حذف از روی عکس، وقتی پیام جز آن عکس چیزِ دیگری هم دارد.
+Future<bool?> showChatDeleteDialog(
+  BuildContext context, {
+  required bool canEveryone,
+  required bool isGroup,
+  required String name,
+  bool warnWhole = false,
+}) {
+  var forEveryone = canEveryone;
+  final c = AppColors.of(context);
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: StatefulBuilder(
+        builder: (ctx, setS) => GlassDialog(
+          child: AlertDialog(
+            title: const Text('حذف پیام', style: TextStyle(fontSize: 16)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'آیا از حذف این پیام مطمئن هستید؟',
+                  style: TextStyle(fontSize: 13.5, color: c.textStrong),
+                ),
+                if (warnWhole) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'این پیام جز این عکس، متن یا فایل دیگری هم دارد. با حذف، کل پیام پاک می‌شود.',
+                    style: TextStyle(fontSize: 13, color: c.danger),
+                  ),
+                ],
+                if (canEveryone) ...[
+                  const SizedBox(height: 8),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: forEveryone,
+                    onChanged: (v) => setS(() => forEveryone = v ?? false),
+                    title: Text(
+                      isGroup ? 'برای همه هم حذف شود' : 'برای $name هم حذف شود',
+                      style: TextStyle(fontSize: 13, color: c.textStrong),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('انصراف'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, forEveryone),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: const Text('حذف'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

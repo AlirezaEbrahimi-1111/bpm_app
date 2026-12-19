@@ -1,11 +1,17 @@
 package com.malek.bpm
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import java.io.File
@@ -48,6 +54,14 @@ class MainActivity : FlutterActivity() {
         // 🔧 طبق درخواست: اشتراک‌گذاریِ عکسِ چت با منویِ اشتراکِ گوشی
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "malekbpm/share")
             .setMethodCallHandler { call, result ->
+                if (call.method == "saveToGallery") {
+                    saveToGallery(
+                        File(call.argument<String>("path")!!),
+                        call.argument<String>("mime") ?: "image/jpeg",
+                        result,
+                    )
+                    return@setMethodCallHandler
+                }
                 if (call.method != "shareFile") {
                     result.notImplemented()
                     return@setMethodCallHandler
@@ -103,6 +117,81 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // ───── ذخیره‌ی عکسِ چت در گالری (آلبومِ BPM) ─────
+    private var pendingSave: (() -> Unit)? = null
+    private var pendingSaveResult: MethodChannel.Result? = null
+
+    private fun saveToGallery(file: File, mime: String, result: MethodChannel.Result) {
+        val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
+        // از اندروید ۱۰ به بعد نوشتن در MediaStore اجازه نمی‌خواهد
+        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.M until Build.VERSION_CODES.Q &&
+            checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingSaveResult?.error("permission", null, null)
+            pendingSaveResult = result
+            pendingSave = { writeToGallery(file, mime, result) }
+            requestPermissions(arrayOf(permission), SAVE_REQUEST)
+            return
+        }
+        writeToGallery(file, mime, result)
+    }
+
+    private fun writeToGallery(file: File, mime: String, result: MethodChannel.Result) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
+                    put(MediaStore.Images.Media.MIME_TYPE, mime)
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/BPM")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val uri = contentResolver.insert(
+                    MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values
+                )!!
+                try {
+                    contentResolver.openOutputStream(uri)!!.use { out ->
+                        file.inputStream().use { it.copyTo(out) }
+                    }
+                } catch (e: Throwable) {
+                    contentResolver.delete(uri, null, null)
+                    throw e
+                }
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                contentResolver.update(uri, values, null, null)
+            } else {
+                @Suppress("DEPRECATION")
+                val pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+                val target = File(File(pictures, "BPM").apply { mkdirs() }, file.name)
+                file.copyTo(target, overwrite = true)
+                MediaScannerConnection.scanFile(this, arrayOf(target.path), arrayOf(mime), null)
+            }
+            result.success(true)
+        } catch (e: Throwable) {
+            result.error("save", e.message, null)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode != SAVE_REQUEST) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+            return
+        }
+        val save = pendingSave
+        val result = pendingSaveResult
+        pendingSave = null
+        pendingSaveResult = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            save?.invoke()
+        } else {
+            result?.error("permission", null, null)
+        }
+    }
+
+    private companion object {
+        const val SAVE_REQUEST = 4107
     }
 
     private fun normalize(value: Any?): String =

@@ -5,6 +5,8 @@
     <!-- 🔧 برایِ گرفتنِ عکسِ مستقیم با دوربین و ضبطِ صدا در پیوستِ کار -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- ذخیره‌ی عکسِ چت در گالری؛ فقط اندرویدِ ۹ و قدیمی‌تر (از ۱۰ به بعد لازم نیست) -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application

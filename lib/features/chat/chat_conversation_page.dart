@@ -16,8 +16,8 @@ import '../tasks/create_task_page.dart';
 import 'chat_api.dart';
 import 'chat_widgets.dart';
 import 'forward_picker_page.dart';
+import 'chat_image_viewer.dart';
 import 'chat_info_drawer.dart';
-import '../../core/share/share_service.dart';
 
 /// صفحه‌ی یک گفتگو — به سبکِ تلگرام.
 ///
@@ -814,15 +814,18 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     _focus.requestFocus();
   }
 
-  Future<void> _delete(
-    Map<String, dynamic> m, {
-    required bool forEveryone,
-  }) async {
+  Future<bool> _delete(int id, {required bool forEveryone}) async {
     try {
-      await ChatApi.delete((m['id'] as num).toInt(), forEveryone: forEveryone);
-      setState(() => _messages.removeWhere((x) => x['id'] == m['id']));
+      await ChatApi.delete(id, forEveryone: forEveryone);
+      if (mounted) {
+        setState(
+          () => _messages.removeWhere((x) => (x['id'] as num).toInt() == id),
+        );
+      }
+      return true;
     } catch (e) {
       AppSnack.error('خطا', e.toString());
+      return false;
     }
   }
 
@@ -1107,62 +1110,20 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   /// پیام، یا سازنده‌ی گروه)، با یک تیک می‌پرسد: در گفتگوی دونفره «برای
   /// {نام مخاطب} هم حذف شود؟» و در گروه «برای همه هم حذف شود؟» (پیش‌فرض
   /// روشن، مثلِ وب). وگرنه فقط «حذف برای من» را تأیید می‌گیرد.
-  Future<void> _confirmDelete(Map<String, dynamic> m) async {
-    final canEveryone = m['is_own'] == true || _conv['is_owner'] == true;
-    final name = (_conv['title'] ?? '').toString();
-    var forEveryone = canEveryone;
-    final c = AppColors.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: StatefulBuilder(
-          builder: (ctx, setS) => GlassDialog(
-            child: AlertDialog(
-              title: const Text('حذف پیام', style: TextStyle(fontSize: 16)),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'آیا از حذف این پیام مطمئن هستید؟',
-                    style: TextStyle(fontSize: 13.5, color: c.textStrong),
-                  ),
-                  if (canEveryone) ...[
-                    const SizedBox(height: 8),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: forEveryone,
-                      onChanged: (v) => setS(() => forEveryone = v ?? false),
-                      title: Text(
-                        _isGroup
-                            ? 'برای همه هم حذف شود'
-                            : 'برای $name هم حذف شود',
-                        style: TextStyle(fontSize: 13, color: c.textStrong),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('انصراف'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  style: TextButton.styleFrom(foregroundColor: Colors.red),
-                  child: const Text('حذف'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+  Future<bool> _confirmDelete(
+    Map<String, dynamic> m, {
+    BuildContext? dialogContext,
+    bool warnWhole = false,
+  }) async {
+    final everyone = await showChatDeleteDialog(
+      dialogContext ?? context,
+      canEveryone: m['is_own'] == true || _conv['is_owner'] == true,
+      isGroup: _isGroup,
+      name: (_conv['title'] ?? '').toString(),
+      warnWhole: warnWhole,
     );
-    if (ok == true) _delete(m, forEveryone: canEveryone && forEveryone);
+    if (everyone == null) return false;
+    return _delete((m['id'] as num).toInt(), forEveryone: everyone);
   }
 
   // ───────────────────────── نما ─────────────────────────
@@ -1361,7 +1322,9 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
   /// پرش به یک پیام: اگر بارگذاری نشده، پیام‌های اطرافش گرفته می‌شود؛ بعد اسکرول و هاله‌ی کوتاه
   Future<void> _jumpTo(int id) async {
-    if (!_messages.any((m) => (m['id'] as num).toInt() == id)) {
+    // بارگذاری شده ولی آن‌قدر دور که ساخته نشده هم مثلِ «بارگذاری‌نشده» است
+    if (!_messages.any((m) => (m['id'] as num).toInt() == id) ||
+        _keys[id]?.currentContext == null) {
       try {
         final data = await ChatApi.messagesAround(_cid, id);
         final list =
@@ -1439,6 +1402,12 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
               onClosedConversation: () {
                 if (mounted) Navigator.of(context).pop();
               },
+              onShowMessage: (id) {
+                _scaffoldKey.currentState?.closeEndDrawer();
+                _jumpTo(id);
+              },
+              onDeleteMessage: (id, everyone) =>
+                  _delete(id, forEveryone: everyone),
             ),
             // دراور فقط با لمسِ نوارِ بالا باز شود، نه کشیدنِ لبه
             endDrawerEnableOpenDragGesture: false,
@@ -2050,7 +2019,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
               ),
             ),
           if (reply != null) _replyQuote(cc, reply, own),
-          ...images.map((a) => _imageAttachment(a)),
+          ...images.map((a) => _imageAttachment(m, a)),
           ...files.map((a) => _fileAttachment(c, cc, a, own)),
           if (text.isNotEmpty)
             Padding(
@@ -2297,12 +2266,25 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     );
   }
 
-  Widget _imageAttachment(Map a) {
+  Widget _imageAttachment(Map<String, dynamic> m, Map a) {
     final url = ChatApi.fileUrl((a['id'] as num).toInt(), view: true);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: GestureDetector(
-        onTap: () => Get.to(() => _ImageViewer(url: url, headers: _headers)),
+        onTap: () => Get.to(
+          () => ChatImageViewer(
+            url: url,
+            headers: _headers,
+            onShowInChat: () => _jumpTo((m['id'] as num).toInt()),
+            onDelete: (ctx) => _confirmDelete(
+              m,
+              dialogContext: ctx,
+              warnWhole:
+                  ((m['attachments'] as List?) ?? []).length > 1 ||
+                  (m['message'] ?? '').toString().trim().isNotEmpty,
+            ),
+          ),
+        ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: ConstrainedBox(
@@ -2690,40 +2672,6 @@ class _SwipeToReplyState extends State<_SwipeToReply> {
             child: widget.child,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// نمایشِ تمام‌صفحه‌ی عکس با بزرگ‌نمایی
-class _ImageViewer extends StatelessWidget {
-  final String url;
-  final Map<String, String> headers;
-  const _ImageViewer({required this.url, required this.headers});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        // 🔧 طبق درخواست: اشتراک‌گذاریِ عکس با منویِ اشتراکِ گوشی
-        actions: [
-          if (ShareService.supported)
-            IconButton(
-              icon: const Icon(Icons.share_rounded),
-              tooltip: 'اشتراک‌گذاری',
-              onPressed: () => ShareService.shareNetworkImage(url, headers),
-            ),
-        ],
-      ),
-      body: Center(
-        child: InteractiveViewer(
-          maxScale: 5,
-          child: Image.network(url, headers: headers),
-        ),
       ),
     );
   }

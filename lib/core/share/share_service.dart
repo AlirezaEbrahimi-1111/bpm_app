@@ -28,44 +28,78 @@ class ShareService {
   static bool get supported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  /// عکسِ چت را دانلود و در cache/share_out می‌گذارد
+  /// (مسیرِ مجازِ res/xml/bpm_share_paths.xml) → {path, mime}
+  static Future<Map<String, String>> _download(
+    String url,
+    Map<String, String> headers,
+  ) async {
+    final res = await dio.Dio().get<List<int>>(
+      url,
+      options: dio.Options(
+        headers: headers,
+        responseType: dio.ResponseType.bytes,
+      ),
+    );
+    final bytes = Uint8List.fromList(res.data ?? const []);
+    if (bytes.isEmpty) throw Exception('empty');
+    final type = (res.headers.value('content-type') ?? '')
+        .toLowerCase()
+        .split(';')
+        .first
+        .trim();
+    final ext = type.contains('png')
+        ? 'png'
+        : type.contains('webp')
+        ? 'webp'
+        : type.contains('gif')
+        ? 'gif'
+        : 'jpg';
+    final dir = Directory('${(await getTemporaryDirectory()).path}/share_out');
+    await dir.create(recursive: true);
+    final file = File(
+      '${dir.path}/bpm_${DateTime.now().millisecondsSinceEpoch}.$ext',
+    );
+    await file.writeAsBytes(bytes);
+    return {
+      'path': file.path,
+      'mime': type.startsWith('image/')
+          ? type
+          : 'image/${ext == 'jpg' ? 'jpeg' : ext}',
+    };
+  }
+
   /// عکسِ چت را دانلود می‌کند و منویِ اشتراک‌گذاریِ گوشی را باز می‌کند
   static Future<void> shareNetworkImage(
     String url,
     Map<String, String> headers,
   ) async {
     try {
-      final res = await dio.Dio().get<List<int>>(
-        url,
-        options: dio.Options(
-          headers: headers,
-          responseType: dio.ResponseType.bytes,
-        ),
-      );
-      final bytes = Uint8List.fromList(res.data ?? const []);
-      if (bytes.isEmpty) throw Exception('empty');
-      final type = (res.headers.value('content-type') ?? '').toLowerCase();
-      final ext = type.contains('png')
-          ? 'png'
-          : type.contains('webp')
-          ? 'webp'
-          : type.contains('gif')
-          ? 'gif'
-          : 'jpg';
-      // باید زیرِ cache/share_out باشد (res/xml/bpm_share_paths.xml)
-      final dir = Directory(
-        '${(await getTemporaryDirectory()).path}/share_out',
-      );
-      await dir.create(recursive: true);
-      final file = File(
-        '${dir.path}/bpm_${DateTime.now().millisecondsSinceEpoch}.$ext',
-      );
-      await file.writeAsBytes(bytes);
-      await _share.invokeMethod('shareFile', {
-        'path': file.path,
-        'mime': type.startsWith('image/') ? type : 'image/$ext',
-      });
+      await _share.invokeMethod('shareFile', await _download(url, headers));
     } catch (_) {
       AppSnack.error('اشتراک‌گذاری', 'اشتراک‌گذاریِ عکس ممکن نشد');
+    }
+  }
+
+  /// 🔧 طبق درخواست: عکسِ چت در گالریِ گوشی، آلبومِ «BPM»
+  static Future<void> saveNetworkImage(
+    String url,
+    Map<String, String> headers,
+  ) async {
+    try {
+      final file = await _download(url, headers);
+      await _share.invokeMethod('saveToGallery', file);
+      File(file['path']!).delete().ignore();
+      AppSnack.success('ذخیره شد', 'عکس در آلبوم BPM گالری ذخیره شد');
+    } on PlatformException catch (e) {
+      AppSnack.error(
+        'ذخیره در گالری',
+        e.code == 'permission'
+            ? 'برای ذخیره‌ی عکس، اجازه‌ی دسترسی به حافظه لازم است'
+            : 'ذخیره‌ی عکس ممکن نشد',
+      );
+    } catch (_) {
+      AppSnack.error('ذخیره در گالری', 'ذخیره‌ی عکس ممکن نشد');
     }
   }
 

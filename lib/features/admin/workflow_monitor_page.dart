@@ -1249,7 +1249,9 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
 
   Widget _workflowCard(AppColors c, dynamic w) {
     final status = (w['status'] ?? '').toString();
-    final progress = (w['progress'] is num ? w['progress'] as num : 0)
+    // 🔧 رفعِ باگ: سرور درصد را رشته می‌دهد ("40")؛ قبلاً فقط عدد پذیرفته
+    // می‌شد و نوار همیشه صفر می‌ماند
+    final progress = (num.tryParse(w['progress']?.toString() ?? '') ?? 0)
         .toDouble();
     final assignee =
         '${w['assignee_first_name'] ?? ''} ${w['assignee_last_name'] ?? ''}'
@@ -1328,8 +1330,13 @@ class _WorkflowMonitorPageState extends State<WorkflowMonitorPage> {
               borderRadius: BorderRadius.circular(8),
               child: LinearProgressIndicator(
                 value: (progress / 100).clamp(0, 1),
-                minHeight: 6,
-                backgroundColor: c.borderSoft,
+                minHeight: 8,
+                // 🔧 طبق درخواست: زمینه‌ی نوار کم‌رنگِ همان رنگِ وضعیت، تا روی
+                // کارتِ روشن حتی با صفر درصد هم دیده شود
+                backgroundColor: _statusColor(
+                  c,
+                  status,
+                ).withValues(alpha: 0.22),
                 valueColor: AlwaysStoppedAnimation(_statusColor(c, status)),
               ),
             ),
