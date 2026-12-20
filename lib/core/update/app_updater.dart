@@ -277,8 +277,9 @@ class UpdateDialog extends StatelessWidget {
   static const _purple = Color(0xFF8E57FE);
   static const _purpleDeep = Color(0xFF6D3BF0);
   // ارتفاعِ تصویرِ موشک و مقداری که از بالای کارت بیرون می‌زند
-  static const _imgH = 180.0;
-  static const _overflow = 82.0;
+  // 🔧 طبق درخواست: موشک ۵۰٪ کوچک‌تر (قبلاً خودِ موشک ≈۱۰۴ بود) و بدونِ هاله
+  static const _imgH = 52.0;
+  static const _overflow = 26.0;
 
   @override
   Widget build(BuildContext context) {
@@ -288,7 +289,7 @@ class UpdateDialog extends StatelessWidget {
 
     final card = Container(
       margin: const EdgeInsets.only(top: _overflow),
-      padding: const EdgeInsets.fromLTRB(20, _imgH - _overflow + 6, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, _imgH - _overflow + 14, 20, 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
         gradient: LinearGradient(
