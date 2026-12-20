@@ -907,7 +907,6 @@ class _AddHolidaySheetState extends State<_AddHolidaySheet> {
                           decoration: _decoration(c, 'مثال: عید نوروز'),
                         ),
                         const SizedBox(height: 14),
-                        _label(c, 'توضیحات (اختیاری)'),
                         TextField(
                           cursorWidth: 3,
                           controller: _descController,
@@ -915,7 +914,7 @@ class _AddHolidaySheetState extends State<_AddHolidaySheet> {
                           maxLines: 4,
                           keyboardType: TextInputType.multiline,
                           style: TextStyle(color: c.textStrong),
-                          decoration: _decoration(c, 'توضیحات اضافی...'),
+                          decoration: _decoration(c, 'توضیحات (اختیاری)...'),
                         ),
                       ],
                     ),

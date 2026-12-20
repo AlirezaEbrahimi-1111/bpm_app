@@ -2464,11 +2464,6 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    'توضیحات تکمیلی',
-                    style: TextStyle(fontSize: 13, color: c.textMuted),
-                  ),
-                  const SizedBox(height: 8),
                   TextField(
                     cursorWidth: 3,
                     controller: notesController,
@@ -4567,18 +4562,13 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                   ],
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  'توضیحات (اختیاری)',
-                  style: TextStyle(fontSize: 13, color: c.textMuted),
-                ),
-                const SizedBox(height: 8),
                 TextField(
                   cursorWidth: 3,
                   controller: notesController,
                   maxLines: 3,
                   style: TextStyle(color: c.textStrong),
                   decoration: InputDecoration(
-                    hintText: 'توضیحی درباره انجام کار...',
+                    hintText: 'توضیحات (اختیاری)...',
                     hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
                     filled: true,
                     fillColor: glassFieldFill(context),
