@@ -24,9 +24,7 @@ Widget _sheetButton({
     height: 38,
     child: TextButton.icon(
       onPressed: onTap,
-      icon: icon == null
-          ? const SizedBox.shrink()
-          : Icon(icon, size: 16, color: foreground),
+      icon: icon == null ? null : Icon(icon, size: 16, color: foreground),
       label: Text(
         label,
         style: TextStyle(
@@ -54,53 +52,49 @@ Widget _cancelButton() => _sheetButton(
   onTap: () => AppNav.back(),
 );
 
-/// برچسب + فیلدِ چندخطیِ توضیح/دلیل
-List<Widget> _notesField(
+/// فیلدِ چندخطیِ توضیح/دلیل. 🔧 طبق درخواست: برچسبِ بالایِ کادر ندارد؛
+/// اختیاری/الزامی‌بودن در متنِ راهنمای داخلِ کادر می‌آید
+Widget _notesField(
   AppColors c, {
-  required String label,
   required String hint,
   required TextEditingController controller,
   required Color focusColor,
   required ValueNotifier<String?> error,
-}) => [
-  Text(label, style: TextStyle(fontSize: 13, color: c.textStrong)),
-  const SizedBox(height: 6),
-  ValueListenableBuilder<String?>(
-    valueListenable: error,
-    builder: (_, errorText, _) => TextField(
-      cursorWidth: 3,
-      controller: controller,
-      onChanged: (_) => error.value = null,
-      minLines: 3,
-      maxLines: 5,
-      keyboardType: TextInputType.multiline,
-      style: TextStyle(color: c.textStrong, fontSize: 15),
-      decoration: InputDecoration(
-        hintText: hint,
-        errorText: errorText,
-        hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
-        contentPadding: const EdgeInsets.all(12),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: c.danger),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: c.danger),
-        ),
-        errorStyle: TextStyle(color: c.danger, fontSize: 12),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: c.borderSoft),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: focusColor),
-        ),
+}) => ValueListenableBuilder<String?>(
+  valueListenable: error,
+  builder: (_, errorText, _) => TextField(
+    cursorWidth: 3,
+    controller: controller,
+    onChanged: (_) => error.value = null,
+    minLines: 3,
+    maxLines: 5,
+    keyboardType: TextInputType.multiline,
+    style: TextStyle(color: c.textStrong, fontSize: 15),
+    decoration: InputDecoration(
+      hintText: hint,
+      errorText: errorText,
+      hintStyle: TextStyle(color: c.textMuted, fontSize: 13),
+      contentPadding: const EdgeInsets.all(12),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: c.danger),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: c.danger),
+      ),
+      errorStyle: TextStyle(color: c.danger, fontSize: 12),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: c.borderSoft),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: focusColor),
       ),
     ),
   ),
-];
+);
 
 /// بدنه‌ی مشترک: دستگیره، سربرگ با آیکن و بستن، عنوانِ کار، محتوا، دکمه‌ها.
 /// فاصله‌ی صفحه‌کلید را خودِ Get.bottomSheet اضافه می‌کند (اینجا دوباره نه).
@@ -275,11 +269,10 @@ Widget _actionRow(
   onTap: onTap,
 );
 
-/// گرفتنِ توضیح/دلیل با همان ظاهرِ منو: عنوانِ کار، کادرِ متن و یک ردیفِ انجام
+/// گرفتنِ توضیح/دلیل: عنوانِ وسط‌چین، نامِ کار، کادرِ متن و دکمه‌ی انجام در سمتِ چپ
 void _openNotesSheet({
   required String title,
   required dynamic task,
-  required String label,
   required String hint,
   required IconData icon,
   required String actionLabel,
@@ -288,7 +281,7 @@ void _openNotesSheet({
   bool notesRequired = false,
 }) {
   final controller = TextEditingController();
-  // خطا زیرِ خودِ کادر؛ اسنک‌بار رویِ ردیفِ انجام می‌افتاد و آن را می‌پوشاند
+  // خطا زیرِ خودِ کادر؛ اسنک‌بار رویِ دکمه‌ی انجام می‌افتاد و آن را می‌پوشاند
   final error = ValueNotifier<String?>(null);
   final taskTitle = (task == null ? '' : (task['title'] ?? '')).toString();
 
@@ -307,9 +300,8 @@ void _openNotesSheet({
               ),
               const SizedBox(height: 10),
             ],
-            ..._notesField(
+            _notesField(
               c,
-              label: label,
               hint: hint,
               controller: controller,
               focusColor: color(c),
@@ -318,20 +310,27 @@ void _openNotesSheet({
           ],
         ),
       ),
-      _actionRow(
-        c,
-        icon: icon,
-        label: actionLabel,
-        color: color(c),
-        onTap: () {
-          final notes = controller.text.trim();
-          if (notesRequired && notes.isEmpty) {
-            error.value = 'دلیل رد الزامی است';
-            return;
-          }
-          AppNav.back();
-          onSubmit(notes);
-        },
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
+        child: Align(
+          // سمتِ چپ (انتهایِ سطر در راست‌به‌چپ)
+          alignment: AlignmentDirectional.centerEnd,
+          child: _sheetButton(
+            icon: icon,
+            label: actionLabel,
+            background: color(c),
+            foreground: Colors.white,
+            onTap: () {
+              final notes = controller.text.trim();
+              if (notesRequired && notes.isEmpty) {
+                error.value = 'دلیل رد الزامی است';
+                return;
+              }
+              AppNav.back();
+              onSubmit(notes);
+            },
+          ),
+        ),
       ),
     ],
   );
@@ -360,8 +359,7 @@ void showApproveSheet({
   ) => _openNotesSheet(
     title: title,
     task: task,
-    label: 'توضیحات تأیید (اختیاری)',
-    hint: 'توضیحات خود را وارد کنید...',
+    hint: 'توضیحات (اختیاری)...',
     icon: icon,
     actionLabel: title,
     color: color,
@@ -427,7 +425,7 @@ void showApproveSheet({
   );
 }
 
-/// 🔧 طبق درخواست: «رد» هم‌شکلِ «تأیید کار»: عنوانِ وسط‌چین، کادرِ دلیل و ردیفِ
+/// 🔧 طبق درخواست: «رد» هم‌شکلِ «تأیید کار»: عنوانِ وسط‌چین، کادرِ دلیل و دکمه‌ی
 /// «رد کردن». دلیل الزامی است؛ شیت قبل از اجرای [onReject] بسته می‌شود.
 ///
 /// همین شیت برای ردِ درخواست‌ها هم استفاده می‌شود (اتمام کار، تمدید موعد،
@@ -440,8 +438,7 @@ void showRejectSheet({
 }) => _openNotesSheet(
   title: title,
   task: task,
-  label: reasonRequired ? 'دلیل رد (الزامی)' : 'دلیل رد (اختیاری)',
-  hint: 'دلیل رد را بنویسید...',
+  hint: reasonRequired ? 'دلیل رد (الزامی)...' : 'دلیل رد (اختیاری)...',
   icon: Icons.cancel_outlined,
   actionLabel: 'رد کردن',
   color: (c) => c.danger,
