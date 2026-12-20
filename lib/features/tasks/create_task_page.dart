@@ -17,6 +17,7 @@ import 'widgets/persian_date_picker_sheet.dart';
 import 'widgets/task_group_management_sheet.dart';
 import 'widgets/attachment_picker.dart';
 import '../../core/navigation/app_nav.dart';
+import '../../core/widgets/save_bar.dart';
 import '../../core/widgets/glass.dart';
 
 /// صفحه‌ی «تعریف کار جدید» — طبق طرح ارسالی (روشن + تاریک).
@@ -708,53 +709,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
             ),
             // 🔧 طبق درخواست: دکمه‌ی ذخیره ثابت در پایینِ صفحه (تمام‌عرض)،
             // به‌جایِ دکمه‌ی گردِ شناور
-            bottomNavigationBar: _saveBar(c),
+            bottomNavigationBar: SaveBar(saving: _isLoading, onSave: _submit),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _saveBar(AppColors c) {
-    // 🔧 طبق درخواست: نوارِ ذخیره شیشه‌ای
-    return GlassBar(
-      topEdge: true,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          child: SizedBox(
-            height: 50,
-            child: ElevatedButton(
-              onPressed: _isLoading ? null : _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: c.primary,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: c.primary.withValues(alpha: 0.6),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: _isLoading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.4,
-                      ),
-                    )
-                  : const Text(
-                      'ذخیره',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-            ),
-          ),
-        ),
       ),
     );
   }

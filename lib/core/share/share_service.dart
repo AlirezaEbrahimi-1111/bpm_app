@@ -90,7 +90,11 @@ class ShareService {
       final file = await _download(url, headers);
       await _share.invokeMethod('saveToGallery', file);
       File(file['path']!).delete().ignore();
-      AppSnack.success('ذخیره شد', 'عکس در آلبوم BPM گالری ذخیره شد');
+      AppSnack.success(
+        'ذخیره شد',
+        'عکس در گالری ذخیره شد',
+        duration: const Duration(seconds: 2),
+      );
     } on PlatformException catch (e) {
       AppSnack.error(
         'ذخیره در گالری',

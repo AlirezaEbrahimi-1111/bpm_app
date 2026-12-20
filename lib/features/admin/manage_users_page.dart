@@ -572,10 +572,6 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
                 onPressed: () => AppNav.back(),
               ),
             ),
-            // 🔧 طبق درخواست: دکمه‌ی «افزودنِ کار» مثلِ بقیه‌ی صفحات، ثابت وسطِ
-            // نوارِ پایین. دکمه‌ی «افزودنِ کاربر» هم سرِ جایِ قبلی‌اش می‌ماند —
-            // چون Scaffold فقط یک جایِ دکمه‌ی شناور دارد، آن را رویِ body
-            // (همان گوشه‌ی پایینِ سمتِ چپ، ۱۶ از لبه‌ها) گذاشتیم
             floatingActionButton: const AppCreateTaskFab(),
             floatingActionButtonLocation: const LoweredDockedFabLocation(),
             body: BackdropGroup(
@@ -623,7 +619,7 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
                                 16,
                                 12,
                                 16,
-                                88 + navBarFootprint(context),
+                                16 + navBarFootprint(context),
                               ),
                               children: [
                                 TextField(
@@ -671,26 +667,32 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    _statusChip(
-                                      c,
-                                      'all',
-                                      'همه (${toPersianDigits(_users.length)})',
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _statusChip(
-                                      c,
-                                      'active',
-                                      'فعال (${toPersianDigits(_users.where((u) => u['is_active'] == 1 || u['is_active'] == true).length)})',
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _statusChip(
-                                      c,
-                                      'inactive',
-                                      'غیرفعال (${toPersianDigits(_users.where((u) => u['is_active'] == 0 || u['is_active'] == false).length)})',
-                                    ),
-                                  ],
+                                // در گوشیِ باریک، هر چهار دکمه با هم کمی کوچک می‌شوند
+                                // تا «افزودن» به خطِ بعد نرود
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Row(
+                                    spacing: 8,
+                                    children: [
+                                      _statusChip(
+                                        c,
+                                        'all',
+                                        'همه (${toPersianDigits(_users.length)})',
+                                      ),
+                                      _statusChip(
+                                        c,
+                                        'active',
+                                        'فعال (${toPersianDigits(_users.where((u) => u['is_active'] == 1 || u['is_active'] == true).length)})',
+                                      ),
+                                      _statusChip(
+                                        c,
+                                        'inactive',
+                                        'غیرفعال (${toPersianDigits(_users.where((u) => u['is_active'] == 0 || u['is_active'] == false).length)})',
+                                      ),
+                                      _addUserChip(c),
+                                    ],
+                                  ),
                                 ),
                                 const SizedBox(height: 14),
                                 if (_filtered.isEmpty)
@@ -714,19 +716,6 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
                             ),
                           ),
                   ),
-                  PositionedDirectional(
-                    end: 16,
-                    bottom: 16 + navBarFootprint(context),
-                    child: FloatingActionButton(
-                      heroTag: null,
-                      onPressed: () => _openUserFormSheet(user: null),
-                      backgroundColor: c.primary,
-                      child: const Icon(
-                        Icons.person_add_alt_1_rounded,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -737,6 +726,44 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
             bottomNavigationBar: const AppBottomNav(),
           ),
         ],
+      ),
+    );
+  }
+
+  /// 🔧 طبق درخواست: «افزودن کاربر» به‌جایِ دکمه‌ی شناور، کنارِ فیلترها و
+  /// هم‌اندازه‌ی آن‌ها
+  Widget _addUserChip(AppColors c) {
+    return Tooltip(
+      message: 'افزودن کاربر',
+      child: GestureDetector(
+        onTap: () => _openUserFormSheet(user: null),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: c.success,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.success),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.person_add_alt_1_rounded,
+                size: 16,
+                color: Colors.white,
+              ),
+              SizedBox(width: 6),
+              Text(
+                'افزودن',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
