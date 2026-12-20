@@ -124,7 +124,7 @@ class _ChatImageViewerState extends State<ChatImageViewer> {
                   if (widget.onShowInChat != null)
                     _item(
                       'show',
-                      Icons.chat_bubble_outline_rounded,
+                      Icons.visibility_outlined,
                       'نمایش در گفتگو',
                     ),
                   if (ShareService.supported)

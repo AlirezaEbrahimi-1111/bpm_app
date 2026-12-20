@@ -6,7 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_snack.dart';
 import '../../core/widgets/app_switch.dart';
 import '../../core/utils/persian_number.dart';
-import '../shell/widgets/app_bottom_nav.dart';
+import '../../core/widgets/save_bar.dart';
 import '../../core/navigation/app_nav.dart';
 import '../../core/widgets/glass.dart';
 
@@ -39,17 +39,15 @@ class SystemSettingsPage extends StatefulWidget {
 }
 
 class _SystemSettingsPageState extends State<SystemSettingsPage> {
-  static const double _saveButtonHeight = 50;
-
-  /// دکمه‌ی ذخیره بالای دکمه‌ی گردِ جستجوی سراسری می‌نشیند تا روی هم نیفتند
-  static const double _saveButtonLift = 48;
-
   bool _isLoading = true;
   String? _error;
   Map<String, dynamic> _groups = {};
   final Map<String, TextEditingController> _controllers = {};
   final Map<String, bool> _boolValues = {};
   final Set<String> _collapsed = {};
+
+  /// گزینه‌هایی که توضیحشان با آیکنِ اطلاعات باز شده
+  final Set<String> _helpOpen = {};
   bool _isSaving = false;
 
   @override
@@ -194,22 +192,6 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return AppShellOverlays(
-      child: Stack(
-        children: [
-          _settingsScaffold(c),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: navBarFootprint(context) + _saveButtonLift,
-            child: _saveActionButton(c),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _settingsScaffold(AppColors c) {
     return Stack(
       children: [
         // 🔧 طبق درخواست: گلس‌مورفیسم با همان پس‌زمینه‌ی ثابتِ داشبورد
@@ -269,62 +251,20 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                     ),
                   )
                 : ListView(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      12,
-                      16,
-                      navBarFootprint(context) +
-                          _saveButtonLift +
-                          _saveButtonHeight +
-                          16,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                     children: _groups.entries
                         .map((e) => _groupCard(c, e.key, e.value))
                         .toList(),
                   ),
           ),
-          // 🔧 طبق درخواست: نوارِ ناوبریِ پایین در همه‌ی صفحاتِ اپ — چون این
-          // صفحه با Get.to باز می‌شود، Scaffoldِ پوسته‌ی اصلی را نمی‌بیند.
-          floatingActionButton: const AppCreateTaskFab(),
-          floatingActionButtonLocation: const LoweredDockedFabLocation(),
-          // محتوا زیرِ نوار هم ادامه دارد تا محوشدنِ دورِ نوار دیده شود
-          extendBody: true,
-          bottomNavigationBar: const AppBottomNav(),
-        ),
-      ],
-    );
-  }
-
-  /// 🔧 طبق درخواست: هم‌شکلِ دکمه‌ی «ذخیره»ی صفحه‌ی کار جدید (تمام‌عرض)
-  Widget _saveActionButton(AppColors c) {
-    return SizedBox(
-      height: _saveButtonHeight,
-      child: ElevatedButton(
-        onPressed: _isSaving || _isLoading || _error != null ? null : _save,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: c.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: c.primary.withValues(alpha: 0.6),
-          disabledForegroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+          // 🔧 طبق درخواست: به‌جایِ نوارِ ناوبری و جستجوی سراسری، همان دکمه‌ی
+          // ذخیره‌ی ثابتِ صفحه‌ی «کار جدید»
+          bottomNavigationBar: SaveBar(
+            saving: _isSaving,
+            onSave: _isLoading || _error != null ? null : _save,
           ),
         ),
-        child: _isSaving
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.4,
-                ),
-              )
-            : const Text(
-                'ذخیره',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-              ),
-      ),
+      ],
     );
   }
 
@@ -333,7 +273,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     final collapsed = _collapsed.contains(groupKey);
     final color = _groupColors[groupKey] ?? c.primary;
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: dashGlassDecoration(context, radius: 16),
       child: Column(
         children: [
@@ -347,19 +287,19 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
               }
             }),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
                   Container(
-                    width: 30,
-                    height: 30,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: color,
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       _groupIcons[groupKey] ?? Icons.settings_outlined,
-                      size: 16,
+                      size: 18,
                       color: Colors.white,
                     ),
                   ),
@@ -369,7 +309,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                       (group['title'] ?? '').toString(),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 13.5,
+                        fontSize: 14,
                         color: c.textStrong,
                       ),
                     ),
@@ -405,8 +345,10 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
   Widget _settingRow(AppColors c, dynamic s) {
     final key = s['key'].toString();
     final isBoolean = s['type'] == 'boolean';
+    final help = (s['help'] ?? '').toString();
+    final helpOpen = _helpOpen.contains(key);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -414,22 +356,52 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  (s['label'] ?? '').toString(),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: c.textStrong,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        (s['label'] ?? '').toString(),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: c.textStrong,
+                        ),
+                      ),
+                    ),
+                    // 🔧 طبق درخواست: توضیح فقط با زدنِ این آیکن باز/بسته می‌شود
+                    if (help.isNotEmpty)
+                      IconButton(
+                        tooltip: 'توضیحات',
+                        onPressed: () => setState(() {
+                          if (!_helpOpen.remove(key)) _helpOpen.add(key);
+                        }),
+                        icon: Icon(
+                          helpOpen
+                              ? Icons.info_rounded
+                              : Icons.info_outline_rounded,
+                          size: 18,
+                          color: helpOpen ? c.primary : c.textMuted,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 40,
+                          height: 40,
+                        ),
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                  ],
                 ),
-                if ((s['help'] ?? '').toString().isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                if (help.isNotEmpty && helpOpen)
                   Text(
-                    (s['help']).toString(),
-                    style: TextStyle(fontSize: 10.5, color: c.textMuted),
-                    maxLines: 3,
+                    help,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.6,
+                      color: c.textMuted,
+                    ),
                   ),
-                ],
               ],
             ),
           ),
@@ -438,7 +410,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
             // فضای نامرئیِ دورِ سوییچ ردیف را بلند می‌کرد؛ ارتفاعِ ثابت
             SizedBox(
               width: 60,
-              height: 30,
+              height: 40,
               child: OverflowBox(
                 minHeight: 0,
                 maxHeight: 48,
@@ -451,7 +423,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
             )
           else ...[
             SizedBox(
-              width: 84,
+              width: 90,
               child: TextField(
                 cursorWidth: 3,
                 controller: _controllers[key],
@@ -469,13 +441,13 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                 style: TextStyle(
                   color: c.textStrong,
                   fontWeight: FontWeight.bold,
-                  fontSize: 13.5,
+                  fontSize: 15,
                 ),
                 decoration: InputDecoration(
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 6,
+                    horizontal: 10,
+                    vertical: 10,
                   ),
                   filled: true,
                   fillColor: glassFieldFill(context),
