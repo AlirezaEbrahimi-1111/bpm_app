@@ -446,7 +446,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
             )
           else ...[
             SizedBox(
-              width: 90,
+              width: 72,
               child: TextField(
                 cursorWidth: 3,
                 controller: _controllers[key],
@@ -469,7 +469,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                 decoration: InputDecoration(
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
+                    horizontal: 4,
                     vertical: 10,
                   ),
                   filled: true,
