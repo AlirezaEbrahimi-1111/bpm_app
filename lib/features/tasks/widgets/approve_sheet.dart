@@ -7,9 +7,9 @@ import '../../../core/widgets/glass.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../subscription/plan_gate.dart';
 
-// 🔧 طبق درخواست: تأیید و رد در تمامِ صفحه‌ها باتم‌شیت و یک‌شکل است؛ برای
-// تأیید/ردِ تازه هم همین‌ها را صدا بزنید، نه یک پنجره‌ی جدا. «تأیید کار» و «رد»
-// شکلِ منو دارند (_openMenuSheet)؛ «بررسی درخواست» سربرگ و دکمه دارد (_openSheet).
+// 🔧 طبق درخواست: تأیید و رد در تمامِ صفحه‌ها باتم‌شیت و یک‌شکل است. هر سه شیتِ
+// این فایل (تأیید کار، رد، بررسی درخواست) از همین بدنه و دکمه‌ها ساخته می‌شوند؛
+// برای تأیید/ردِ تازه هم همین‌ها را صدا بزنید، نه یک پنجره‌ی جدا.
 
 /// یک دکمه‌ی فوترِ شیت
 Widget _sheetButton({
@@ -21,12 +21,13 @@ Widget _sheetButton({
   required VoidCallback onTap,
 }) {
   return SizedBox(
-    height: 38,
+    height: 42,
     child: TextButton.icon(
       onPressed: onTap,
       icon: icon == null ? null : Icon(icon, size: 16, color: foreground),
       label: Text(
         label,
+        maxLines: 1,
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
@@ -50,6 +51,21 @@ Widget _cancelButton() => _sheetButton(
   background: const Color(0xFF6C757D),
   foreground: Colors.white,
   onTap: () => AppNav.back(),
+);
+
+/// دکمه‌ها با عرضِ برابر، [perRow] تا در هر ردیف؛ ردیفِ ناقصِ آخر هم تمامِ عرض
+/// را پر می‌کند
+Widget _buttonGrid(List<Widget> buttons, {int perRow = 2}) => Column(
+  spacing: 8,
+  children: [
+    for (var i = 0; i < buttons.length; i += perRow)
+      Row(
+        spacing: 8,
+        children: [
+          for (final b in buttons.skip(i).take(perRow)) Expanded(child: b),
+        ],
+      ),
+  ],
 );
 
 /// فیلدِ چندخطیِ توضیح/دلیل. 🔧 طبق درخواست: برچسبِ بالایِ کادر ندارد؛
@@ -105,6 +121,7 @@ void _openSheet({
   required dynamic task,
   required List<Widget> Function(AppColors c) body,
   required List<Widget> Function(AppColors c) buttons,
+  int buttonsPerRow = 2,
 }) {
   final taskTitle = (task == null ? '' : (task['title'] ?? '')).toString();
 
@@ -176,15 +193,13 @@ void _openSheet({
                   ),
                 ),
                 Divider(height: 1, color: c.borderSoft),
-                // دکمه‌ها — مثلِ فوترِ وب، چسبیده به سمتِ چپ
+                // 🔧 طبق درخواست: دکمه‌ها دوتا‌دوتا و هم‌اندازه در هر ردیف
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
-                  child: Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [_cancelButton(), ...buttons(c)],
-                  ),
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
+                  child: _buttonGrid([
+                    _cancelButton(),
+                    ...buttons(c),
+                  ], perRow: buttonsPerRow),
                 ),
               ],
             ),
@@ -197,148 +212,8 @@ void _openSheet({
   );
 }
 
-/// باتم‌شیتِ منومانند: دستگیره، عنوانِ وسط‌چین و زیرش [children]
-void _openMenuSheet({
-  required String title,
-  required List<Widget> Function(AppColors c) children,
-}) {
-  Get.bottomSheet(
-    Builder(
-      builder: (ctx) {
-        final c = AppColors.of(ctx);
-        return GlassSheet(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(
-              top: 12,
-              bottom: 12 + MediaQuery.viewPaddingOf(ctx).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.borderSoft,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: c.textStrong,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ...children(c),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-  );
-}
-
-/// یک ردیفِ گزینه — هم‌شکلِ منویِ سه‌نقطه (task_quick_actions_sheet.dart)
-Widget _actionRow(
-  AppColors c, {
-  required IconData icon,
-  required String label,
-  required Color color,
-  required VoidCallback onTap,
-}) => ListTile(
-  leading: Icon(icon, color: color),
-  title: Text(
-    label,
-    style: TextStyle(
-      color: c.textStrong,
-      fontWeight: FontWeight.w600,
-      fontSize: 14,
-    ),
-  ),
-  onTap: onTap,
-);
-
-/// گرفتنِ توضیح/دلیل: عنوانِ وسط‌چین، نامِ کار، کادرِ متن و دکمه‌ی انجام در سمتِ چپ
-void _openNotesSheet({
-  required String title,
-  required dynamic task,
-  required String hint,
-  required IconData icon,
-  required String actionLabel,
-  required Color Function(AppColors c) color,
-  required void Function(String notes) onSubmit,
-  bool notesRequired = false,
-}) {
-  final controller = TextEditingController();
-  // خطا زیرِ خودِ کادر؛ اسنک‌بار رویِ دکمه‌ی انجام می‌افتاد و آن را می‌پوشاند
-  final error = ValueNotifier<String?>(null);
-  final taskTitle = (task == null ? '' : (task['title'] ?? '')).toString();
-
-  _openMenuSheet(
-    title: title,
-    children: (c) => [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (taskTitle.isNotEmpty) ...[
-              Text(
-                taskTitle,
-                style: TextStyle(fontSize: 12.5, color: c.textMuted),
-              ),
-              const SizedBox(height: 10),
-            ],
-            _notesField(
-              c,
-              hint: hint,
-              controller: controller,
-              focusColor: color(c),
-              error: error,
-            ),
-          ],
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
-        child: Align(
-          // سمتِ چپ (انتهایِ سطر در راست‌به‌چپ)
-          alignment: AlignmentDirectional.centerEnd,
-          child: _sheetButton(
-            icon: icon,
-            label: actionLabel,
-            background: color(c),
-            foreground: Colors.white,
-            onTap: () {
-              final notes = controller.text.trim();
-              if (notesRequired && notes.isEmpty) {
-                error.value = 'دلیل رد الزامی است';
-                return;
-              }
-              AppNav.back();
-              onSubmit(notes);
-            },
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-/// 🔧 طبق درخواست: «تأیید کار» اول فقط گزینه‌ها را مثلِ منو نشان می‌دهد (تأیید،
-/// تأیید و نگه‌داری، تأیید و ارجاع)؛ بعد از انتخاب، توضیحِ اختیاری گرفته می‌شود.
-/// «ارجاع» مستقیم به انتخابِ همکار می‌رود که خودش کادرِ توضیح دارد.
+/// 🔧 طبق درخواست: «تأیید کار»: عنوانِ کار، کادرِ توضیحِ اختیاری و زیرش همه‌ی
+/// گزینه‌ها به‌صورتِ دکمه. شیت قبل از اجرای عملیات بسته می‌شود.
 ///
 /// شرط‌ها مثلِ وب: «نگهداری» فقط کارِ مقطعیِ غیرروتین، «ارجاع» فقط کارِ غیرروتین.
 void showApproveSheet({
@@ -350,83 +225,67 @@ void showApproveSheet({
   final isWorkflow =
       task['is_workflow_task'] == 1 || task['is_workflow_task'] == true;
   final canKeep = !isWorkflow && task['task_type'] == 'periodic';
+  final canDelegate = !isWorkflow;
+  final controller = TextEditingController();
+  final error = ValueNotifier<String?>(null);
 
-  void askNotes(
-    String title,
-    IconData icon,
-    Color Function(AppColors c) color,
-    void Function(String notes) onSubmit,
-  ) => _openNotesSheet(
-    title: title,
-    task: task,
-    hint: 'توضیحات (اختیاری)...',
-    icon: icon,
-    actionLabel: title,
-    color: color,
-    onSubmit: onSubmit,
-  );
-
-  void approve() => askNotes(
-    'تأیید کار',
-    Icons.check_circle_outline_rounded,
-    (c) => c.success,
-    onApprove,
-  );
-
-  // کارِ روتین فقط «تأیید» دارد؛ منویِ تک‌گزینه‌ای نشان داده نمی‌شود
-  if (isWorkflow) {
-    approve();
-    return;
+  void run(void Function(String) action) {
+    final notes = controller.text.trim();
+    AppNav.back();
+    action(notes);
   }
 
-  _openMenuSheet(
+  _openSheet(
+    icon: Icons.check_circle_outline_rounded,
+    iconColor: (c) => c.success,
     title: 'تأیید کار',
-    children: (c) => [
-      _actionRow(
+    task: task,
+    body: (c) => [
+      _notesField(
         c,
-        icon: Icons.check_circle_outline_rounded,
-        label: 'تأیید',
-        color: c.success,
-        onTap: () {
-          AppNav.back();
-          approve();
-        },
+        hint: 'توضیحات (اختیاری)...',
+        controller: controller,
+        focusColor: c.primary,
+        error: error,
       ),
-      if (canKeep)
-        _actionRow(
-          c,
-          icon: Icons.person_outline_rounded,
-          label: 'تأیید و نگه‌داری',
-          color: c.primary,
+    ],
+    buttons: (c) => [
+      if (canDelegate)
+        _sheetButton(
+          label: 'تأیید و ارجاع',
+          icon: Icons.arrow_circle_right_outlined,
+          background: const Color(0xFFFFC107),
+          foreground: const Color(0xFF212529),
           onTap: () {
-            AppNav.back();
-            askNotes(
-              'تأیید و نگه‌داری',
-              Icons.person_outline_rounded,
-              (c) => c.primary,
-              onKeep,
-            );
+            if (!checkPlanAccess(PlanFeature.delegate, label: 'ارجاع کار')) {
+              return;
+            }
+            run(onDelegate);
           },
         ),
-      _actionRow(
-        c,
-        icon: Icons.send_rounded,
-        label: 'تأیید و ارجاع',
-        color: const Color(0xFFF59E0B),
-        onTap: () {
-          if (!checkPlanAccess(PlanFeature.delegate, label: 'ارجاع کار')) {
-            return;
-          }
-          AppNav.back();
-          onDelegate('');
-        },
+      if (canKeep)
+        _sheetButton(
+          label: 'تأیید و نگهداری کار',
+          icon: Icons.bookmark_added_outlined,
+          background: Colors.transparent,
+          foreground: c.primary,
+          border: c.primary,
+          onTap: () => run(onKeep),
+        ),
+      _sheetButton(
+        label: 'تأیید',
+        icon: Icons.check_circle_outline_rounded,
+        background: c.success,
+        foreground: Colors.white,
+        onTap: () => run(onApprove),
       ),
     ],
   );
 }
 
-/// 🔧 طبق درخواست: «رد» هم‌شکلِ «تأیید کار»: عنوانِ وسط‌چین، کادرِ دلیل و دکمه‌ی
-/// «رد کردن». دلیل الزامی است؛ شیت قبل از اجرای [onReject] بسته می‌شود.
+/// 🔧 طبق درخواست: «رد کار» هم مثلِ «تأیید کار» به‌صورتِ باتم‌شیت با همان ظاهر:
+/// سربرگ با آیکنِ قرمز و بستن، عنوانِ کار، «دلیل رد (الزامی)» و دکمه‌های
+/// انصراف / رد کردن. دلیل الزامی است؛ شیت قبل از اجرای [onReject] بسته می‌شود.
 ///
 /// همین شیت برای ردِ درخواست‌ها هم استفاده می‌شود (اتمام کار، تمدید موعد،
 /// رفع تأخیر، تمدید دوره) — با [title] و [reasonRequired] خودشان.
@@ -435,16 +294,44 @@ void showRejectSheet({
   required void Function(String notes) onReject,
   String title = 'رد کار',
   bool reasonRequired = true,
-}) => _openNotesSheet(
-  title: title,
-  task: task,
-  hint: reasonRequired ? 'دلیل رد (الزامی)...' : 'دلیل رد (اختیاری)...',
-  icon: Icons.cancel_outlined,
-  actionLabel: 'رد کردن',
-  color: (c) => c.danger,
-  onSubmit: onReject,
-  notesRequired: reasonRequired,
-);
+}) {
+  final controller = TextEditingController();
+  final error = ValueNotifier<String?>(null);
+
+  _openSheet(
+    icon: Icons.cancel_outlined,
+    iconColor: (c) => c.danger,
+    title: title,
+    task: task,
+    body: (c) => [
+      _notesField(
+        c,
+        hint: reasonRequired ? 'دلیل رد (الزامی)...' : 'دلیل رد (اختیاری)...',
+        controller: controller,
+        focusColor: c.danger,
+        error: error,
+      ),
+    ],
+    buttons: (c) => [
+      _sheetButton(
+        label: 'رد کردن',
+        icon: Icons.cancel_outlined,
+        background: c.danger,
+        foreground: Colors.white,
+        onTap: () {
+          final notes = controller.text.trim();
+          if (reasonRequired && notes.isEmpty) {
+            // زیرِ خودِ کادر؛ اسنک‌بار رویِ دکمه‌ها می‌افتاد
+            error.value = 'دلیل رد الزامی است';
+            return;
+          }
+          AppNav.back();
+          onReject(notes);
+        },
+      ),
+    ],
+  );
+}
 
 /// بررسیِ یک درخواست (تمدید موعد، رفع تأخیر، تمدید دوره، اتمام کار):
 /// اطلاعاتِ درخواست + انصراف / تأیید / رد. «رد» شیتِ [showRejectSheet] را با
@@ -462,6 +349,7 @@ void showReviewRequestSheet({
     icon: Icons.hourglass_bottom_rounded,
     iconColor: (c) => const Color(0xFFF59E0B),
     title: title,
+    buttonsPerRow: 3,
     task: task,
     body: (c) => [
       for (final (label, value) in info)
