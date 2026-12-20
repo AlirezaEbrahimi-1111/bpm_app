@@ -451,8 +451,12 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   Future<void> _clearPushes() async {
     if (!mounted || !await NotificationTray.hasActive() || !mounted) return;
     final group = (_conv['title'] ?? '').toString();
+    // فقط ۴۰ پیامِ آخر: مقایسه روی نخِ اصلیِ اندروید است و در گفتگوی بلند کند می‌شد
+    final recent = _messages.skip(
+      _messages.length > 40 ? _messages.length - 40 : 0,
+    );
     await NotificationTray.cancelMatching([
-      for (final m in _messages)
+      for (final m in recent)
         if (m['is_own'] != true)
           ...() {
             final sender = (m['user_name'] ?? '').toString();

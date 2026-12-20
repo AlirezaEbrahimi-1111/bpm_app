@@ -141,6 +141,7 @@ class GlassSurface extends StatelessWidget {
     required this.borderRadius,
     this.blur = 20,
     this.small = false,
+    this.shadow = true,
   });
 
   final Widget child;
@@ -148,13 +149,16 @@ class GlassSurface extends StatelessWidget {
   final double blur;
   final bool small;
 
+  /// سایه از پشتِ شیشه دیده می‌شود و آن را تیره می‌کند؛ برای شیشه‌ی بی‌رنگ false
+  final bool shadow;
+
   @override
   Widget build(BuildContext context) {
     final dark = glassIsDark(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: dashSoftShadow(context, small: small),
+        boxShadow: shadow ? dashSoftShadow(context, small: small) : null,
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
