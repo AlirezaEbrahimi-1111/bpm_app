@@ -11,11 +11,11 @@ import 'global_search_sheet.dart';
 import '../main_shell.dart';
 import '../../chat/chat_api.dart';
 
-/// 🔧 تنظیمِ محوشدنِ دورِ نوارِ پایین — برایِ تغییر فقط این دو عدد را عوض کنید:
-/// چند پیکسل بالاتر از لبه‌ی نوار شروع شود (۰ = دقیقاً از لبه‌ی نوار)
+/// فاصله‌ی خالیِ بالایِ نوارِ پایین (نوارِ دکمه‌هایِ جزئیاتِ کار در همین فاصله
+/// محو می‌شود؛ نوارِ ناوبری خودش محوشدگی ندارد)
 const double navFadeAbove = 30;
 
-/// میزانِ پوشانندگی، از ۰ (بدونِ محوشدن) تا ۱ (محوِ کامل در رنگِ صفحه)
+/// میزانِ پوشانندگیِ محوشدن در جزئیاتِ کار، از ۰ (بدونِ محوشدن) تا ۱ (محوِ کامل در رنگِ صفحه)
 const double navFadeStrength = 1;
 
 /// ارتفاعِ کلِ ناحیه‌ی نوار از پایینِ صفحه — برایِ فاصله‌ی پایینِ صفحه‌هایی که
@@ -46,7 +46,6 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final pageBg = glassIsDark(context) ? c.bgPage : dashBgTop;
     // 🔧 طبق درخواست: نوار در همه‌ی صفحه‌ها همان نوارِ شیشه‌ایِ داشبورد است
     // (قبلاً صفحه‌های منوی کناری نوارِ خاکستریِ مات داشتند)
     // 🔧 رفعِ باگ: بدونِ alignment، Stack فرزندش را به ابتدایِ سطر (در RTL
@@ -56,25 +55,8 @@ class AppBottomNav extends StatelessWidget {
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
-          // 🔧 طبق درخواست (مثلِ تلگرام): محتوایِ زیرِ نوار آرام در رنگِ صفحه محو
-          // می‌شود — در همه‌ی صفحه‌ها، با همان رنگِ DashGlassBackground
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      pageBg.withValues(alpha: 0),
-                      pageBg.withValues(alpha: navFadeStrength),
-                    ],
-                    stops: const [0, 0.6],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          // 🔧 طبق درخواست (مثلِ تلگرام): پشتِ نوار هیچ رنگ و سایه‌ای نیست؛
+          // محتوا تا پایینِ صفحه دیده می‌شود و فقط زیرِ خودِ نوار مات است
           Padding(
             padding: const EdgeInsets.only(top: navFadeAbove, bottom: 4),
             child: SafeArea(
@@ -83,6 +65,7 @@ class AppBottomNav extends StatelessWidget {
                 widthFactor: 0.9,
                 child: GlassSurface(
                   borderRadius: BorderRadius.circular(30),
+                  shadow: false,
                   child: SizedBox(
                     height: 70,
                     child: Padding(
