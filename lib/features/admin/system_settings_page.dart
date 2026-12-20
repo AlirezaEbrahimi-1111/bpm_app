@@ -339,15 +339,23 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     );
   }
 
-  /// 🔧 طبق درخواست: آیکنِ اطلاعات چسبیده به عنوان؛ با لمس، توضیح به‌صورتِ
-  /// تولتیپِ شناور می‌آید و چیدمانِ ردیف عوض نمی‌شود
-  Widget _helpIcon(AppColors c, String help) {
+  /// 🔧 طبق درخواست: آیکنِ اطلاعات جزوِ خودِ متن است تا در عنوانِ یک‌خطی و
+  /// دوخطی همیشه با یک فاصله‌ی برابر بعد از آخرین کلمه بیاید. لمسِ عنوان یا
+  /// آیکن، توضیح را به‌صورتِ تولتیپِ شناور نشان می‌دهد
+  Widget _settingLabel(AppColors c, String label, String help) {
+    final style = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      color: c.textStrong,
+    );
+    if (help.isEmpty) return Text(label, style: style);
+    final lastWord = label.lastIndexOf(' ') + 1;
     return Tooltip(
       message: help,
       triggerMode: TooltipTriggerMode.tap,
       showDuration: const Duration(seconds: 8),
       preferBelow: false,
-      verticalOffset: 16,
+      verticalOffset: 24,
       margin: const EdgeInsets.symmetric(horizontal: 40),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       textAlign: TextAlign.start,
@@ -369,10 +377,38 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
         height: 1.7,
         color: c.textStrong,
       ),
-      // فاصله‌ی نامرئیِ دورِ آیکن برای راحت‌تر لمس‌شدن است
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(4, 11, 12, 11),
-        child: Icon(Icons.info_outline_rounded, size: 18, color: c.textMuted),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text.rich(
+          TextSpan(
+            text: label.substring(0, lastWord),
+            children: [
+              // آخرین کلمه و آیکن یک تکه‌اند تا آیکن تنها به خطِ بعد نرود
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 5,
+                  children: [
+                    Text(
+                      label.substring(lastWord),
+                      style: style,
+                      // خودِ WidgetSpan اندازه‌ی فونتِ تنظیمات را اعمال می‌کند
+                      textScaler: TextScaler.noScaling,
+                    ),
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: c.textMuted,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          style: style,
+        ),
       ),
     );
   }
@@ -387,20 +423,9 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    (s['label'] ?? '').toString(),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textStrong,
-                    ),
-                  ),
-                ),
-                if (help.isNotEmpty) _helpIcon(c, help),
-              ],
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _settingLabel(c, (s['label'] ?? '').toString(), help),
             ),
           ),
           const SizedBox(width: 10),
