@@ -58,7 +58,11 @@ BoxDecoration dashGlassDecoration(
   );
 }
 
-/// کارتِ شیشه‌ای: پشتش مات (blur) + لایه‌ی سفیدِ نیمه‌شفاف + لبه‌ی روشن + سایه‌ی نرم
+/// کارتِ شیشه‌ای: لایه‌ی سفیدِ نیمه‌شفاف + لبه‌ی روشن + سایه‌ی نرم.
+/// 🔧 کارایی: عمداً بدونِ BackdropFilter — پشتِ کارت‌ها رنگِ صاف است و تاری دیده
+/// نمی‌شود، ولی یک تاری برای هر کارتِ لیست، گوشی‌های ضعیف را هنگ می‌کرد. برای
+/// کارت/ردیفِ لیست هرگز BackdropFilter نگذارید؛ فقط برای لایه‌ی روی محتوا
+/// (نوارِ پایین، شیت، مودال)
 class GlassBox extends StatelessWidget {
   const GlassBox({
     super.key,
@@ -87,31 +91,28 @@ class GlassBox extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: r,
-        child: BackdropFilter.grouped(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: r,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.alphaBlend(
-                    (tint ?? Colors.white).withValues(
-                      alpha: tint == null ? 0 : (dark ? 0.12 : 0.14),
-                    ),
-                    Colors.white.withValues(alpha: dark ? 0.10 : 0.72),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: r,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.alphaBlend(
+                  (tint ?? Colors.white).withValues(
+                    alpha: tint == null ? 0 : (dark ? 0.12 : 0.14),
                   ),
-                  Colors.white.withValues(alpha: dark ? 0.05 : 0.45),
-                ],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: dark ? 0.14 : 0.8),
-              ),
+                  Colors.white.withValues(alpha: dark ? 0.10 : 0.72),
+                ),
+                Colors.white.withValues(alpha: dark ? 0.05 : 0.45),
+              ],
             ),
-            child: child,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: dark ? 0.14 : 0.8),
+            ),
           ),
+          child: child,
         ),
       ),
     );
@@ -157,9 +158,9 @@ class GlassSurface extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: DecoratedBox(
+        child: _maybeBlur(
+          blur,
+          DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: borderRadius,
               gradient: LinearGradient(
@@ -259,7 +260,11 @@ class GlassBar extends StatelessWidget {
     required this.child,
     this.topEdge = false,
     this.bottomEdge = false,
+    this.blur = 0,
   });
+
+  /// فقط وقتی نوار واقعاً روی محتوا می‌افتد (مثلِ نتایجِ جستجوی گفتگو) > ۰
+  final double blur;
 
   final Widget child;
   final bool topEdge;
@@ -275,9 +280,9 @@ class GlassBar extends StatelessWidget {
           : const Color(0xFF8E57FE).withValues(alpha: 0.12),
     );
     return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: DecoratedBox(
+      child: _maybeBlur(
+        blur,
+        DecoratedBox(
           decoration: BoxDecoration(
             color: dark
                 ? c.surfaceContainerLow.withValues(alpha: 0.72)
@@ -391,3 +396,10 @@ class GlassDialog extends StatelessWidget {
 /// هم‌رنگِ پس‌زمینه‌ی ثابت باشند)
 Color glassPageColor(BuildContext context) =>
     glassIsDark(context) ? AppColors.of(context).bgPage : dashBgTop;
+
+Widget _maybeBlur(double blur, Widget child) => blur <= 0
+    ? child
+    : BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: child,
+      );

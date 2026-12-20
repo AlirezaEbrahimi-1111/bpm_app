@@ -551,12 +551,15 @@ class _NotificationsPageState extends State<NotificationsPage>
   Widget _buildEmpty(AppColors c) => Stack(
     children: [
       Positioned.fill(
-        child: Center(
+        // 🔧 طبق درخواست: کمی بالاتر از وسط و با آیکن/دایره‌ی کوچک‌تر (وسطِ این
+        // ناحیه، به‌خاطرِ جستجو و فیلترهای بالایش، پایین‌تر از وسطِ صفحه بود)
+        child: Align(
+          alignment: const Alignment(0, -0.4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: _offlineNoCache
                       ? c.borderSoft.withValues(alpha: 0.4)
@@ -567,11 +570,11 @@ class _NotificationsPageState extends State<NotificationsPage>
                   _offlineNoCache
                       ? Icons.wifi_off_rounded
                       : Icons.notifications_none_rounded,
-                  size: 48,
+                  size: 32,
                   color: _offlineNoCache ? c.textMuted : c.primary,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Text(
                 _offlineNoCache
                     ? 'هنوز داده‌ای برای نمایش آفلاین ذخیره نشده'

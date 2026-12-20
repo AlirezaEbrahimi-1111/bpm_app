@@ -156,6 +156,7 @@ class AppTopBar extends StatelessWidget {
     return GlassSurface(
       borderRadius: BorderRadius.circular(22),
       small: true,
+      blur: 0, // پشتِ نوارِ بالا رنگِ صاف است
       child: SizedBox(width: 44, height: 44, child: Center(child: child)),
     );
   }
