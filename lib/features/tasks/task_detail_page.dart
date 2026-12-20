@@ -27,7 +27,6 @@ import 'widgets/attachment_picker.dart';
 import 'create_task_page.dart';
 import '../../core/navigation/app_nav.dart';
 import '../shell/main_shell.dart';
-import '../shell/widgets/app_bottom_nav.dart';
 import '../../core/refresh/app_refresh.dart';
 import 'widgets/approve_sheet.dart';
 import 'widgets/task_quick_actions_sheet.dart';
@@ -1861,39 +1860,7 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                                   left: 0,
                                   right: 0,
                                   bottom: 0,
-                                  child: Stack(
-                                    children: [
-                                      Positioned.fill(
-                                        child: IgnorePointer(
-                                          child: DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                                colors: [
-                                                  glassPageColor(
-                                                    context,
-                                                  ).withValues(alpha: 0),
-                                                  glassPageColor(
-                                                    context,
-                                                  ).withValues(
-                                                    alpha: navFadeStrength,
-                                                  ),
-                                                ],
-                                                stops: const [0, 0.6],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          top: navFadeAbove,
-                                        ),
-                                        child: actionBar,
-                                      ),
-                                    ],
-                                  ),
+                                  child: actionBar,
                                 ),
                             ],
                           ),
@@ -2603,31 +2570,18 @@ class _TaskDetailPageState extends State<TaskDetailPage>
   // استفاده می‌شود: اگر دکمه‌ها جا شوند در یک ردیفِ وسط‌چین می‌مانند؛
   // اگر جا نشوند، به‌طورِ خودکار (و همیشه داخلِ کادر) به خطِ بعد می‌روند —
   // هرگز از کادر بیرون نمی‌زنند.
+  // 🔧 طبق درخواست: مثلِ نوارِ ناوبری — پشتش رنگ و سایه نیست، فقط مات است
   Widget _floatingBar({required Widget child}) {
-    final c = AppColors.of(context);
-    // 🔧 طبق درخواست: در تمِ تاریک کادر پررنگ (۸۵٪) و بدونِ سایه است تا
-    // نوشته‌های زیرش دیده نشوند؛ تمِ روشن مثلِ قبل شیشه‌ای می‌ماند
-    final dark = glassIsDark(context);
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: dark
-            ? c.surfaceContainerHigh.withValues(alpha: 0.85)
-            : glassFieldFill(context),
+      child: GlassSurface(
         borderRadius: BorderRadius.circular(14),
-        boxShadow: dark
-            ? null
-            : [
-                BoxShadow(
-                  color: c.primary.withValues(alpha: 0.28),
-                  blurRadius: 20,
-                  spreadRadius: -2,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+        shadow: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: child,
+        ),
       ),
-      child: child,
     );
   }
 
