@@ -53,20 +53,9 @@ Widget _cancelButton() => _sheetButton(
   onTap: () => AppNav.back(),
 );
 
-/// دکمه‌ها با عرضِ برابر، [perRow] تا در هر ردیف؛ ردیفِ ناقصِ آخر هم تمامِ عرض
-/// را پر می‌کند
-Widget _buttonGrid(List<Widget> buttons, {int perRow = 2}) => Column(
-  spacing: 8,
-  children: [
-    for (var i = 0; i < buttons.length; i += perRow)
-      Row(
-        spacing: 8,
-        children: [
-          for (final b in buttons.skip(i).take(perRow)) Expanded(child: b),
-        ],
-      ),
-  ],
-);
+/// یک ردیف دکمه با عرضِ برابر
+Widget _buttonRow(List<Widget> buttons) =>
+    Row(spacing: 8, children: [for (final b in buttons) Expanded(child: b)]);
 
 /// فیلدِ چندخطیِ توضیح/دلیل. 🔧 طبق درخواست: برچسبِ بالایِ کادر ندارد؛
 /// اختیاری/الزامی‌بودن در متنِ راهنمای داخلِ کادر می‌آید
@@ -121,7 +110,7 @@ void _openSheet({
   required dynamic task,
   required List<Widget> Function(AppColors c) body,
   required List<Widget> Function(AppColors c) buttons,
-  int buttonsPerRow = 2,
+  List<Widget> Function(AppColors c)? extraButtons,
 }) {
   final taskTitle = (task == null ? '' : (task['title'] ?? '')).toString();
 
@@ -129,6 +118,7 @@ void _openSheet({
     Builder(
       builder: (ctx) {
         final c = AppColors.of(ctx);
+        final extra = extraButtons?.call(c) ?? const <Widget>[];
         return GlassSheet(
           child: SingleChildScrollView(
             padding: EdgeInsets.only(
@@ -193,13 +183,16 @@ void _openSheet({
                   ),
                 ),
                 Divider(height: 1, color: c.borderSoft),
-                // 🔧 طبق درخواست: دکمه‌ها دوتا‌دوتا و هم‌اندازه در هر ردیف
+                // 🔧 طبق درخواست: گزینه‌های فرعی در ردیفِ بالا، «انصراف» کنارِ کارِ اصلی در پایین
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
-                  child: _buttonGrid([
-                    _cancelButton(),
-                    ...buttons(c),
-                  ], perRow: buttonsPerRow),
+                  child: Column(
+                    spacing: 8,
+                    children: [
+                      if (extra.isNotEmpty) _buttonRow(extra),
+                      _buttonRow([_cancelButton(), ...buttons(c)]),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -249,7 +242,16 @@ void showApproveSheet({
         error: error,
       ),
     ],
-    buttons: (c) => [
+    extraButtons: (c) => [
+      if (canKeep)
+        _sheetButton(
+          label: 'تأیید و نگهداری کار',
+          icon: Icons.bookmark_added_outlined,
+          background: Colors.transparent,
+          foreground: c.primary,
+          border: c.primary,
+          onTap: () => run(onKeep),
+        ),
       if (canDelegate)
         _sheetButton(
           label: 'تأیید و ارجاع',
@@ -263,15 +265,8 @@ void showApproveSheet({
             run(onDelegate);
           },
         ),
-      if (canKeep)
-        _sheetButton(
-          label: 'تأیید و نگهداری کار',
-          icon: Icons.bookmark_added_outlined,
-          background: Colors.transparent,
-          foreground: c.primary,
-          border: c.primary,
-          onTap: () => run(onKeep),
-        ),
+    ],
+    buttons: (c) => [
       _sheetButton(
         label: 'تأیید',
         icon: Icons.check_circle_outline_rounded,
@@ -349,7 +344,6 @@ void showReviewRequestSheet({
     icon: Icons.hourglass_bottom_rounded,
     iconColor: (c) => const Color(0xFFF59E0B),
     title: title,
-    buttonsPerRow: 3,
     task: task,
     body: (c) => [
       for (final (label, value) in info)
