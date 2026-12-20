@@ -277,9 +277,9 @@ class UpdateDialog extends StatelessWidget {
   static const _purple = Color(0xFF8E57FE);
   static const _purpleDeep = Color(0xFF6D3BF0);
   // ارتفاعِ تصویرِ موشک و مقداری که از بالای کارت بیرون می‌زند
-  // 🔧 طبق درخواست: عکسِ موشک (با هاله) ۵۰٪ کوچک‌تر — قبلاً ۱۸۰ و ۸۲
-  static const _imgH = 90.0;
-  static const _overflow = 41.0;
+  // 🔧 طبق درخواست: عکسِ موشک (با هاله) نصفِ ۱۸۰ و بعد ۱۵٪ بزرگ‌تر
+  static const _imgH = 103.5;
+  static const _overflow = 47.0;
 
   @override
   Widget build(BuildContext context) {
