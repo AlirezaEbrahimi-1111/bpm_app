@@ -1269,6 +1269,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
   Widget _searchResultsView(AppColors c) {
     return GlassBar(
+      blur: 24, // روی پیام‌ها می‌افتد
       child: Container(
         color: Colors.transparent,
         child: _searchLoading && _searchResults.isEmpty
