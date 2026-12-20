@@ -45,9 +45,6 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
   final Map<String, TextEditingController> _controllers = {};
   final Map<String, bool> _boolValues = {};
   final Set<String> _collapsed = {};
-
-  /// گزینه‌هایی که توضیحشان با آیکنِ اطلاعات باز شده
-  final Set<String> _helpOpen = {};
   bool _isSaving = false;
 
   @override
@@ -342,66 +339,67 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     );
   }
 
+  /// 🔧 طبق درخواست: آیکنِ اطلاعات چسبیده به عنوان؛ با لمس، توضیح به‌صورتِ
+  /// تولتیپِ شناور می‌آید و چیدمانِ ردیف عوض نمی‌شود
+  Widget _helpIcon(AppColors c, String help) {
+    return Tooltip(
+      message: help,
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 8),
+      preferBelow: false,
+      verticalOffset: 16,
+      margin: const EdgeInsets.symmetric(horizontal: 40),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      textAlign: TextAlign.start,
+      decoration: BoxDecoration(
+        color: glassPanelColor(context, alpha: 0.97),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.primary.withValues(alpha: 0.45)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40000000),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      textStyle: TextStyle(
+        fontFamily: 'Vazir',
+        fontSize: 12,
+        height: 1.7,
+        color: c.textStrong,
+      ),
+      // فاصله‌ی نامرئیِ دورِ آیکن برای راحت‌تر لمس‌شدن است
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(4, 11, 12, 11),
+        child: Icon(Icons.info_outline_rounded, size: 18, color: c.textMuted),
+      ),
+    );
+  }
+
   Widget _settingRow(AppColors c, dynamic s) {
     final key = s['key'].toString();
     final isBoolean = s['type'] == 'boolean';
     final help = (s['help'] ?? '').toString();
-    final helpOpen = _helpOpen.contains(key);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        (s['label'] ?? '').toString(),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: c.textStrong,
-                        ),
-                      ),
-                    ),
-                    // 🔧 طبق درخواست: توضیح فقط با زدنِ این آیکن باز/بسته می‌شود
-                    if (help.isNotEmpty)
-                      IconButton(
-                        tooltip: 'توضیحات',
-                        onPressed: () => setState(() {
-                          if (!_helpOpen.remove(key)) _helpOpen.add(key);
-                        }),
-                        icon: Icon(
-                          helpOpen
-                              ? Icons.info_rounded
-                              : Icons.info_outline_rounded,
-                          size: 18,
-                          color: helpOpen ? c.primary : c.textMuted,
-                        ),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 40,
-                          height: 40,
-                        ),
-                        style: IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                  ],
-                ),
-                if (help.isNotEmpty && helpOpen)
-                  Text(
-                    help,
+                Flexible(
+                  child: Text(
+                    (s['label'] ?? '').toString(),
                     style: TextStyle(
-                      fontSize: 11.5,
-                      height: 1.6,
-                      color: c.textMuted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.textStrong,
                     ),
                   ),
+                ),
+                if (help.isNotEmpty) _helpIcon(c, help),
               ],
             ),
           ),
