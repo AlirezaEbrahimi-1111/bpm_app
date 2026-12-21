@@ -183,14 +183,16 @@ void _openSheet({
                   ),
                 ),
                 Divider(height: 1, color: c.borderSoft),
-                // 🔧 طبق درخواست: گزینه‌های فرعی در ردیفِ بالا، «انصراف» کنارِ کارِ اصلی در پایین
+                // 🔧 طبق درخواست: ردیفِ اول کارِ اصلی و «انصراف»، ردیفِ دوم گزینه‌هایِ فرعی
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
                   child: Column(
                     spacing: 8,
                     children: [
+                      // 🔧 طبق درخواست: کارِ اصلی راست و «انصراف» چپِ ردیفِ اول؛
+                      // گزینه‌هایِ فرعی (نگه‌داری راست، ارجاع چپ) در ردیفِ دوم
+                      _buttonRow([...buttons(c), _cancelButton()]),
                       if (extra.isNotEmpty) _buttonRow(extra),
-                      _buttonRow([_cancelButton(), ...buttons(c)]),
                     ],
                   ),
                 ),

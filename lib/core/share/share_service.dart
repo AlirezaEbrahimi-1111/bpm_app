@@ -91,8 +91,8 @@ class ShareService {
       await _share.invokeMethod('saveToGallery', file);
       File(file['path']!).delete().ignore();
       AppSnack.success(
-        'ذخیره شد',
         'عکس در گالری ذخیره شد',
+        '',
         duration: const Duration(seconds: 2),
       );
     } on PlatformException catch (e) {
@@ -155,24 +155,23 @@ class ShareService {
       return;
     }
 
-    final targets = await Get.to<List<Map<String, dynamic>>>(
+    final result = await Get.to<ForwardResult>(
       () => ForwardPickerPage(
         title: 'ارسال به…',
         preview: _previewLabel(text, files.length),
       ),
       preventDuplicates: false,
     );
-    if (targets == null || targets.isEmpty) return;
+    if (result == null || result.targets.isEmpty) return;
+    final targets = result.targets;
 
     var ok = 0;
     for (final t in targets) {
+      final cid = (t['conversation_id'] as num).toInt();
       try {
-        await ChatApi.send(
-          (t['conversation_id'] as num).toInt(),
-          text,
-          files: files,
-        );
+        await ChatApi.send(cid, text, files: files);
         ok++;
+        if (result.text.isNotEmpty) await ChatApi.send(cid, result.text);
       } catch (_) {}
     }
     if (ok == 0) {

@@ -18,7 +18,17 @@ const double navFadeAbove = 30;
 /// با extendBody زیرِ نوار ادامه دارند. از viewPadding است تا چه context بالایِ
 /// Scaffold باشد چه داخلش، عدد یکسان باشد
 double navBarFootprint(BuildContext context) =>
-    70 + 4 + navFadeAbove + MediaQuery.viewPaddingOf(context).bottom;
+    70 + 4 + navFadeAbove + systemBottomInset(context);
+
+/// ارتفاعِ واقعیِ نوارِ سیستم (دکمه‌ها/ژست‌های اندروید). 🔧 اصلاح: داخلِ
+/// Scaffoldِ صفحه‌ها viewPadding صفر می‌شود (مصرف‌شده)، پس از خودِ View
+/// خوانده می‌شود — وگرنه چیزهایِ شناور زیرِ نوارِ پایین می‌رفتند
+double systemBottomInset(BuildContext context) {
+  final view = View.of(context);
+  final raw = view.viewPadding.bottom / view.devicePixelRatio;
+  final mq = MediaQuery.viewPaddingOf(context).bottom;
+  return raw > mq ? raw : mq;
+}
 
 /// نوارِ ناوبریِ پایین — همان طراحیِ پوسته‌ی اصلی (MainShell)، ولی
 /// به‌صورتِ یک ویجتِ مستقل تا هر صفحه‌ی دیگری (که با Get.to باز می‌شود و
