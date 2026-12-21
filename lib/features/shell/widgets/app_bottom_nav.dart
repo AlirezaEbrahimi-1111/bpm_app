@@ -41,6 +41,10 @@ double systemBottomInset(BuildContext context) {
 /// چون این صفحات خودشان تبی از MainShell نیستند، [selectedIndex] را
 /// null می‌گذارند (هیچ‌کدام از ۴ گزینه فعال/پررنگ نیست) و با ضربه روی
 /// هرکدام، به همان تبِ MainShell برمی‌گردند (با [navigateToShellTab]).
+/// ارتفاعِ لبه‌یِ نرمِ بالایِ ناحیه‌یِ مات، و تعدادِ پله‌هایش
+const double _softEdge = 24;
+const int _softSteps = 6;
+
 class AppBottomNav extends StatelessWidget {
   /// ایندکسِ تبِ فعلی، اگر این صفحه خودش یکی از ۴ تبِ پوسته باشد؛ برای
   /// صفحاتِ دیگر، null بگذارید تا هیچ گزینه‌ای پررنگ نشود.
@@ -67,6 +71,25 @@ class AppBottomNav extends StatelessWidget {
           // صفحه، در تمامِ عرض، محتوایی که زیرِ نوار می‌رود مات می‌شود (بی‌رنگ و
           // بی‌سایه) — قبلاً فقط زیرِ خودِ قرصِ نوار مات بود و متنِ کنار/زیرِ آن
           // خوانا می‌ماند
+          // 🔧 طبق درخواست: لبه‌یِ بالایِ ناحیه‌یِ مات نرم — BackdropFilter را
+          // نمی‌شود با گرادیان ماسک کرد، پس بالایِ آن چند نوارِ باریک با ماتیِ
+          // کم‌به‌زیاد چیده شده (مثلِ progressive blur)
+          for (var i = 0; i < _softSteps; i++)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: navFadeAbove - _softEdge + i * (_softEdge / _softSteps),
+              height: _softEdge / _softSteps,
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: 20 * (i + 1) / (_softSteps + 1),
+                    sigmaY: 20 * (i + 1) / (_softSteps + 1),
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
           Positioned(
             left: 0,
             right: 0,
