@@ -42,8 +42,12 @@ double systemBottomInset(BuildContext context) {
 /// null می‌گذارند (هیچ‌کدام از ۴ گزینه فعال/پررنگ نیست) و با ضربه روی
 /// هرکدام، به همان تبِ MainShell برمی‌گردند (با [navigateToShellTab]).
 /// ارتفاعِ لبه‌یِ نرمِ بالایِ ناحیه‌یِ مات، و تعدادِ پله‌هایش
+/// 🔧 طبق درخواست: ماتی ۲۰ پیکسل پایین‌تر شروع می‌شود (۴ پیکسل بالایِ
+/// قرصِ نوار) تا دکمه‌هایِ شناورِ بالایِ نوار مات نشوند؛ پله‌ها ۲ پیکسلی
+/// تا راه‌راه دیده نشود
 const double _softEdge = 24;
-const int _softSteps = 6;
+const int _softSteps = 12;
+const double _softTop = navFadeAbove - 4;
 
 class AppBottomNav extends StatelessWidget {
   /// ایندکسِ تبِ فعلی، اگر این صفحه خودش یکی از ۴ تبِ پوسته باشد؛ برای
@@ -78,7 +82,7 @@ class AppBottomNav extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: navFadeAbove - _softEdge + i * (_softEdge / _softSteps),
+              top: _softTop + i * (_softEdge / _softSteps),
               height: _softEdge / _softSteps,
               child: ClipRect(
                 child: BackdropFilter(
@@ -93,7 +97,7 @@ class AppBottomNav extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            top: navFadeAbove,
+            top: _softTop + _softEdge,
             bottom: 0,
             child: ClipRect(
               child: BackdropFilter(
@@ -111,8 +115,7 @@ class AppBottomNav extends StatelessWidget {
                 child: GlassSurface(
                   borderRadius: BorderRadius.circular(30),
                   shadow: false,
-                  // پشتش را لایه‌یِ ماتِ تمام‌عرض مات کرده؛ blurِ دوم فقط هزینه است
-                  blur: 0,
+                  // بالایِ قرص هنوز در ناحیه‌یِ کم‌مات است، پس خودِ قرص هم مات
                   child: SizedBox(
                     height: 70,
                     child: Padding(
