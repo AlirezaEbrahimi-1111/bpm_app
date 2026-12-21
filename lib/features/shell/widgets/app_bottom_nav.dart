@@ -45,9 +45,9 @@ double systemBottomInset(BuildContext context) {
 /// 🔧 طبق درخواست: ماتی ۲۰ پیکسل پایین‌تر شروع می‌شود (۴ پیکسل بالایِ
 /// قرصِ نوار) تا دکمه‌هایِ شناورِ بالایِ نوار مات نشوند؛ پله‌ها ۲ پیکسلی
 /// تا راه‌راه دیده نشود
-const double _softEdge = 24;
-const int _softSteps = 12;
-const double _softTop = navFadeAbove - 4;
+const double _softEdge = 50;
+const int _softSteps = 20;
+const double _softTop = navFadeAbove - 10;
 
 class AppBottomNav extends StatelessWidget {
   /// ایندکسِ تبِ فعلی، اگر این صفحه خودش یکی از ۴ تبِ پوسته باشد؛ برای
@@ -87,8 +87,14 @@ class AppBottomNav extends StatelessWidget {
               child: ClipRect(
                 child: BackdropFilter(
                   filter: ImageFilter.blur(
-                    sigmaX: 20 * (i + 1) / (_softSteps + 1),
-                    sigmaY: 20 * (i + 1) / (_softSteps + 1),
+                    sigmaX:
+                        20 *
+                        ((i + 1) / (_softSteps + 1)) *
+                        ((i + 1) / (_softSteps + 1)),
+                    sigmaY:
+                        20 *
+                        ((i + 1) / (_softSteps + 1)) *
+                        ((i + 1) / (_softSteps + 1)),
                   ),
                   child: const SizedBox.expand(),
                 ),
