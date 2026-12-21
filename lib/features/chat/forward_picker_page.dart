@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/persian_number.dart';
@@ -6,9 +7,20 @@ import '../../core/utils/task_search.dart';
 import 'chat_api.dart';
 import 'chat_widgets.dart';
 import '../../core/widgets/glass.dart';
+import '../../core/widgets/app_snack.dart';
+
+/// نتیجه‌ی «هدایت به…»: گفتگوهای انتخاب‌شده + متنی که کاربر پایینِ صفحه نوشته
+/// (بعد از پیامِ هدایت‌شده، جدا فرستاده می‌شود؛ خالی = هیچ)
+class ForwardResult {
+  const ForwardResult(this.targets, this.text);
+  final List<Map<String, dynamic>> targets;
+  final String text;
+}
 
 /// «هدایت به…» — انتخابِ یک یا چند گفتگو (api/chat/forward-message.php برای هر کدام).
-/// خروجی: `List<Map>` گفتگوهای انتخاب‌شده، یا null.
+/// 🔧 طبق درخواست (مثلِ تلگرام): کادرِ «پیامت را بنویس» از همان اول پایینِ صفحه
+/// است و دکمه‌ی ارسالش تعدادِ انتخاب‌شده‌ها را نشان می‌دهد.
+/// خروجی: [ForwardResult]، یا null.
 class ForwardPickerPage extends StatefulWidget {
   const ForwardPickerPage({super.key, this.title = 'هدایت به…', this.preview});
 
@@ -27,6 +39,26 @@ class _ForwardPickerPageState extends State<ForwardPickerPage> {
   final Map<int, Map<String, dynamic>> _selected = {};
   String _q = '';
   bool _loading = true;
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_selected.isEmpty) {
+      AppSnack.warning('هدایت', 'اول یک گفتگو انتخاب کنید');
+      return;
+    }
+    Navigator.pop(
+      context,
+      ForwardResult(_selected.values.toList(), _text.text.trim()),
+    );
+  }
 
   @override
   void initState() {
@@ -95,19 +127,6 @@ class _ForwardPickerPageState extends State<ForwardPickerPage> {
                       ),
                     ),
             ),
-            floatingActionButton: _selected.isEmpty
-                ? null
-                : FloatingActionButton(
-                    shape: const CircleBorder(),
-                    backgroundColor: c.primary,
-                    foregroundColor: Colors.white,
-                    onPressed: () =>
-                        Navigator.pop(context, _selected.values.toList()),
-                    child: const Icon(
-                      Icons.send_rounded,
-                      textDirection: TextDirection.rtl,
-                    ),
-                  ),
             body: BackdropGroup(
               child: Column(
                 children: [
@@ -144,7 +163,7 @@ class _ForwardPickerPageState extends State<ForwardPickerPage> {
                       child: _loading
                           ? const Center(child: CircularProgressIndicator())
                           : ListView.builder(
-                              padding: const EdgeInsets.only(bottom: 90),
+                              padding: const EdgeInsets.only(bottom: 8),
                               itemCount: items.length,
                               itemBuilder: (_, i) {
                                 final x = items[i];
@@ -194,11 +213,95 @@ class _ForwardPickerPageState extends State<ForwardPickerPage> {
                             ),
                     ),
                   ),
+                  _composer(c),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// کادرِ پایین: ارسال (با تعدادِ انتخاب‌شده‌ها)، متن، و شکلک که صفحه‌کلید را
+  /// باز می‌کند تا از شکلک‌هایِ خودِ صفحه‌کلید انتخاب شود
+  Widget _composer(AppColors c) {
+    final count = _selected.length;
+    return GlassBar(
+      topEdge: true,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Badge(
+                isLabelVisible: count > 0,
+                label: Text(toPersianDigits('$count')),
+                backgroundColor: c.danger,
+                alignment: AlignmentDirectional.topEnd,
+                offset: const Offset(4, -4),
+                child: Material(
+                  color: count > 0
+                      ? c.primary
+                      : c.primary.withValues(alpha: 0.5),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _submit,
+                    child: const Padding(
+                      padding: EdgeInsets.all(11),
+                      child: Icon(
+                        Icons.send_rounded,
+                        color: Colors.white,
+                        size: 20,
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: TextField(
+                  cursorWidth: 3,
+                  controller: _text,
+                  focusNode: _focus,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.newline,
+                  style: TextStyle(fontSize: 15, color: c.textStrong),
+                  decoration: InputDecoration(
+                    hintText: 'پیامت را بنویس',
+                    isDense: true,
+                    filled: true,
+                    fillColor: glassFieldFill(context),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'شکلک',
+                icon: Icon(
+                  Icons.sentiment_satisfied_alt_rounded,
+                  color: c.textMuted,
+                ),
+                onPressed: () {
+                  _focus.requestFocus();
+                  SystemChannels.textInput.invokeMethod('TextInput.show');
+                },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

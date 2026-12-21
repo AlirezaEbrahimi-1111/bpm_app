@@ -316,7 +316,7 @@ class _ChatListPageState extends State<ChatListPage>
               // بالایِ خودِ نوار = ۷۰ (ارتفاع) + ۴ (فاصله‌ی پایین) + نوارِ سیستم؛
               // navBarFootprint ناحیه‌ی محوشدنِ بالایِ نوار (navFadeAbove) را هم
               // دارد و دکمه را زیادی بالا می‌برد
-              bottom: 70 + 4 + MediaQuery.viewPaddingOf(context).bottom + 8,
+              bottom: 70 + 4 + systemBottomInset(context) + 12,
               // 🔧 طبق درخواست: کوچک‌تر (۵۶ → ۴۶)
               child: SizedBox(
                 width: 46,

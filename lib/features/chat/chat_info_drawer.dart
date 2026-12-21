@@ -368,7 +368,7 @@ class _ChatInfoDrawerState extends State<ChatInfoDrawer> {
     final raw = (_profile?['phone'] ?? '').toString();
     if (raw.isEmpty) return;
     Clipboard.setData(ClipboardData(text: raw));
-    AppSnack.success('کپی شد', 'شماره تلفن کپی شد');
+    AppSnack.success('شماره تلفن کپی شد', '');
   }
 
   /// اختیاراتِ یک عضو — مثلِ مودالِ وب: فقط سازنده می‌تواند تغییر دهد

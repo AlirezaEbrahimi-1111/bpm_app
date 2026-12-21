@@ -212,19 +212,19 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   }
 
   Future<void> _forward(Map<String, dynamic> m) async {
-    final targets = await Navigator.of(context)
-        .push<List<Map<String, dynamic>>>(
-          MaterialPageRoute(builder: (_) => const ForwardPickerPage()),
-        );
-    if (targets == null || targets.isEmpty) return;
+    final result = await Navigator.of(context).push<ForwardResult>(
+      MaterialPageRoute(builder: (_) => const ForwardPickerPage()),
+    );
+    if (result == null || result.targets.isEmpty) return;
+    final targets = result.targets;
     var ok = 0;
     for (final t in targets) {
+      final cid = (t['conversation_id'] as num).toInt();
       try {
-        await ChatApi.forward(
-          (m['id'] as num).toInt(),
-          (t['conversation_id'] as num).toInt(),
-        );
+        await ChatApi.forward((m['id'] as num).toInt(), cid);
         ok++;
+        // متنِ کادرِ پایینِ صفحه‌ی هدایت، بعد از خودِ پیام
+        if (result.text.isNotEmpty) await ChatApi.send(cid, result.text);
       } catch (_) {}
     }
     if (ok == targets.length) {
@@ -888,7 +888,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
               label: 'کپی',
               onTap: () {
                 Clipboard.setData(ClipboardData(text: text));
-                AppSnack.success('کپی شد', 'متن پیام کپی شد');
+                AppSnack.success('پیام کپی شد', '');
               },
               danger: false,
             ),
@@ -1825,7 +1825,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: text));
                           Navigator.pop(ctx);
-                          AppSnack.success('کپی شد', 'کلِ متنِ پیام کپی شد');
+                          AppSnack.success('پیام کپی شد', '');
                         },
                         icon: const Icon(Icons.copy_rounded, size: 18),
                         label: const Text(
