@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/theme/app_colors.dart';
@@ -61,8 +63,22 @@ class AppBottomNav extends StatelessWidget {
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
-          // 🔧 طبق درخواست (مثلِ تلگرام): پشتِ نوار هیچ رنگ و سایه‌ای نیست؛
-          // محتوا تا پایینِ صفحه دیده می‌شود و فقط زیرِ خودِ نوار مات است
+          // 🔧 طبق درخواست (مثلِ تلگرام): از لبه‌یِ بالایِ نوار تا پایینِ
+          // صفحه، در تمامِ عرض، محتوایی که زیرِ نوار می‌رود مات می‌شود (بی‌رنگ و
+          // بی‌سایه) — قبلاً فقط زیرِ خودِ قرصِ نوار مات بود و متنِ کنار/زیرِ آن
+          // خوانا می‌ماند
+          Positioned(
+            left: 0,
+            right: 0,
+            top: navFadeAbove,
+            bottom: 0,
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(top: navFadeAbove, bottom: 4),
             child: SafeArea(
@@ -72,6 +88,8 @@ class AppBottomNav extends StatelessWidget {
                 child: GlassSurface(
                   borderRadius: BorderRadius.circular(30),
                   shadow: false,
+                  // پشتش را لایه‌یِ ماتِ تمام‌عرض مات کرده؛ blurِ دوم فقط هزینه است
+                  blur: 0,
                   child: SizedBox(
                     height: 70,
                     child: Padding(
