@@ -41,13 +41,11 @@ double systemBottomInset(BuildContext context) {
 /// چون این صفحات خودشان تبی از MainShell نیستند، [selectedIndex] را
 /// null می‌گذارند (هیچ‌کدام از ۴ گزینه فعال/پررنگ نیست) و با ضربه روی
 /// هرکدام، به همان تبِ MainShell برمی‌گردند (با [navigateToShellTab]).
-/// ارتفاعِ لبه‌یِ نرمِ بالایِ ناحیه‌یِ مات، و تعدادِ پله‌هایش
-/// 🔧 طبق درخواست: ماتی ۲۰ پیکسل پایین‌تر شروع می‌شود (۴ پیکسل بالایِ
-/// قرصِ نوار) تا دکمه‌هایِ شناورِ بالایِ نوار مات نشوند؛ پله‌ها ۲ پیکسلی
-/// تا راه‌راه دیده نشود
-const double _softEdge = 50;
-const int _softSteps = 20;
-const double _softTop = navFadeAbove - 10;
+/// 🔧 سرعت: ماتیِ زیرِ نوار فقط یک لایه است (قبلاً ۲۲ لایه با لبه‌یِ پله‌ای
+/// بود و کلِ اپ لگ داشت). لبه‌یِ بالایِ آن ۴ پیکسل بالایِ قرصِ نوار است و با
+/// یک سایه‌یِ خیلی کم‌رنگ به رنگِ صفحه نرم می‌شود (رنگ ارزان است، ماتی نه)
+const double _blurTop = navFadeAbove - 4;
+const double _edgeFade = 15;
 
 class AppBottomNav extends StatelessWidget {
   /// ایندکسِ تبِ فعلی، اگر این صفحه خودش یکی از ۴ تبِ پوسته باشد؛ برای
@@ -75,40 +73,37 @@ class AppBottomNav extends StatelessWidget {
           // صفحه، در تمامِ عرض، محتوایی که زیرِ نوار می‌رود مات می‌شود (بی‌رنگ و
           // بی‌سایه) — قبلاً فقط زیرِ خودِ قرصِ نوار مات بود و متنِ کنار/زیرِ آن
           // خوانا می‌ماند
-          // 🔧 طبق درخواست: لبه‌یِ بالایِ ناحیه‌یِ مات نرم — BackdropFilter را
-          // نمی‌شود با گرادیان ماسک کرد، پس بالایِ آن چند نوارِ باریک با ماتیِ
-          // کم‌به‌زیاد چیده شده (مثلِ progressive blur)
-          for (var i = 0; i < _softSteps; i++)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: _softTop + i * (_softEdge / _softSteps),
-              height: _softEdge / _softSteps,
-              child: ClipRect(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX:
-                        20 *
-                        ((i + 1) / (_softSteps + 1)) *
-                        ((i + 1) / (_softSteps + 1)),
-                    sigmaY:
-                        20 *
-                        ((i + 1) / (_softSteps + 1)) *
-                        ((i + 1) / (_softSteps + 1)),
-                  ),
-                  child: const SizedBox.expand(),
-                ),
-              ),
-            ),
           Positioned(
             left: 0,
             right: 0,
-            top: _softTop + _softEdge,
+            top: _blurTop,
             bottom: 0,
             child: ClipRect(
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          // سایه‌یِ کم‌رنگ رویِ خطِ لبه، تا ماتی یک‌باره شروع نشود
+          Positioned(
+            left: 0,
+            right: 0,
+            top: _blurTop - _edgeFade,
+            height: _edgeFade * 2,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      glassPageColor(context).withValues(alpha: 0),
+                      glassPageColor(context).withValues(alpha: 0.55),
+                      glassPageColor(context).withValues(alpha: 0),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -121,7 +116,8 @@ class AppBottomNav extends StatelessWidget {
                 child: GlassSurface(
                   borderRadius: BorderRadius.circular(30),
                   shadow: false,
-                  // بالایِ قرص هنوز در ناحیه‌یِ کم‌مات است، پس خودِ قرص هم مات
+                  // پشتش را لایه‌یِ ماتِ تمام‌عرض مات کرده؛ ماتیِ دوم فقط هزینه است
+                  blur: 0,
                   child: SizedBox(
                     height: 70,
                     child: Padding(
