@@ -115,11 +115,8 @@ class _ChatListPageState extends State<ChatListPage>
     final base = _filter == 'all'
         ? _items
         : _items
-              .where(
-                (c) =>
-                    ((c['type'] ?? 'direct') == 'direct') ==
-                    (_filter == 'direct'),
-              )
+              // «پیام‌های ذخیره‌شده» جزوِ «شخصی» است
+              .where((c) => chatIsGroup(c) == (_filter == 'group'))
               .toList();
     if (_query.trim().isEmpty) return base;
     return rankBySearch<Map<String, dynamic>>(
@@ -153,7 +150,9 @@ class _ChatListPageState extends State<ChatListPage>
   void _convOptions(Map<String, dynamic> conv) {
     final c = AppColors.of(context);
     final id = (conv['conversation_id'] as num).toInt();
-    final isGroup = conv['type'] != 'direct';
+    final isGroup = chatIsGroup(conv);
+    // «پیام‌های ذخیره‌شده» فقط سنجاق دارد: بی‌صدا/بایگانی/حذف ندارد
+    final saved = chatIsSaved(conv);
     final pinned = conv['pinned_at'] != null;
     final muted = conv['is_muted'] == true;
     Widget item(
@@ -205,35 +204,37 @@ class _ChatListPageState extends State<ChatListPage>
                     pinned ? 'برداشتن سنجاق' : 'سنجاق کردن',
                     () async => ChatApi.togglePinConversation(id),
                   ),
-                item(
-                  muted ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-                  muted ? 'باصدا کردن' : 'بی‌صدا کردن',
-                  () async => ChatApi.toggleMute(id),
-                ),
-                item(
-                  widget.archived
-                      ? Icons.unarchive_outlined
-                      : Icons.archive_outlined,
-                  widget.archived ? 'خروج از بایگانی' : 'بایگانی',
-                  () => ChatApi.archive(id, !widget.archived),
-                ),
-                isGroup
-                    ? item(Icons.logout_rounded, 'ترک گروه', () async {
-                        if (await _confirm(
-                          'ترک گروه',
-                          'از گروه «${conv['title']}» خارج می‌شوید. ادامه می‌دهید؟',
-                        )) {
-                          await ChatApi.leaveGroup(id);
-                        }
-                      }, danger: true)
-                    : item(Icons.delete_outline_rounded, 'حذف گفتگو', () async {
-                        if (await _confirm(
-                          'حذف گفتگو',
-                          'این گفتگو فقط از فهرست شما حذف می‌شود؛ طرف مقابل همچنان پیام‌ها را می‌بیند. اگر پیام تازه‌ای بیاید، دوباره نمایش داده می‌شود.',
-                        )) {
-                          await ChatApi.deleteConversation(id);
-                        }
-                      }, danger: true),
+                if (!saved) ...[
+                  item(
+                    muted ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                    muted ? 'باصدا کردن' : 'بی‌صدا کردن',
+                    () async => ChatApi.toggleMute(id),
+                  ),
+                  item(
+                    widget.archived
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined,
+                    widget.archived ? 'خروج از بایگانی' : 'بایگانی',
+                    () => ChatApi.archive(id, !widget.archived),
+                  ),
+                  isGroup
+                      ? item(Icons.logout_rounded, 'ترک گروه', () async {
+                          if (await _confirm(
+                            'ترک گروه',
+                            'از گروه «${conv['title']}» خارج می‌شوید. ادامه می‌دهید؟',
+                          )) {
+                            await ChatApi.leaveGroup(id);
+                          }
+                        }, danger: true)
+                      : item(Icons.delete_outline_rounded, 'حذف گفتگو', () async {
+                          if (await _confirm(
+                            'حذف گفتگو',
+                            'این گفتگو فقط از فهرست شما حذف می‌شود؛ طرف مقابل همچنان پیام‌ها را می‌بیند. اگر پیام تازه‌ای بیاید، دوباره نمایش داده می‌شود.',
+                          )) {
+                            await ChatApi.deleteConversation(id);
+                          }
+                        }, danger: true),
+                ],
               ],
             ),
           ),
@@ -497,12 +498,15 @@ class _ChatListPageState extends State<ChatListPage>
   }
 
   Widget _tile(AppColors c, Map<String, dynamic> conv) {
-    final isGroup = conv['type'] != 'direct';
+    final isGroup = chatIsGroup(conv);
+    final saved = chatIsSaved(conv);
     final unread = (conv['unread_count'] as num? ?? 0).toInt();
     final muted = conv['is_muted'] == true;
     final typing = conv['other_user_is_typing'] == true;
     final last = (conv['last_message'] ?? '').toString().replaceAll('\n', ' ');
-    final sender = conv['is_own_last'] == true
+    final sender = saved
+        ? ''
+        : conv['is_own_last'] == true
         ? 'شما'
         : (isGroup ? (conv['last_message_sender_name'] ?? '').toString() : '');
     final preview = last.isEmpty ? '📎 فایل' : last;
@@ -520,6 +524,7 @@ class _ChatListPageState extends State<ChatListPage>
               colorSeed: conv['other_user_id'] ?? conv['conversation_id'],
               online: !isGroup && conv['other_user_is_online'] == true,
               isGroup: isGroup,
+              saved: saved,
             ),
             const SizedBox(width: 12),
             Expanded(
