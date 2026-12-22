@@ -104,7 +104,8 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   Map<String, String> _headers = {};
 
   int get _cid => widget.conversationId;
-  bool get _isGroup => (_conv['type'] ?? 'direct') != 'direct';
+  bool get _isGroup => chatIsGroup(_conv);
+  bool get _isSaved => chatIsSaved(_conv);
   int get _lastId =>
       _messages.isEmpty ? 0 : (_messages.last['id'] as num).toInt();
 
@@ -141,7 +142,9 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       const Duration(seconds: 4),
       (_) => _pollExtras(),
     );
-    if ((widget.initial?['type'] ?? 'direct') != 'direct') _loadGroupMembers();
+    if (widget.initial != null && chatIsGroup(widget.initial!)) {
+      _loadGroupMembers();
+    }
   }
 
   // ───────────── مرحله‌ی ۳: سنجاق، واکنش، تایپ، منشن ─────────────
@@ -1369,7 +1372,8 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   /// 🔧 طبق درخواست: لمسِ عنوان/عکسِ نوارِ بالا (گروه یا دونفره) → دراورِ
   /// اطلاعات، مثلِ تلگرام و دراورهایِ وب (ChatInfoDrawer)
   void _openInfo() {
-    if (_searching) return;
+    // «پیام‌های ذخیره‌شده» پروفایل/اطلاعات ندارد
+    if (_searching || _isSaved) return;
     FocusScope.of(context).unfocus();
     _scaffoldKey.currentState?.openEndDrawer();
   }
@@ -1452,6 +1456,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                             imageUrl: _conv['avatar_url']?.toString(),
                             colorSeed: _conv['other_user_id'] ?? _cid,
                             isGroup: _isGroup,
+                            saved: _isSaved,
                             size: 40,
                           ),
                           const SizedBox(width: 10),
@@ -1469,13 +1474,14 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                                     color: c.textStrong,
                                   ),
                                 ),
-                                Text(
-                                  sub,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: live ? c.primary : c.textMuted,
+                                if (!_isSaved)
+                                  Text(
+                                    sub,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: live ? c.primary : c.textMuted,
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
@@ -1525,17 +1531,18 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                         ),
                         items: [
                           _menuItem('search', Icons.search_rounded, 'جستجو'),
-                          _conv['is_muted'] == true
-                              ? _menuItem(
-                                  'mute',
-                                  Icons.volume_up_rounded,
-                                  'باصدا کردن',
-                                )
-                              : _menuItem(
-                                  'mute',
-                                  Icons.volume_off_rounded,
-                                  'بی‌صدا کردن',
-                                ),
+                          if (!_isSaved)
+                            _conv['is_muted'] == true
+                                ? _menuItem(
+                                    'mute',
+                                    Icons.volume_up_rounded,
+                                    'باصدا کردن',
+                                  )
+                                : _menuItem(
+                                    'mute',
+                                    Icons.volume_off_rounded,
+                                    'بی‌صدا کردن',
+                                  ),
                           if (_isGroup)
                             _menuItem(
                               'leave',

@@ -93,6 +93,15 @@ String chatInitials(String name) {
   return '${parts.first.characters.first}${parts[1].characters.first}';
 }
 
+/// «پیام‌های ذخیره‌شده» (گفتگویی که فقط خودِ کاربر عضوش است)
+bool chatIsSaved(Map conv) => conv['type'] == 'saved';
+
+/// گروه یا کانال — یعنی نه گفتگویِ دونفره و نه «پیام‌های ذخیره‌شده»
+bool chatIsGroup(Map conv) {
+  final t = conv['type'] ?? 'direct';
+  return t != 'direct' && t != 'saved';
+}
+
 class ChatAvatar extends StatelessWidget {
   final String name;
   final String? imageUrl;
@@ -100,6 +109,9 @@ class ChatAvatar extends StatelessWidget {
   final Object? colorSeed;
   final bool online;
   final bool isGroup;
+
+  /// «پیام‌های ذخیره‌شده»: دایره‌یِ بنفش با نشانک (bookmark)
+  final bool saved;
 
   const ChatAvatar({
     super.key,
@@ -109,10 +121,31 @@ class ChatAvatar extends StatelessWidget {
     this.colorSeed,
     this.online = false,
     this.isGroup = false,
+    this.saved = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (saved) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            colors: [Color(0xFFA77BFF), Color(0xFF8E57FE)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Icon(
+          Icons.bookmark_rounded,
+          color: Colors.white,
+          size: size * 0.5,
+        ),
+      );
+    }
     final url = ChatApi.absoluteUrl(imageUrl);
     final color = chatPersonColor(colorSeed ?? name);
     final circle = Container(

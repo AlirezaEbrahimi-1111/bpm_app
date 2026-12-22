@@ -170,7 +170,7 @@ class _ForwardPickerPageState extends State<ForwardPickerPage> {
                                 final id = (x['conversation_id'] as num)
                                     .toInt();
                                 final sel = _selected.containsKey(id);
-                                final isGroup = x['type'] != 'direct';
+                                final isGroup = chatIsGroup(x);
                                 return ListTile(
                                   onTap: () => setState(
                                     () => sel
@@ -182,6 +182,7 @@ class _ForwardPickerPageState extends State<ForwardPickerPage> {
                                     imageUrl: x['avatar_url']?.toString(),
                                     colorSeed: x['other_user_id'] ?? id,
                                     isGroup: isGroup,
+                                    saved: chatIsSaved(x),
                                     size: 46,
                                   ),
                                   title: Text(
