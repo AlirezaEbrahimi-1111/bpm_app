@@ -509,7 +509,12 @@ class _ChatListPageState extends State<ChatListPage>
         : conv['is_own_last'] == true
         ? 'شما'
         : (isGroup ? (conv['last_message_sender_name'] ?? '').toString() : '');
-    final preview = last.isEmpty ? '📎 فایل' : last;
+    // 🔧 اصلاح: گفتگویِ بی‌پیام (مثلِ «پیام‌های ذخیره‌شده»یِ تازه) «📎 فایل» نشان
+    // می‌داد؛ last_message == null یعنی هیچ پیامی نیست، '' یعنی پیامِ فقط‌پیوست
+    final noMessage = conv['last_message'] == null;
+    final preview = noMessage
+        ? (saved ? 'پیام‌ها را اینجا ذخیره کنید' : 'هنوز پیامی نیست')
+        : (last.isEmpty ? '📎 فایل' : last);
 
     return InkWell(
       onTap: () => _open(conv),
@@ -584,7 +589,7 @@ class _ChatListPageState extends State<ChatListPage>
                             : Text.rich(
                                 TextSpan(
                                   children: [
-                                    if (sender.isNotEmpty)
+                                    if (sender.isNotEmpty && !noMessage)
                                       TextSpan(
                                         text: '$sender: ',
                                         style: TextStyle(color: c.primary),
