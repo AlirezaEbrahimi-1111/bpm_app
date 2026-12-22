@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/theme/app_colors.dart';
@@ -41,11 +39,13 @@ double systemBottomInset(BuildContext context) {
 /// چون این صفحات خودشان تبی از MainShell نیستند، [selectedIndex] را
 /// null می‌گذارند (هیچ‌کدام از ۴ گزینه فعال/پررنگ نیست) و با ضربه روی
 /// هرکدام، به همان تبِ MainShell برمی‌گردند (با [navigateToShellTab]).
-/// 🔧 سرعت: ماتیِ زیرِ نوار فقط یک لایه است (قبلاً ۲۲ لایه با لبه‌یِ پله‌ای
-/// بود و کلِ اپ لگ داشت). لبه‌یِ بالایِ آن ۴ پیکسل بالایِ قرصِ نوار است و با
-/// یک سایه‌یِ خیلی کم‌رنگ به رنگِ صفحه نرم می‌شود (رنگ ارزان است، ماتی نه)
-const double _blurTop = navFadeAbove - 4;
+/// 🔧 طبق درخواست: پشتِ نوار دیگر مات نیست (ماتی هزینه‌یِ نمایش داشت)؛ به‌جایش
+/// یک لایه‌یِ رنگیِ شیشه‌ایِ ۴۰٪ — در لایت سفید، در دارک رنگِ تیره‌یِ صفحه —
+/// از ۴ پیکسل بالایِ قرصِ نوار تا پایینِ صفحه، با لبه‌یِ بالایِ نرم
+// 🔧 طبق درخواست: محوشدن از لبه‌یِ بالایِ خودِ نوار شروع می‌شود
+const double _tintTop = navFadeAbove;
 const double _edgeFade = 15;
+const double _tintAlpha = 0.4;
 
 class AppBottomNav extends StatelessWidget {
   /// ایندکسِ تبِ فعلی، اگر این صفحه خودش یکی از ۴ تبِ پوسته باشد؛ برای
@@ -76,34 +76,42 @@ class AppBottomNav extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            top: _blurTop,
+            top: _tintTop,
             bottom: 0,
-            child: ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-          // سایه‌یِ کم‌رنگ رویِ خطِ لبه، تا ماتی یک‌باره شروع نشود
-          Positioned(
-            left: 0,
-            right: 0,
-            top: _blurTop - _edgeFade,
-            height: _edgeFade * 2,
             child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      glassPageColor(context).withValues(alpha: 0),
-                      glassPageColor(context).withValues(alpha: 0.55),
-                      glassPageColor(context).withValues(alpha: 0),
+              child: Builder(
+                builder: (context) {
+                  final tint = glassIsDark(context)
+                      ? glassPageColor(context)
+                      : Colors.white;
+                  return Column(
+                    children: [
+                      // لبه‌یِ نرم: در _edgeFade پیکسل از صفر به ۴۰٪
+                      SizedBox(
+                        height: _edgeFade,
+                        width: double.infinity,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                tint.withValues(alpha: 0),
+                                tint.withValues(alpha: _tintAlpha),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: ColoredBox(
+                          color: tint.withValues(alpha: _tintAlpha),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
                     ],
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ),
@@ -113,11 +121,14 @@ class AppBottomNav extends StatelessWidget {
               top: false,
               child: FractionallySizedBox(
                 widthFactor: 0.9,
-                child: GlassSurface(
-                  borderRadius: BorderRadius.circular(30),
-                  shadow: false,
-                  // پشتش را لایه‌یِ ماتِ تمام‌عرض مات کرده؛ ماتیِ دوم فقط هزینه است
-                  blur: 0,
+                // 🔧 طبق درخواست: پسزمینه‌یِ نوار تو‌پُر (لایت سفید، دارک رنگِ
+                // کارت‌ها)، نه شیشه‌ای
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: c.borderSoft),
+                  ),
                   child: SizedBox(
                     height: 70,
                     child: Padding(
