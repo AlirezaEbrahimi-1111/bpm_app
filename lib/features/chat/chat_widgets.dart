@@ -306,15 +306,36 @@ Future<bool?> showChatDeleteDialog(
                 ],
                 if (canEveryone) ...[
                   const SizedBox(height: 8),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: forEveryone,
-                    onChanged: (v) => setS(() => forEveryone = v ?? false),
-                    title: Text(
-                      isGroup ? 'برای همه هم حذف شود' : 'برای $name هم حذف شود',
-                      style: TextStyle(fontSize: 13, color: c.textStrong),
+                  // تیک و متن کنار هم (بدون فاصله‌ی پیش‌فرض ListTile)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setS(() => forEveryone = !forEveryone),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 32,
+                          height: 36,
+                          child: Checkbox(
+                            value: forEveryone,
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            onChanged: (v) =>
+                                setS(() => forEveryone = v ?? false),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            isGroup
+                                ? 'برای همه هم حذف شود'
+                                : 'برای $name هم حذف شود',
+                            style:
+                                TextStyle(fontSize: 13, color: c.textStrong),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
