@@ -40,12 +40,12 @@ double systemBottomInset(BuildContext context) {
 /// null می‌گذارند (هیچ‌کدام از ۴ گزینه فعال/پررنگ نیست) و با ضربه روی
 /// هرکدام، به همان تبِ MainShell برمی‌گردند (با [navigateToShellTab]).
 /// 🔧 طبق درخواست: پشتِ نوار دیگر مات نیست (ماتی هزینه‌یِ نمایش داشت)؛ به‌جایش
-/// یک لایه‌یِ رنگیِ شیشه‌ایِ ۴۰٪ — در لایت سفید، در دارک رنگِ تیره‌یِ صفحه —
+/// یک لایه‌یِ رنگیِ شیشه‌ایِ ۷۰٪ — در لایت سفید، در دارک رنگِ تیره‌یِ صفحه —
 /// از ۴ پیکسل بالایِ قرصِ نوار تا پایینِ صفحه، با لبه‌یِ بالایِ نرم
 // 🔧 طبق درخواست: محوشدن از لبه‌یِ بالایِ خودِ نوار شروع می‌شود
 const double _tintTop = navFadeAbove;
 const double _edgeFade = 15;
-const double _tintAlpha = 0.4;
+const double _tintAlpha = 0.7;
 
 class AppBottomNav extends StatelessWidget {
   /// ایندکسِ تبِ فعلی، اگر این صفحه خودش یکی از ۴ تبِ پوسته باشد؛ برای
@@ -86,7 +86,7 @@ class AppBottomNav extends StatelessWidget {
                       : Colors.white;
                   return Column(
                     children: [
-                      // لبه‌یِ نرم: در _edgeFade پیکسل از صفر به ۴۰٪
+                      // لبه‌یِ نرم: در _edgeFade پیکسل از صفر به ۷۰٪
                       SizedBox(
                         height: _edgeFade,
                         width: double.infinity,
