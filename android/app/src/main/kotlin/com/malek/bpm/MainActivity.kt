@@ -114,6 +114,45 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(null)
                     }
+                    // 🔧 همگام‌سازی با سرور (notification_tray.dart → syncWithServer):
+                    // فهرستِ اعلان‌هایِ فعلیِ نوار با شناسه‌ی گفتگو/اعلانِ سرور
+                    "snapshot" -> {
+                        val list = ArrayList<Map<String, Any?>>()
+                        for (active in manager.activeNotifications) {
+                            val n = active.notification
+                            if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) continue
+                            val ex = n.extras
+                            list.add(mapOf(
+                                "tag" to active.tag,
+                                "id" to active.id,
+                                "conv" to ex.getString("bpm_chat_conv"),
+                                "nid" to ex.getString(NotifTag.KEY_NID),
+                                "title" to normalize(ex.getCharSequence(Notification.EXTRA_TITLE)),
+                                "text" to normalize(ex.getCharSequence(Notification.EXTRA_TEXT)),
+                            ))
+                        }
+                        result.success(list)
+                    }
+                    "cancelKeys" -> {
+                        val items = call.arguments as? List<*> ?: emptyList<Any>()
+                        for (it in items) {
+                            val m = it as? Map<*, *> ?: continue
+                            val id = (m["id"] as? Number)?.toInt() ?: continue
+                            manager.cancel(m["tag"] as? String, id)
+                        }
+                        result.success(null)
+                    }
+                    // همه‌ی اعلان‌هایِ یک یا چند گفتگو (حتی جمع‌شده‌ها که متنشان «N پیام جدید» است)
+                    "cancelChats" -> {
+                        val ids = (call.arguments as? List<*> ?: emptyList<Any>())
+                            .map { it.toString() }.toSet()
+                        for (active in manager.activeNotifications) {
+                            val conv = active.notification.extras.getString("bpm_chat_conv")
+                            if (conv != null && conv in ids) manager.cancel(active.tag, active.id)
+                        }
+                        result.success(null)
+                    }
+                    "takeClicks" -> result.success(NotifTag.takeClicks(this))
                     else -> result.notImplemented()
                 }
             }

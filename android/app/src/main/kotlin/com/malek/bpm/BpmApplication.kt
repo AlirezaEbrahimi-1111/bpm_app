@@ -18,11 +18,17 @@ class BpmApplication : Application() {
                 override fun onNotification(data: NotificationData?) {
                     // پوشِ چت → با اعلان‌هایِ قبلیِ همان گفتگو یکی شود
                     val conv = data?.customContent?.get("chat_conversation_id")?.toString()
-                    JalaliStamp.refreshSoon(this@BpmApplication, conv, data?.title)
+                    // شناسه‌ی اعلانِ سرور → رویِ همین اعلان (NotifTag)
+                    val nid = data?.customContent?.get("notification_id")?.toString()
+                    JalaliStamp.refreshSoon(this@BpmApplication, conv, data?.title, nid)
                 }
 
                 override fun onCustomContentNotification(data: Map<String, Any>?) {}
-                override fun onNotificationClick(data: NotificationData?) {}
+                override fun onNotificationClick(data: NotificationData?) {
+                    // لمسِ اعلان → اپ که باز شد، همان اعلان در سرور «خوانده» شود
+                    val nid = data?.customContent?.get("notification_id")?.toString()
+                    if (!nid.isNullOrEmpty()) NotifTag.rememberClick(this@BpmApplication, nid)
+                }
                 override fun onNotificationDismiss(data: NotificationData?) {}
                 override fun onNotificationButtonClick(
                     button: NotificationButtonData?,

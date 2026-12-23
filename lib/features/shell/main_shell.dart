@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'dart:async';
 import '../../core/network/api_client.dart';
 import '../../core/notifications/deep_link_service.dart';
+import '../../core/notifications/push_sync.dart';
 import '../../core/share/share_service.dart';
 import '../dashboard/dashboard_page.dart';
 import '../../core/widgets/glass.dart';
@@ -62,7 +63,11 @@ class _MainShellState extends State<MainShell>
   // 🔧 عددِ زنگوله هم با برگشتنِ اپ، برگشتن از صفحه‌ی دیگر یا هر عملیات تازه شود
   // (مثلاً اعلانی که در وب خوانده شده)
   @override
-  void onAutoRefresh() => _loadUnreadCount();
+  void onAutoRefresh() {
+    _loadUnreadCount();
+    // پوش‌هایی که جای دیگر (مثلاً وب) خوانده شده‌اند از نوارِ گوشی بروند
+    PushSync.run();
+  }
 
   int _selectedIndex = 0;
 
@@ -127,6 +132,7 @@ class _MainShellState extends State<MainShell>
     });
     // 🔧 لمسِ نوتیفیکیشنِ یک کار → باز شدنِ همان کار
     DeepLinkService.start();
+    PushSync.run();
     // متن/فایلی که با «اشتراک‌گذاری» از برنامه‌ی دیگری به اپ داده شده
     ShareService.startIncoming();
     // 🔧 به‌روزرسانیِ درون‌برنامه: نسخهٔ جدید — همیشه اختیاری، «بعداً» تا فردا نمی‌پرسد
@@ -164,6 +170,7 @@ class _MainShellState extends State<MainShell>
     _unreadPollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _loadUnreadCount();
       ChatApi.refreshUnread();
+      PushSync.run();
     });
     MainShell.requestedTab.addListener(_onTabRequestedFromElsewhere);
   }
