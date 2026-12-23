@@ -13,6 +13,8 @@ import ir.metrix.notification.push.NotificationData
 class BpmApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // هر ۱۵ دقیقه: پوش‌هایی که جای دیگر (مثلاً وب) خوانده شده‌اند از نوار بروند (TraySync)
+        TraySync.schedule(this)
         try {
             MetrixNotification.setNotificationListener(object : MetrixNotificationListener {
                 override fun onNotification(data: NotificationData?) {
@@ -21,6 +23,8 @@ class BpmApplication : Application() {
                     // شناسه‌ی اعلانِ سرور → رویِ همین اعلان (NotifTag)
                     val nid = data?.customContent?.get("notification_id")?.toString()
                     JalaliStamp.refreshSoon(this@BpmApplication, conv, data?.title, nid)
+                    // با رسیدنِ هر پوش، پوش‌هایِ قبلیِ خوانده‌شده (مثلاً در وب) برداشته شوند
+                    TraySync.runSoon(this@BpmApplication)
                 }
 
                 override fun onCustomContentNotification(data: Map<String, Any>?) {}

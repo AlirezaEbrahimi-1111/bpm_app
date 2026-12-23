@@ -61,6 +61,14 @@ class NotificationTray {
     } catch (_) {}
   }
 
+  /// توکنِ ورود برایِ همگام‌سازیِ پس‌زمینه‌ی نوار (TraySync.kt)؛ null = خروج
+  static Future<void> setSyncAuth(String? token, String base) async {
+    if (!_supported) return;
+    try {
+      await _channel.invokeMethod('setSyncAuth', {'token': token, 'base': base});
+    } catch (_) {}
+  }
+
   /// شناسه‌ی اعلان‌هایِ سرور که کاربر رویِ پوششان زده (از آخرین بار)
   static Future<List<int>> takeClicks() async {
     if (!_supported) return const [];
