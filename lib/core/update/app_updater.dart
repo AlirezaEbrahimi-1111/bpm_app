@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
@@ -399,10 +400,35 @@ class UpdateDialog extends StatelessWidget {
               Positioned(
                 top: 0,
                 child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/update_rocket.png',
-                    height: _imgH,
-                    fit: BoxFit.contain,
+                  // هاله‌ی کم‌رنگ از خودِ عکس (نسخه‌ی تار و بزرگ‌ترِ همان موشک)
+                  child: Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      Transform.scale(
+                        scale: 1.25,
+                        child: Opacity(
+                          opacity: dark ? 0.55 : 0.4,
+                          child: ImageFiltered(
+                            imageFilter: ImageFilter.blur(
+                              sigmaX: 16,
+                              sigmaY: 16,
+                              tileMode: TileMode.decal,
+                            ),
+                            child: Image.asset(
+                              'assets/images/update_rocket.png',
+                              height: _imgH,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Image.asset(
+                        'assets/images/update_rocket.png',
+                        height: _imgH,
+                        fit: BoxFit.contain,
+                      ),
+                    ],
                   ),
                 ),
               ),
