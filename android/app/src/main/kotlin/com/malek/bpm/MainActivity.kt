@@ -153,6 +153,11 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "takeClicks" -> result.success(NotifTag.takeClicks(this))
+                    // توکنِ ورود برایِ همگام‌سازیِ پس‌زمینه (TraySync)؛ null = خروج
+                    "setSyncAuth" -> {
+                        TraySync.setAuth(this, call.argument<String>("token"), call.argument<String>("base"))
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }

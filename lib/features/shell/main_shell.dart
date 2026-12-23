@@ -5,6 +5,7 @@ import 'dart:async';
 import '../../core/network/api_client.dart';
 import '../../core/notifications/deep_link_service.dart';
 import '../../core/notifications/push_sync.dart';
+import '../../core/notifications/notification_tray.dart';
 import '../../core/share/share_service.dart';
 import '../dashboard/dashboard_page.dart';
 import '../../core/widgets/glass.dart';
@@ -133,6 +134,10 @@ class _MainShellState extends State<MainShell>
     // 🔧 لمسِ نوتیفیکیشنِ یک کار → باز شدنِ همان کار
     DeepLinkService.start();
     PushSync.run();
+    // توکن برایِ همگام‌سازیِ نوار در پس‌زمینه (کاربرانی که از قبل وارد شده‌اند)
+    ApiClient.getToken().then(
+      (t) => NotificationTray.setSyncAuth(t, ApiClient.baseUrl),
+    );
     // متن/فایلی که با «اشتراک‌گذاری» از برنامه‌ی دیگری به اپ داده شده
     ShareService.startIncoming();
     // 🔧 به‌روزرسانیِ درون‌برنامه: نسخهٔ جدید — همیشه اختیاری، «بعداً» تا فردا نمی‌پرسد

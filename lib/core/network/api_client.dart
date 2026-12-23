@@ -251,6 +251,7 @@ class ApiClient {
   static Future<void> saveToken(String token) async {
     _cachedToken = token;
     await _storage.write(key: 'access_token', value: token);
+    NotificationTray.setSyncAuth(token, baseUrl);
   }
 
   // ── خواندن توکن ──
@@ -461,6 +462,7 @@ class ApiClient {
   // ── پاک کردن کامل جلسه (خروج) ──
   static Future<void> clearToken() async {
     _cachedToken = null;
+    NotificationTray.setSyncAuth(null, baseUrl);
     currentUserId = null; // شناسه کاربر هم پاک شود
     currentUser = null;
     PlanAccess.reset();

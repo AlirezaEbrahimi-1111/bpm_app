@@ -103,6 +103,11 @@ configurations.all {
     exclude(group = "androidx.compose.runtime", module = "runtime-annotation-jvm")
 }
 
+// همگام‌سازیِ دوره‌ایِ نوارِ اعلان با سرور در پس‌زمینه (TraySync.kt)
+dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
