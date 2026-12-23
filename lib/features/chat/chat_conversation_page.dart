@@ -453,6 +453,10 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
   /// عنوان و متن باید عیناً مثلِ پوشِ api/chat/send.php ساخته شوند.
   Future<void> _clearPushes() async {
     if (!mounted || !await NotificationTray.hasActive() || !mounted) return;
+    // 🔧 رفعِ باگ: اعلانِ چند پیامِ جمع‌شده (ChatMerge.kt) متنش «N پیام جدید» است
+    // و با مقایسه‌ی متن پیدا نمی‌شد — با شناسه‌ی گفتگو برداشته می‌شود
+    await NotificationTray.cancelChats([_cid]);
+    if (!mounted) return;
     final group = (_conv['title'] ?? '').toString();
     // فقط ۴۰ پیامِ آخر: مقایسه روی نخِ اصلیِ اندروید است و در گفتگوی بلند کند می‌شد
     final recent = _messages.skip(

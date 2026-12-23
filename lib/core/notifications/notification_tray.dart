@@ -27,6 +27,53 @@ class NotificationTray {
       await _channel.invokeMethod('cancelMatching', items);
     } catch (_) {}
   }
+
+  /// همه‌ی اعلان‌هایِ این گفتگوها — با شناسه‌ی گفتگو، نه متن؛ چون اعلانِ
+  /// چند پیامِ جمع‌شده (ChatMerge.kt) متنش «N پیام جدید» است و با متن پیدا نمی‌شد
+  static Future<void> cancelChats(Iterable<int> conversationIds) async {
+    final ids = conversationIds.map((e) => e.toString()).toList();
+    if (!_supported || ids.isEmpty) return;
+    try {
+      await _channel.invokeMethod('cancelChats', ids);
+    } catch (_) {}
+  }
+
+  /// اعلان‌هایِ فعلیِ نوار: {tag, id, conv?, nid?, title, text}
+  static Future<List<Map<String, dynamic>>> snapshot() async {
+    if (!_supported) return const [];
+    try {
+      final list = await _channel.invokeMethod<List>('snapshot') ?? const [];
+      return [
+        for (final e in list)
+          if (e is Map) Map<String, dynamic>.from(e),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> cancelKeys(List<Map<String, dynamic>> items) async {
+    if (!_supported || items.isEmpty) return;
+    try {
+      await _channel.invokeMethod('cancelKeys', [
+        for (final n in items) {'tag': n['tag'], 'id': n['id']},
+      ]);
+    } catch (_) {}
+  }
+
+  /// شناسه‌ی اعلان‌هایِ سرور که کاربر رویِ پوششان زده (از آخرین بار)
+  static Future<List<int>> takeClicks() async {
+    if (!_supported) return const [];
+    try {
+      final list = await _channel.invokeMethod<List>('takeClicks') ?? const [];
+      return [
+        for (final e in list)
+          if (int.tryParse(e.toString()) != null) int.parse(e.toString()),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
 }
 
 /// شماره‌ی کارِ یک اعلان. لینک مقدم است چون در اعلانِ روتین related_id
