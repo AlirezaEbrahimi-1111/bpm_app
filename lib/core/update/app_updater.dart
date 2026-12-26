@@ -12,6 +12,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../network/api_client.dart';
+import '../utils/persian_number.dart';
 import '../widgets/app_snack.dart';
 import 'app_build.dart';
 import '../widgets/glass.dart';
@@ -187,7 +188,8 @@ class AppUpdater {
           textDirection: TextDirection.rtl,
           child: GlassDialog(
             child: AlertDialog(
-              title: const Text('در حال دانلود نسخهٔ جدید'),
+              // اندازهٔ عنوان طبق بقیهٔ دیالوگ‌های اپ (۱۶)، نه پیش‌فرض بزرگ AlertDialog
+              title: const Text('در حال دانلود نسخهٔ جدید', style: TextStyle(fontSize: 16)),
               content: ValueListenableBuilder<double>(
                 valueListenable: progress,
                 builder: (_, v, _) => Column(
@@ -198,7 +200,7 @@ class AppUpdater {
                       color: _purple,
                     ),
                     const SizedBox(height: 10),
-                    Text('${(v * 100).round()}٪'),
+                    Text(toPersianDigits('${(v * 100).round()}٪'), style: const TextStyle(fontSize: 13)),
                   ],
                 ),
               ),
