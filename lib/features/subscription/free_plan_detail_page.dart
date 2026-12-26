@@ -32,7 +32,7 @@ class FreePlanDetailPage extends StatelessWidget {
               centerTitle: true,
               iconTheme: IconThemeData(color: c.textStrong),
               title: Text(
-                'پلن رایگان (شخصی)',
+                'پلن رایگان (فردی)',
                 style: TextStyle(
                   color: c.textStrong,
                   fontWeight: FontWeight.bold,

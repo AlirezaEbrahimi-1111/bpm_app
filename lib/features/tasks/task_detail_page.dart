@@ -2712,28 +2712,31 @@ class _TaskDetailPageState extends State<TaskDetailPage>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ValueListenableBuilder<Set<String>>(
-                      valueListenable: StarredTasksPreference.idsNotifier,
-                      builder: (context, starred, _) {
-                        final isStarred = starred.contains(
-                          widget.taskId.toString(),
-                        );
-                        return GestureDetector(
-                          onTap: () =>
-                              StarredTasksPreference.toggle(widget.taskId),
-                          child: Icon(
-                            isStarred
-                                ? Icons.star_rounded
-                                : Icons.star_outline_rounded,
-                            color: isStarred
-                                ? const Color(0xFFF5B94D)
-                                : Colors.white,
-                            size: 24,
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(width: 6),
+                    // ناظرِ صرف ستارهٔ «منتخب» ندارد (مثل وب)
+                    if (!_isViewerOnly) ...[
+                      ValueListenableBuilder<Set<String>>(
+                        valueListenable: StarredTasksPreference.idsNotifier,
+                        builder: (context, starred, _) {
+                          final isStarred = starred.contains(
+                            widget.taskId.toString(),
+                          );
+                          return GestureDetector(
+                            onTap: () =>
+                                StarredTasksPreference.toggle(widget.taskId),
+                            child: Icon(
+                              isStarred
+                                  ? Icons.star_rounded
+                                  : Icons.star_outline_rounded,
+                              color: isStarred
+                                  ? const Color(0xFFF5B94D)
+                                  : Colors.white,
+                              size: 24,
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                    ],
                     Expanded(
                       child: Text(
                         t['title'] ?? '',
